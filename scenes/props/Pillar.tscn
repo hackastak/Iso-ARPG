@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_footprint"]
+points = PackedVector2Array(0, -8, 16, 0, 0, 8, -16, 0)
+
+[node name="Pillar" type="StaticBody2D"]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("ConvexPolygonShape2D_footprint")
+
+[node name="Top" type="Polygon2D" parent="."]
+color = Color(0.65, 0.65, 0.7, 1)
+polygon = PackedVector2Array(0, -40, 16, -32, 0, -24, -16, -32)
+
+[node name="Left" type="Polygon2D" parent="."]
+color = Color(0.45, 0.45, 0.5, 1)
+polygon = PackedVector2Array(-16, -32, 0, -24, 0, 8, -16, 0)
+
+[node name="Right" type="Polygon2D" parent="."]
+color = Color(0.32, 0.32, 0.38, 1)
+polygon = PackedVector2Array(0, -24, 16, -32, 16, 0, 0, 8)

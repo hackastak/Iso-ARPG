@@ -1,0 +1,30 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# .NET / C# build output
+bin/
+obj/
+*.user
+.vs/
+*.translation
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Export builds
+/build/
+/exports/
+
+# Local / machine-specific MCP client configs and secrets (godot-ai etc.)
+.mcp.json
+.cursor/
+.claude/settings.local.json
+.env
+.env.*
+*.pid
+
+# godot-ai transient updater state (the addon itself IS committed)
+addons/.godot_ai_update/
