@@ -26,6 +26,10 @@ public partial class Enemy : CharacterBody2D
     /// <summary>Separation push speed at full overlap (px/s).</summary>
     [Export(PropertyHint.Range, "0,500,1")] public float SeparationStrength { get; set; } = 70f;
     [Export(PropertyHint.Range, "0,10000,10")] public float KnockbackDeceleration { get; set; } = 1200f;
+    /// <summary>Within this many px of the last place it saw the player (and without sight), it stops and searches.</summary>
+    [Export(PropertyHint.Range, "2,64,1")] public float ArriveDistance { get; set; } = 12f;
+    /// <summary>How long a "stuck on a corner" recovery steering lasts once triggered (seconds).</summary>
+    [Export(PropertyHint.Range, "0.05,1,0.05")] public float UnstickTime { get; set; } = 0.3f;
 
     [ExportGroup("Look")]
     [Export(PropertyHint.Range, "0,3,0.05")] public float DeathFadeTime { get; set; } = 0.6f;
@@ -43,6 +47,11 @@ public partial class Enemy : CharacterBody2D
     private Player? _target;
     private System.Numerics.Vector2 _attackDir = new(0, 1);
     private Color _baseColor = Colors.White;
+    private Vector2 _lastKnown;
+    private bool _hasLastKnown;
+    private readonly StuckDetector _stuck = new();
+    private float _unstickLeft;
+    private int _unstickSide = 1;
 
     private Health? _health;
     private Hurtbox? _hurtbox;
@@ -92,7 +101,7 @@ public partial class Enemy : CharacterBody2D
         }
         if (_agent != null)
         {
-            _agent.PathDesiredDistance = 6f;
+            _agent.PathDesiredDistance = 10f; // turn at waypoints a little early so corners are cut, not scraped
             _agent.TargetDesiredDistance = Mathf.Max(4f, Data.AttackRange * 0.5f);
             _agent.Radius = 10f;
             _agent.AvoidanceEnabled = false; // separation below is enough for a handful of enemies
@@ -101,6 +110,7 @@ public partial class Enemy : CharacterBody2D
         _brain = new EnemyBrain(Data.ToBrainConfig());
         // Stagger path refreshes so a group of enemies doesn't query on the same frame.
         _pathTimer = (float)GD.RandRange(0.0, PathUpdateInterval);
+        _unstickSide = GD.Randf() < 0.5f ? 1 : -1;
     }
 
     public override void _PhysicsProcess(double delta)
@@ -121,11 +131,19 @@ public partial class Enemy : CharacterBody2D
         System.Numerics.Vector2 me = GlobalPosition.ToNumerics();
         System.Numerics.Vector2 them = alive ? _target!.GlobalPosition.ToNumerics() : me;
         float dist = alive ? Steering.GroundDistance(me, them) : float.MaxValue;
-        // Line of sight only matters for starting a chase, so only pay for it then.
-        bool los = alive && _brain.State == EnemyState.Idle && dist <= Data.AggroRange
-                   && (Map == null || !Map.SegmentBlocked(me, them));
 
+        // Line of sight (walls and pillars block it). Idle: only checked inside aggro range, exactly as before, to
+        // START a chase. Other states: checked inside leash range so a chase can tell "still seeing" from "lost".
+        float losRange = _brain.State == EnemyState.Idle ? Data.AggroRange : Data.LeashRange;
+        bool los = alive && dist <= losRange && (Map == null || !Map.SegmentBlocked(me, them));
+
+        EnemyState before = _brain.State;
         _brain.Update(dt, new EnemySenses(alive, dist, los));
+
+        if (los) { _lastKnown = _target!.GlobalPosition; _hasLastKnown = true; }
+        if (_brain.State == EnemyState.Chase && before != EnemyState.Chase && alive && !_hasLastKnown)
+            _lastKnown = _target!.GlobalPosition; // e.g. woke up by a hit from out of sight
+        if (_brain.State == EnemyState.Idle) _hasLastKnown = false;
 
         if (_brain.StateChanged && _brain.State == EnemyState.Attack)
             BeginAttack(me, them);
@@ -134,14 +152,53 @@ public partial class Enemy : CharacterBody2D
         if (_hitbox != null)
             _hitbox.Active = _brain.State == EnemyState.Attack && _brain.Attack.Phase == AttackPhase.Active;
 
-        Vector2 move = _brain.State == EnemyState.Chase && alive ? ChaseVelocity(me, them, dist) : Vector2.Zero;
+        // Chase the player while visible, otherwise the last place it was seen (via the nav path).
+        Vector2 move = Vector2.Zero;
+        if (_brain.State == EnemyState.Chase)
+        {
+            Vector2 goal = los || !_hasLastKnown ? _target!.GlobalPosition : _lastKnown;
+            move = ChaseVelocity(GlobalPosition, goal, los);
+        }
+        else
+        {
+            _stuck.Reset();
+            _unstickLeft = 0f;
+        }
+
+        // Corner sticking: if we are trying to move but barely moving, steer along the wall for a moment and
+        // refresh the path, instead of pushing into the corner forever.
+        Vector2 desired = move;
+        if (_unstickLeft > 0f && move != Vector2.Zero)
+        {
+            _unstickLeft -= dt;
+            Vector2 n = LastWallNormal();
+            if (n != Vector2.Zero)
+            {
+                System.Numerics.Vector2 slid = Steering.WallSlide(move.ToNumerics(), n.ToNumerics(), _unstickSide);
+                move = slid.ToGodot() * move.Length();
+            }
+        }
         Velocity = move + SeparationVelocity(me) + _knockback.Velocity.ToGodot();
         MoveAndSlide();
+
+        _stuck.Tick(dt, desired.Length(), GetRealVelocity().Length());
+        if (_stuck.IsStuck && _brain.State == EnemyState.Chase)
+        {
+            _stuck.Reset();
+            _unstickLeft = UnstickTime;
+            _pathTimer = 0f;                 // new path next tick
+            _unstickSide = -_unstickSide;    // try the other way if the first slide didn't free us
+        }
 
         UpdateVisuals();
     }
 
-    private Vector2 ChaseVelocity(System.Numerics.Vector2 me, System.Numerics.Vector2 them, float dist)
+    /// <summary>
+    /// Velocity towards <paramref name="goal"/> along the nav path. With sight of the player the last few pixels are
+    /// closed directly; without sight the enemy only ever follows the nav path (never straight through a wall) and
+    /// stops once it has arrived.
+    /// </summary>
+    private Vector2 ChaseVelocity(Vector2 position, Vector2 goal, bool canSee)
     {
         if (_agent == null || Data == null) return Vector2.Zero;
 
@@ -149,23 +206,38 @@ public partial class Enemy : CharacterBody2D
         if (_pathTimer <= 0f)
         {
             _pathTimer = PathUpdateInterval;
-            _agent.TargetPosition = them.ToGodot();
+            _agent.TargetPosition = goal;
         }
 
+        System.Numerics.Vector2 me = position.ToNumerics();
         System.Numerics.Vector2 dir;
         // Don't query before the navigation map has synced once (the region is baked in LevelBuilder._Ready).
         bool navReady = NavigationServer2D.MapGetIterationId(_agent.GetNavigationMap()) > 0;
+        float toGoal = Steering.GroundDistance(me, goal.ToNumerics());
         if (navReady && !_agent.IsNavigationFinished())
             dir = Steering.DirectionTo(me, _agent.GetNextPathPosition().ToNumerics());
-        else if (dist > Data.AttackRange * 0.8f)
-            dir = Steering.DirectionTo(me, them); // path done (or not ready): close the last bit directly
+        else if (canSee && toGoal > Data.AttackRange * 0.8f)
+            dir = Steering.DirectionTo(me, goal.ToNumerics()); // path done (or not ready): close the last bit directly
         else
             return Vector2.Zero;
 
+        if (!canSee && toGoal <= ArriveDistance) return Vector2.Zero; // reached the last-known spot, searching
         if (dir == System.Numerics.Vector2.Zero) return Vector2.Zero;
         // Same speed convention as the player: full speed horizontally, vertical squashed onto the ground plane.
         System.Numerics.Vector2 ground = System.Numerics.Vector2.Normalize(IsoMath.GroundToPerceived(dir));
         return new Vector2(ground.X, ground.Y * IsoMath.DefaultYScale) * Data.MoveSpeed;
+    }
+
+    /// <summary>Normal of the most recent wall/pillar contact (zero if none).</summary>
+    private Vector2 LastWallNormal()
+    {
+        for (int i = GetSlideCollisionCount() - 1; i >= 0; i--)
+        {
+            KinematicCollision2D c = GetSlideCollision(i);
+            if (c.GetCollider() is Enemy or Player) continue; // only static geometry counts as a wall
+            return c.GetNormal();
+        }
+        return Vector2.Zero;
     }
 
     private Vector2 SeparationVelocity(System.Numerics.Vector2 me)

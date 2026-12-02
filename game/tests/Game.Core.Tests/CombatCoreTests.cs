@@ -296,7 +296,7 @@ public class EnemyBrainTests
 {
     private static readonly EnemyBrainConfig Cfg = new()
     {
-        AggroRange = 200, LeashRange = 300, AttackRange = 30,
+        AggroRange = 200, LeashRange = 300, AttackRange = 30, LoseSightTime = 3f,
         AttackStartup = 0.2f, AttackActive = 0.1f, AttackRecovery = 0.2f, AttackCooldown = 1f, HurtStun = 0.2f,
     };
 
@@ -418,3 +418,131 @@ public class GroundShapesTests
         Assert.All(a, p => Assert.True(p.X > 0)); // a 90 degree arc facing east stays on the east side
     }
 }
+
+public class EnemyBrainPostAggroTests
+{
+    private static readonly EnemyBrainConfig Cfg = new()
+    {
+        AggroRange = 200, LeashRange = 300, AttackRange = 30, LoseSightTime = 3f,
+        AttackStartup = 0.2f, AttackActive = 0.1f, AttackRecovery = 0.2f, AttackCooldown = 1f, HurtStun = 0.2f,
+    };
+
+    private static EnemySenses See(float d, bool los = true) => new(true, d, los);
+
+    [Fact]
+    public void InitialAggro_StillRequiresLineOfSight()
+    {
+        var b = new EnemyBrain(Cfg);
+        Assert.Equal(EnemyState.Idle, b.Update(0.016f, See(100, los: false)));
+        Assert.Equal(EnemyState.Chase, b.Update(0.016f, See(100)));
+    }
+
+    [Fact]
+    public void Chase_KeepsHuntingWithoutSight_ThenGivesUpAfterLoseSightTime()
+    {
+        var b = new EnemyBrain(Cfg);
+        b.Update(0.016f, See(100));
+        Assert.Equal(EnemyState.Chase, b.Update(2.9f, See(100, los: false)));
+        Assert.Equal(2.9f, b.TimeSinceSeen, 3);
+        Assert.Equal(EnemyState.Idle, b.Update(0.2f, See(100, los: false)));
+    }
+
+    [Fact]
+    public void Chase_RegainingSightResetsTheCountdown()
+    {
+        var b = new EnemyBrain(Cfg);
+        b.Update(0.016f, See(100));
+        b.Update(2.5f, See(100, los: false));
+        Assert.Equal(EnemyState.Chase, b.Update(0.016f, See(100)));
+        Assert.Equal(0f, b.TimeSinceSeen);
+        Assert.Equal(EnemyState.Chase, b.Update(2.5f, See(100, los: false)));
+    }
+
+    [Fact]
+    public void Chase_StillGivesUpPastLeash_EvenWithSight()
+    {
+        var b = new EnemyBrain(Cfg);
+        b.Update(0.016f, See(100));
+        Assert.Equal(EnemyState.Idle, b.Update(0.016f, See(301)));
+    }
+
+    [Fact]
+    public void Chase_NeverStartsAnAttackWithoutLineOfSight()
+    {
+        var b = new EnemyBrain(Cfg);
+        b.Update(0.016f, See(100));
+        Assert.Equal(EnemyState.Chase, b.Update(0.016f, See(20, los: false)));
+        Assert.Equal(EnemyState.Attack, b.Update(0.016f, See(20)));
+    }
+
+    [Fact]
+    public void ZeroLoseSightTime_GivesUpImmediately()
+    {
+        var b = new EnemyBrain(Cfg with { LoseSightTime = 0f });
+        b.Update(0.016f, See(100));
+        Assert.Equal(EnemyState.Idle, b.Update(0.016f, See(100, los: false)));
+    }
+
+    [Fact]
+    public void HurtFromOutOfSight_ChasesForFullLoseSightTime()
+    {
+        var b = new EnemyBrain(Cfg);
+        b.NotifyHit();
+        b.Update(0.3f, See(150, los: false));
+        Assert.Equal(EnemyState.Chase, b.State);
+        Assert.Equal(EnemyState.Chase, b.Update(2.9f, See(150, los: false)));
+        Assert.Equal(EnemyState.Idle, b.Update(0.2f, See(150, los: false)));
+    }
+}
+
+public class StuckTests
+{
+    [Fact]
+    public void StuckDetector_TriggersOnlyAfterSustainedNoProgress()
+    {
+        var d = new StuckDetector();
+        d.Tick(0.1f, 100, 5);
+        Assert.False(d.IsStuck);
+        d.Tick(0.2f, 100, 5);
+        Assert.True(d.IsStuck);
+        d.Tick(0.016f, 100, 90); // moving again
+        Assert.False(d.IsStuck);
+    }
+
+    [Fact]
+    public void StuckDetector_IgnoresMoversThatDontWantToMove()
+    {
+        var d = new StuckDetector();
+        d.Tick(5f, 0, 0);
+        d.Tick(5f, 5, 0);
+        Assert.False(d.IsStuck);
+    }
+
+    [Fact]
+    public void WallSlide_RemovesIntoWallComponent_AndPushesAway()
+    {
+        // Wall on the left, surface normal points right (+X). Trying to go down-left: slide down, nudge right.
+        Vector2 v = Steering.WallSlide(new Vector2(-1, 1), new Vector2(1, 0));
+        Assert.True(v.Y > 0.5f);
+        Assert.True(v.X > 0f);
+        Assert.Equal(1f, v.Length(), 3);
+    }
+
+    [Fact]
+    public void WallSlide_HeadOnPicksTangentBySide()
+    {
+        Vector2 a = Steering.WallSlide(new Vector2(-1, 0), new Vector2(1, 0), side: 1);
+        Vector2 b = Steering.WallSlide(new Vector2(-1, 0), new Vector2(1, 0), side: -1);
+        Assert.True(a.Y * b.Y < 0);               // opposite sides
+        Assert.True(MathF.Abs(a.Y) > 0.5f);
+    }
+
+    [Fact]
+    public void WallSlide_MovingAwayIsUnchanged_ZeroStaysZero()
+    {
+        Vector2 v = Steering.WallSlide(new Vector2(1, 1), new Vector2(1, 0));
+        Assert.Equal(Vector2.Normalize(new Vector2(1, 1)).X, v.X, 3);
+        Assert.Equal(Vector2.Zero, Steering.WallSlide(Vector2.Zero, new Vector2(1, 0)));
+    }
+}
+

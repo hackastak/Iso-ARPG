@@ -61,6 +61,6 @@ script = ExtResource("6_swing")
 Color = Color(1, 0.45, 0.3, 0.8)
 
 [node name="NavigationAgent2D" type="NavigationAgent2D" parent="."]
-path_desired_distance = 6.0
+path_desired_distance = 10.0
 target_desired_distance = 17.0
 radius = 10.0

@@ -72,12 +72,21 @@ Overlapping hits extend to the longest request instead of stacking, capped at `M
 ### Enemy behaviour (EnemyBrain)
 
 - **Idle → Chase** when the player is alive, within `AggroRange` ground pixels, and in line of sight
-  (`MapData.SegmentBlocked`, so walls and pillars block vision).
+  (`MapData.SegmentBlocked`, so walls and pillars block vision), or when hit.
 - **Chase**: a `NavigationAgent2D` follows the baked nav region from LevelBuilder. Its target is refreshed every
-  `PathUpdateInterval` (0.2 s, staggered per enemy). Queries wait until the nav map has synced once. When the path is
-  finished the enemy closes the last bit directly. Movement uses the same iso convention as the player (vertical
-  speed halved). A separation push keeps enemies from stacking, and enemies also collide with each other.
-  Gives up beyond `LeashRange`.
+  `PathUpdateInterval` (0.2 s, staggered per enemy). Queries wait until the nav map has synced once. Movement uses the
+  same iso convention as the player (vertical speed halved). A separation push keeps enemies from stacking, and
+  enemies also collide with each other.
+  - **With line of sight** the enemy heads for the player (closing the last bit directly) and may start attacks.
+  - **Without line of sight** (player ducked behind a wall) it keeps following the nav path to the **last place it saw
+    the player**, stops and searches there, and never attacks through a wall. Regaining sight resets the countdown.
+  - It **gives up** (back to Idle) when the player is beyond `LeashRange`, or has been out of sight for
+    `LoseSightTime` seconds (`EnemyData`, default 4 s; 0 = gives up the moment sight is lost).
+  - Starting a chase still needs line of sight (unchanged), or being hit.
+  - **Corner sticking**: path waypoints are accepted from 10 px (`PathDesiredDistance`) so corners are cut, not
+    scraped. If an enemy tries to move but achieves under 30% of its speed for 0.25 s (`StuckDetector`), it refreshes
+    its path and steers along the wall it touched (`Steering.WallSlide`, with a small push away) for `UnstickTime`
+    (0.3 s), alternating sides on repeats.
 - **Attack** when within `AttackRange` and the cooldown is ready: it faces the player and holds still. During startup
   the body heats up and a red outline arc is the telegraph. The active window shows a solid arc and the hitbox is live,
   then recovery. Cooldown runs from the attack's start.
@@ -93,12 +102,12 @@ Most of the feel is data. Edit the `.tres` files in the Inspector (double-click 
 | ---- | ----------- |
 | `resources/attacks/player_basic.tres` | `Damage` 12, `KnockbackForce` 280, `Startup` 0.08 / `Active` 0.10 / `Recovery` 0.18, `Cooldown` 0.40, `Reach` 24, `HitboxRadius` 22, `MoveSpeedMultiplier` 0.35, `HitStop` 0.06, `ShakeTrauma` 0.3 |
 | `resources/attacks/bandit_slash.tres` | the Bandit's swing. `Startup` 0.4 is the dodge window |
-| `resources/enemies/bandit.tres` | `MaxHealth` 40, `MoveSpeed` 95, `AggroRange` 220, `LeashRange` 380, `AttackRange` 34, `KnockbackResistance` 0.2, `HurtStun` 0.2, `BodyColor` |
+| `resources/enemies/bandit.tres` | `MaxHealth` 40, `MoveSpeed` 95, `AggroRange` 220, `LeashRange` 380, `LoseSightTime` 4, `AttackRange` 34, `KnockbackResistance` 0.2, `HurtStun` 0.2, `BodyColor` |
 
 Node exports (select the node in the scene):
 
 - `Player` (Player.tscn): `AttackBufferTime`, `KnockbackResistance`, `KnockbackDeceleration`. `Health` child: `MaxHealth` 100, `InvulnerabilityTime` 0.5.
-- `Enemy` (Enemy.tscn): `PathUpdateInterval`, `SeparationRadius`, `SeparationStrength`, `KnockbackDeceleration`, `DeathFadeTime`, `ShowHealthBar`.
+- `Enemy` (Enemy.tscn): `PathUpdateInterval`, `ArriveDistance`, `UnstickTime`, `SeparationRadius`, `SeparationStrength`, `KnockbackDeceleration`, `DeathFadeTime`, `ShowHealthBar`.
 - `CombatFx` (TestLevel): hit-stop on/off, `HitStopTimeScale`, `MaxHitStop`; shake on/off, `PlayerHitShakeMultiplier`; damage-number colours, rise, lifetime, size.
 - `CameraRig` (TestLevel): `ShakeMaxOffset` 9 px, `TraumaDecay` 1.6/s, `ShakeFrequency` 30.
 - `Hurtbox`: `Radius`, `FlatReduction` (placeholder armour), `FlashColor`, `FlashTime`.

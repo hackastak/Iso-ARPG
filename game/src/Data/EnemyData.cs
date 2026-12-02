@@ -26,6 +26,11 @@ public partial class EnemyData : Resource
     [Export(PropertyHint.Range, "0,2000,1")] public float AggroRange { get; set; } = 220f;
     /// <summary>Gives up the chase beyond this distance.</summary>
     [Export(PropertyHint.Range, "0,4000,1")] public float LeashRange { get; set; } = 380f;
+    /// <summary>
+    /// Seconds an enemy keeps hunting (towards where it last saw the player) without line of sight before giving up.
+    /// Starting a chase always needs line of sight.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,30,0.1")] public float LoseSightTime { get; set; } = 4f;
     /// <summary>Starts an attack when this close.</summary>
     [Export(PropertyHint.Range, "0,500,1")] public float AttackRange { get; set; } = 34f;
 
@@ -42,6 +47,7 @@ public partial class EnemyData : Resource
         {
             AggroRange = AggroRange,
             LeashRange = Mathf.Max(LeashRange, AggroRange),
+            LoseSightTime = LoseSightTime,
             AttackRange = AttackRange,
             AttackStartup = a.Startup,
             AttackActive = a.Active,

@@ -12,6 +12,7 @@ KnockbackResistance = 0.2
 HurtStun = 0.2
 AggroRange = 220.0
 LeashRange = 380.0
+LoseSightTime = 4.0
 AttackRange = 34.0
 Attack = ExtResource("2_attack")
 BodyColor = Color(0.55, 0.22, 0.2, 1)
