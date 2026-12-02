@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/AttackData.cs" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+DisplayName = "Basic swing"
+Damage = 12.0
+KnockbackForce = 280.0
+Startup = 0.08
+Active = 0.1
+Recovery = 0.18
+Cooldown = 0.4
+Reach = 24.0
+HitboxRadius = 22.0
+ArcDegrees = 110.0
+MoveSpeedMultiplier = 0.35
+HitStop = 0.06
+ShakeTrauma = 0.3

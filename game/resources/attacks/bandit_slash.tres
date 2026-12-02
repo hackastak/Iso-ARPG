@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/AttackData.cs" id="1_attack"]
+
+[resource]
+script = ExtResource("1_attack")
+DisplayName = "Bandit slash"
+Damage = 8.0
+KnockbackForce = 220.0
+Startup = 0.4
+Active = 0.1
+Recovery = 0.35
+Cooldown = 1.1
+Reach = 20.0
+HitboxRadius = 18.0
+ArcDegrees = 90.0
+MoveSpeedMultiplier = 0.0
+HitStop = 0.05
+ShakeTrauma = 0.35

@@ -1,0 +1,53 @@
+using Game.Core.Combat;
+using Godot;
+
+namespace Game.Data;
+
+/// <summary>
+/// An enemy type, as data. The same Enemy.tscn becomes a different enemy by swapping this resource.
+/// Sample: resources/enemies/bandit.tres.
+/// </summary>
+[GlobalClass]
+public partial class EnemyData : Resource
+{
+    [Export] public string DisplayName { get; set; } = "Enemy";
+
+    [ExportGroup("Stats")]
+    [Export(PropertyHint.Range, "1,10000,1,or_greater")] public float MaxHealth { get; set; } = 40f;
+    /// <summary>Top speed in px/s along the fastest screen direction (same convention as the player's Speed).</summary>
+    [Export(PropertyHint.Range, "0,1000,1")] public float MoveSpeed { get; set; } = 90f;
+    /// <summary>0 = full knockback, 1 = immune.</summary>
+    [Export(PropertyHint.Range, "0,1,0.01")] public float KnockbackResistance { get; set; } = 0.2f;
+    /// <summary>Seconds of flinch after a hit (interrupts its attack). 0 = never flinches.</summary>
+    [Export(PropertyHint.Range, "0,2,0.01")] public float HurtStun { get; set; } = 0.2f;
+
+    [ExportGroup("Behaviour (ground px)")]
+    /// <summary>Starts chasing when the player is this close and visible.</summary>
+    [Export(PropertyHint.Range, "0,2000,1")] public float AggroRange { get; set; } = 220f;
+    /// <summary>Gives up the chase beyond this distance.</summary>
+    [Export(PropertyHint.Range, "0,4000,1")] public float LeashRange { get; set; } = 380f;
+    /// <summary>Starts an attack when this close.</summary>
+    [Export(PropertyHint.Range, "0,500,1")] public float AttackRange { get; set; } = 34f;
+
+    [ExportGroup("Attack")]
+    [Export] public AttackData? Attack { get; set; }
+
+    [ExportGroup("Placeholder look")]
+    [Export] public Color BodyColor { get; set; } = new(0.55f, 0.22f, 0.2f);
+
+    public EnemyBrainConfig ToBrainConfig()
+    {
+        AttackData a = Attack ?? new AttackData();
+        return new EnemyBrainConfig
+        {
+            AggroRange = AggroRange,
+            LeashRange = Mathf.Max(LeashRange, AggroRange),
+            AttackRange = AttackRange,
+            AttackStartup = a.Startup,
+            AttackActive = a.Active,
+            AttackRecovery = a.Recovery,
+            AttackCooldown = a.Cooldown,
+            HurtStun = HurtStun,
+        };
+    }
+}

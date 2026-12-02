@@ -395,3 +395,26 @@ public class EnemyBrainTests
         Assert.Equal(EnemyState.Idle, b.Update(1f, See(25, alive: false)));
     }
 }
+
+public class GroundShapesTests
+{
+    [Fact]
+    public void Ellipse_IsSquashedVertically()
+    {
+        Vector2[] e = GroundShapes.Ellipse(20, 0.5f, 4);
+        Assert.Equal(4, e.Length);
+        Assert.Equal(20, e[0].X, 3);       // east
+        Assert.Equal(10, e[1].Y, 3);       // south, squashed
+        Assert.Equal(-20, e[2].X, 3);
+    }
+
+    [Fact]
+    public void Arc_FacesTheGivenDirection()
+    {
+        Vector2[] a = GroundShapes.Arc(new Vector2(1, 0), 5, 30, 90, 0.5f, 2);
+        Assert.Equal(6, a.Length);
+        Assert.Equal(30, a[1].X, 3);  // middle of the outer edge points east
+        Assert.Equal(0, a[1].Y, 3);
+        Assert.All(a, p => Assert.True(p.X > 0)); // a 90 degree arc facing east stays on the east side
+    }
+}

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Data/EnemyData.cs" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/attacks/bandit_slash.tres" id="2_attack"]
+
+[resource]
+script = ExtResource("1_enemy")
+DisplayName = "Bandit"
+MaxHealth = 40.0
+MoveSpeed = 95.0
+KnockbackResistance = 0.2
+HurtStun = 0.2
+AggroRange = 220.0
+LeashRange = 380.0
+AttackRange = 34.0
+Attack = ExtResource("2_attack")
+BodyColor = Color(0.55, 0.22, 0.2, 1)

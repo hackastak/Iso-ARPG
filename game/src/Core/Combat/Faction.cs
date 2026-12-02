@@ -4,7 +4,7 @@ namespace Game.Core.Combat;
 /// Which side a hitbox or hurtbox belongs to. Both sides share the hitbox/hurtbox physics layers, so a hit only
 /// lands when <see cref="CombatRules.CanHit"/> says the two factions are hostile.
 /// </summary>
-public enum Faction : byte
+public enum Faction
 {
     Neutral = 0,
     Player = 1,
