@@ -16,9 +16,13 @@ public enum CellKind : byte
 /// <summary>A prop placed on a floor cell (e.g. a pillar). <see cref="Kind"/> is the legend character.</summary>
 public readonly record struct MapProp(char Kind, int X, int Y);
 
+/// <summary>An enemy spawn point on a floor cell. <see cref="Kind"/> is the legend character (e.g. 'e').</summary>
+public readonly record struct MapSpawn(char Kind, int X, int Y);
+
 /// <summary>
 /// Engine-free tile map description, parsed from a plain-text file (one character per cell, one line per row).
-/// Legend: '.' floor, '#' wall, 'o' prop (pillar) on floor, 'P' player start on floor, ' ' or '_' void.
+/// Legend: '.' floor, '#' wall, 'o' prop (pillar) on floor, 'P' player start on floor, 'e' enemy spawn on floor,
+/// ' ' or '_' void.
 /// Grid cell (x, y) maps to screen via <see cref="IsoMath.GridToScreen"/>: +x goes down-right, +y goes down-left.
 /// This matches a Godot TileMapLayer with tile_shape=isometric, layout=diamond-down, 64x32 tiles.
 /// </summary>
@@ -30,10 +34,14 @@ public sealed class MapData
 
     private readonly CellKind[] _cells;
     private readonly List<MapProp> _props = new();
+    private readonly List<MapSpawn> _enemySpawns = new();
 
     public int Width { get; }
     public int Height { get; }
     public IReadOnlyList<MapProp> Props => _props;
+
+    /// <summary>Enemy spawn cells ('e'), in reading order. Spawn cells are walkable floor.</summary>
+    public IReadOnlyList<MapSpawn> EnemySpawns => _enemySpawns;
 
     /// <summary>Player start cell, or null if the map has no 'P'.</summary>
     public (int X, int Y)? PlayerStart { get; private set; }
@@ -82,6 +90,10 @@ public sealed class MapData
                 case 'P':
                     map._cells[y * width + x] = CellKind.Floor;
                     map.PlayerStart = (x, y);
+                    break;
+                case 'e':
+                    map._cells[y * width + x] = CellKind.Floor;
+                    map._enemySpawns.Add(new MapSpawn(c, x, y));
                     break;
                 default:
                     throw new FormatException($"Unknown map character '{c}' at ({x},{y}).");

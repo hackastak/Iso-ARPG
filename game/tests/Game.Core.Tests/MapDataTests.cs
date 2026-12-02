@@ -132,3 +132,27 @@ public class MapDataTests
         Assert.True(m.SegmentBlocked(a, MapData.CellToWorld(-3, 1)));          // leaves the map
     }
 }
+
+public class MapSpawnTests
+{
+    [Fact]
+    public void Parse_ReadsEnemySpawnsAsWalkableFloor()
+    {
+        var m = MapData.Parse("#####\n#Pe.#\n#.oe#\n#####\n");
+        Assert.Equal(2, m.EnemySpawns.Count);
+        Assert.Equal(new MapSpawn('e', 2, 1), m.EnemySpawns[0]);
+        Assert.Equal(new MapSpawn('e', 3, 2), m.EnemySpawns[1]);
+        Assert.Equal(CellKind.Floor, m.GetCell(2, 1));
+        Assert.True(m.IsWalkable(2, 1));
+        Assert.Single(m.Props);
+        Assert.Equal((1, 1), m.PlayerStart);
+    }
+
+    [Fact]
+    public void Parse_MapsWithoutSpawnsStillWork()
+    {
+        var m = MapData.Parse("####\n#P.#\n#o.#\n####\n");
+        Assert.Empty(m.EnemySpawns);
+        Assert.Throws<FormatException>(() => MapData.Parse("#E#")); // legend is case-sensitive
+    }
+}
