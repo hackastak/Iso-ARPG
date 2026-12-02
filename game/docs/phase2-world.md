@@ -13,7 +13,7 @@
 
 The layers are empty in the editor until the game runs. The map is data: edit the text file to change the level.
 
-Map legend: `.` floor, `#` wall, `o` pillar on floor, `P` player start, space or `_` void.
+Map legend: `.` floor, `#` wall, `o` pillar on floor, `P` player start, `e` enemy spawn on floor (phase 3), space or `_` void.
 
 ## Tiles
 
@@ -37,7 +37,10 @@ centre on screen, and in front when they are south of it.
 Press `N` in the running game to toggle the overlay (nav mesh in cyan). While it is on, left-click to set point B: the
 path from the player to B is drawn in yellow, with the straight line dashed in red for comparison.
 
-Launch args (after `--`): `--nav`, `--pathto=GX,GY`, `--probe` (self-test, prints PASS/FAIL, exits with a status code),
+While the overlay is on, left-click belongs to the probe and does not attack (Space still attacks). See phase3-combat.md.
+
+Launch args (after `--`): `--nav`, `--pathto=GX,GY`, `--probe` (self-test, prints PASS/FAIL, exits with a status code;
+enemies are not spawned in this mode), `--no-enemies` (skip enemy spawns),
 `--shot=PATH --at=GX,GY --zoom=Z --frames=N` (screenshot, needs a real window).
 
 ```sh
