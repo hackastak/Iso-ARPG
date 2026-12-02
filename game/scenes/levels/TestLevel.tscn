@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/iso_placeholder.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://src/Nodes/LevelBuilder.cs" id="5_level"]
 [ext_resource type="Script" path="res://src/Nodes/PathProbe.cs" id="6_probe"]
 [ext_resource type="Script" path="res://src/Nodes/DebugCapture.cs" id="7_capture"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/Enemy.tscn" id="8_enemy"]
+[ext_resource type="Script" path="res://src/Nodes/Combat/CombatFx.cs" id="9_fx"]
+[ext_resource type="Script" path="res://src/Nodes/UI/Hud.cs" id="10_hud"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 y_sort_enabled = true
@@ -17,6 +20,7 @@ NavRegion = NodePath("NavRegion")
 Player = NodePath("Player")
 Camera = NodePath("CameraRig")
 PillarScene = ExtResource("3_pillar")
+EnemyScene = ExtResource("8_enemy")
 
 [node name="Floor" type="TileMapLayer" parent="."]
 z_index = -10
@@ -48,3 +52,12 @@ NavRegion = NodePath("../NavRegion")
 script = ExtResource("7_capture")
 Player = NodePath("../Player")
 Camera = NodePath("../CameraRig")
+
+[node name="CombatFx" type="Node2D" parent="." node_paths=PackedStringArray("Camera")]
+z_index = 900
+script = ExtResource("9_fx")
+Camera = NodePath("../CameraRig")
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("10_hud")
+Player = NodePath("../Player")

@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Data;
+using Game.Nodes.Enemies;
 using Godot;
 
 namespace Game.Nodes;
 
 /// <summary>
 /// Builds a level at runtime from a plain-text map (<see cref="MapData"/>): fills the floor and wall
-/// TileMapLayers, spawns props, places the player, bakes the NavigationRegion2D and sets camera limits.
+/// TileMapLayers, spawns props and enemies, places the player, bakes the NavigationRegion2D and sets camera limits.
 /// All the map logic lives in Game.Core; this node only talks to the engine.
 /// </summary>
 public partial class LevelBuilder : Node2D
@@ -25,6 +27,12 @@ public partial class LevelBuilder : Node2D
 
     /// <summary>Scene instanced for each 'o' in the map.</summary>
     [Export] public PackedScene? PillarScene { get; set; }
+
+    /// <summary>Scene instanced for each 'e' in the map (scenes/enemies/Enemy.tscn).</summary>
+    [Export] public PackedScene? EnemyScene { get; set; }
+
+    /// <summary>Optional: overrides the EnemyData of every spawned enemy (leave empty to use the scene's own).</summary>
+    [Export] public EnemyData? EnemyOverride { get; set; }
 
     /// <summary>
     /// Navigation agent radius in pixels. The player's feet are a 9 px wide (4.5 px tall) ellipse; 10 px is
@@ -55,6 +63,7 @@ public partial class LevelBuilder : Node2D
         BuildTiles(Map);
         SpawnProps(Map);
         PlacePlayer(Map);
+        SpawnEnemies(Map);
         BakeNavigation(Map);
         SetCameraLimits(Map);
     }
@@ -89,6 +98,31 @@ public partial class LevelBuilder : Node2D
             pillar.Position = ToGodot(MapData.CellToWorld(prop.X, prop.Y));
             AddChild(pillar); // direct child of the y-sorted level so it sorts against walls and the player
         }
+    }
+
+    private void SpawnEnemies(MapData map)
+    {
+        // The PathProbe self-test drives the player around and must not be interrupted by enemies.
+        if (PathProbe.HasUserArg("--no-enemies") || PathProbe.HasUserArg("--probe"))
+        {
+            GD.Print("LevelBuilder: enemies disabled by launch argument.");
+            return;
+        }
+        if (EnemyScene == null)
+        {
+            if (map.EnemySpawns.Count > 0) GD.PushWarning("LevelBuilder: map has enemy spawns but EnemyScene is not set.");
+            return;
+        }
+        foreach (MapSpawn spawn in map.EnemySpawns)
+        {
+            if (EnemyScene.Instantiate() is not Enemy enemy) continue;
+            enemy.Name = $"Enemy_{spawn.X}_{spawn.Y}";
+            enemy.Position = ToGodot(MapData.CellToWorld(spawn.X, spawn.Y));
+            enemy.Map = map;
+            if (EnemyOverride != null) enemy.Data = EnemyOverride;
+            AddChild(enemy); // direct child of the y-sorted level, like the pillars and the player
+        }
+        GD.Print($"LevelBuilder: spawned {map.EnemySpawns.Count} enemies.");
     }
 
     private void PlacePlayer(MapData map)

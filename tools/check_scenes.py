@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Static sanity check for Godot text scenes/resources (no engine needed).
+
+Checks, for every .tscn/.tres under game/ (addons excluded):
+  - ext_resource paths exist on disk
+  - ExtResource("id") / SubResource("id") references are declared
+  - node parent paths exist, and NodePath("...") values on a node resolve to a node in the same scene
+    (paths that leave the scene, e.g. into an instanced child scene's internals, are reported as INFO)
+  - for nodes/resources with a C# script, every non-builtin property set in the file is an [Export] on that
+    class (or its C# base classes in the project), and the C# class name matches the file name
+Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
+"""
+import os, re, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game")
+ROOT = os.path.normpath(ROOT)
+errors, infos = [], []
+
+def res_to_fs(p):
+    return os.path.join(ROOT, p[len("res://"):]) if p.startswith("res://") else None
+
+# --- C# exports -------------------------------------------------------------------------------------------
+cs_classes = {}  # path -> (class, base, set(exports))
+for dp, dn, fn in os.walk(os.path.join(ROOT, "src")):
+    for f in fn:
+        if not f.endswith(".cs"): continue
+        full = os.path.join(dp, f)
+        src = open(full, encoding="utf-8").read()
+        m = re.search(r"public\s+partial\s+class\s+(\w+)\s*:\s*([\w.]+)", src)
+        if not m: continue
+        exports = set(re.findall(r"\[Export[^\]]*\]\s*public\s+[\w.<>?\[\], ]+?\s+(\w+)\s*\{", src))
+        rel = "res://" + os.path.relpath(full, ROOT).replace(os.sep, "/")
+        cs_classes[rel] = (m.group(1), m.group(2), exports)
+        if m.group(1) != os.path.splitext(f)[0]:
+            errors.append(f"{rel}: class {m.group(1)} does not match file name")
+by_name = {v[0]: v for v in cs_classes.values()}
+
+def exports_of(script_path):
+    if script_path not in cs_classes: return None
+    cls, base, ex = cs_classes[script_path]
+    ex = set(ex)
+    while base in by_name:
+        _, base, more = by_name[base]
+        ex |= more
+    return ex
+
+# --- scenes -----------------------------------------------------------------------------------------------
+HEADER = re.compile(r'^\[(\w+)(.*)\]\s*$')
+ATTR = re.compile(r'(\w+)=("(?:[^"\\]|\\.)*"|\S+)')
+
+def parse(path):
+    sections, cur = [], None
+    for line in open(path, encoding="utf-8"):
+        line = line.rstrip("\n")
+        m = HEADER.match(line)
+        if m and not line.startswith("[\""):
+            cur = {"kind": m.group(1), "attrs": dict((k, v.strip('"')) for k, v in ATTR.findall(m.group(2))), "props": {}, "raw": line}
+            sections.append(cur)
+        elif cur is not None and "=" in line and not line.startswith((" ", "\t", "\"", ",", "]", "}")):
+            k, v = line.split("=", 1)
+            cur["props"][k.strip()] = v.strip()
+    return sections
+
+for dp, dn, fn in os.walk(ROOT):
+    if "/addons" in dp.replace(os.sep, "/") or "/.godot" in dp.replace(os.sep, "/") or "/tests" in dp: continue
+    for f in fn:
+        if not f.endswith((".tscn", ".tres")): continue
+        full = os.path.join(dp, f)
+        rel = os.path.relpath(full, ROOT)
+        secs = parse(full)
+        ext = {s["attrs"]["id"]: s["attrs"] for s in secs if s["kind"] == "ext_resource"}
+        sub = {s["attrs"]["id"] for s in secs if s["kind"] == "sub_resource"}
+        for i, a in ext.items():
+            fs = res_to_fs(a.get("path", ""))
+            if not fs or not os.path.exists(fs): errors.append(f"{rel}: ext_resource {i} missing file {a.get('path')}")
+        text = open(full, encoding="utf-8").read()
+        for i in re.findall(r'ExtResource\("([^"]+)"\)', text):
+            if i not in ext: errors.append(f"{rel}: ExtResource(\"{i}\") not declared")
+        for i in re.findall(r'SubResource\("([^"]+)"\)', text):
+            if i not in sub: errors.append(f"{rel}: SubResource(\"{i}\") not declared")
+
+        # node tree
+        nodes = {}
+        for s in secs:
+            if s["kind"] != "node": continue
+            a = s["attrs"]
+            parent = a.get("parent")
+            path = "." if parent is None else (a["name"] if parent == "." else parent + "/" + a["name"])
+            if parent not in (None, ".") and parent not in nodes:
+                errors.append(f"{rel}: node {a['name']} has unknown parent {parent}")
+            nodes[path] = s
+        def resolve(base, np):
+            parts = [] if base == "." else base.split("/")
+            for seg in np.split("/"):
+                if seg == "..":
+                    if not parts: return None
+                    parts.pop()
+                elif seg not in (".", ""):
+                    parts.append(seg)
+            return "/".join(parts) if parts else "."
+        for path, s in nodes.items():
+            for k, v in s["props"].items():
+                for np in re.findall(r'NodePath\("([^"]*)"\)', v):
+                    target = resolve(path, np)
+                    if target is None: errors.append(f"{rel}: {path}.{k} = NodePath({np}) leaves the scene root")
+                    elif target not in nodes:
+                        segs = target.split("/")
+                        inst = any("instance" in nodes.get("/".join(segs[:i]), {"attrs": {}})["attrs"] for i in range(1, len(segs)))
+                        (infos if inst else errors).append(
+                            f"{rel}: {path}.{k} -> {np} " + ("is inside an instanced scene (not checked)" if inst else "does not resolve"))
+            npaths = s["attrs"].get("node_paths")
+            if npaths:
+                for k in re.findall(r'"(\w+)"', s["raw"].split("node_paths=")[1].split(")")[0]):
+                    if k not in s["props"]: errors.append(f"{rel}: {path} lists node_path {k} but doesn't set it")
+        # script exports
+        for s in secs:
+            if s["kind"] not in ("node", "resource"): continue
+            scr = s["props"].get("script")
+            if not scr: continue
+            m = re.match(r'ExtResource\("([^"]+)"\)', scr)
+            if not m or m.group(1) not in ext: continue
+            spath = ext[m.group(1)]["path"]
+            ex = exports_of(spath)
+            if ex is None: errors.append(f"{rel}: script {spath} has no C# class"); continue
+            for k in s["props"]:
+                if k == "script" or k[0].islower() or "/" in k: continue  # builtin props are snake_case
+                if k not in ex: errors.append(f"{rel}: property {k} is not an [Export] of {spath}")
+            sc = s["attrs"].get("script_class")
+            if sc and sc != cs_classes[spath][0]: errors.append(f"{rel}: script_class {sc} != {cs_classes[spath][0]}")
+
+for i in infos: print("INFO ", i)
+for e in errors: print("ERROR", e)
+print(f"check_scenes: {len(errors)} error(s), {len(infos)} info")
+sys.exit(1 if errors else 0)

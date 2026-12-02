@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using Game.Core;
+using Game.Core.Combat;
+using Game.Data;
+using Game.Nodes.Combat;
+using Godot;
+
+namespace Game.Nodes.Enemies;
+
+/// <summary>
+/// Thin adapter around <see cref="EnemyBrain"/> (Idle / Chase / Attack / Hurt / Dead), configured by an
+/// <see cref="EnemyData"/>. Chases along the level's baked navigation map with a NavigationAgent2D (target refreshed
+/// every <see cref="PathUpdateInterval"/> s), keeps a little distance from other enemies, attacks with a hitbox on
+/// the player's hurtbox layer, flinches and gets knocked back when hit, fades out and frees itself on death.
+/// </summary>
+public partial class Enemy : CharacterBody2D
+{
+    public const string Group = "enemies";
+
+    [Export] public EnemyData? Data { get; set; }
+
+    [ExportGroup("Movement")]
+    [Export(PropertyHint.Range, "0.05,2,0.05")] public float PathUpdateInterval { get; set; } = 0.2f;
+    /// <summary>Other enemies closer than this (px) push this one away.</summary>
+    [Export(PropertyHint.Range, "0,128,1")] public float SeparationRadius { get; set; } = 30f;
+    /// <summary>Separation push speed at full overlap (px/s).</summary>
+    [Export(PropertyHint.Range, "0,500,1")] public float SeparationStrength { get; set; } = 70f;
+    [Export(PropertyHint.Range, "0,10000,10")] public float KnockbackDeceleration { get; set; } = 1200f;
+
+    [ExportGroup("Look")]
+    [Export(PropertyHint.Range, "0,3,0.05")] public float DeathFadeTime { get; set; } = 0.6f;
+    /// <summary>Show a small health bar over the head once damaged.</summary>
+    [Export] public bool ShowHealthBar { get; set; } = true;
+
+    /// <summary>Set by LevelBuilder before the enemy enters the tree; used for line-of-sight checks. Optional.</summary>
+    public MapData? Map { get; set; }
+
+    public EnemyState State => _brain?.State ?? EnemyState.Idle;
+
+    private EnemyBrain? _brain;
+    private Knockback _knockback;
+    private float _pathTimer;
+    private Player? _target;
+    private System.Numerics.Vector2 _attackDir = new(0, 1);
+    private Color _baseColor = Colors.White;
+
+    private Health? _health;
+    private Hurtbox? _hurtbox;
+    private Hitbox? _hitbox;
+    private SwingArc? _swing;
+    private NavigationAgent2D? _agent;
+    private Polygon2D? _body;
+
+    private static readonly List<System.Numerics.Vector2> Neighbours = new();
+
+    public override void _Ready()
+    {
+        AddToGroup(Group);
+        Data ??= new EnemyData();
+        Data.Attack ??= new AttackData();
+
+        CollisionLayer = CollisionLayers.Enemy;
+        CollisionMask = CollisionLayers.World | CollisionLayers.Player | CollisionLayers.Enemy;
+
+        _health = GetNodeOrNull<Health>("Health");
+        _hurtbox = GetNodeOrNull<Hurtbox>("Hurtbox");
+        _hitbox = GetNodeOrNull<Hitbox>("Hitbox");
+        _swing = GetNodeOrNull<SwingArc>("SwingArc");
+        _agent = GetNodeOrNull<NavigationAgent2D>("NavigationAgent2D");
+        _body = GetNodeOrNull<Polygon2D>("Visual/Body");
+
+        if (_body != null)
+        {
+            _baseColor = Data.BodyColor;
+            _body.Color = _baseColor;
+        }
+        _health?.Configure(Data.MaxHealth);
+        if (_health != null)
+        {
+            _health.Died += OnDied;
+            _health.HealthChanged += (_, _) => QueueRedraw();
+        }
+        if (_hurtbox != null)
+        {
+            _hurtbox.Faction = Faction.Enemy;
+            _hurtbox.HitReceived += OnHitReceived;
+        }
+        if (_hitbox != null)
+        {
+            _hitbox.Faction = Faction.Enemy;
+            _hitbox.SetRadius(Data.Attack.HitboxRadius);
+        }
+        if (_agent != null)
+        {
+            _agent.PathDesiredDistance = 6f;
+            _agent.TargetDesiredDistance = Mathf.Max(4f, Data.AttackRange * 0.5f);
+            _agent.Radius = 10f;
+            _agent.AvoidanceEnabled = false; // separation below is enough for a handful of enemies
+        }
+
+        _brain = new EnemyBrain(Data.ToBrainConfig());
+        // Stagger path refreshes so a group of enemies doesn't query on the same frame.
+        _pathTimer = (float)GD.RandRange(0.0, PathUpdateInterval);
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (_brain == null || Data == null) return;
+        float dt = (float)delta;
+        _knockback.Tick(dt, KnockbackDeceleration);
+
+        if (_brain.State == EnemyState.Dead)
+        {
+            Velocity = _knockback.Velocity.ToGodot();
+            MoveAndSlide();
+            return;
+        }
+
+        _target ??= GetTree().GetFirstNodeInGroup("player") as Player;
+        bool alive = _target != null && IsInstanceValid(_target) && !_target.IsDead;
+        System.Numerics.Vector2 me = GlobalPosition.ToNumerics();
+        System.Numerics.Vector2 them = alive ? _target!.GlobalPosition.ToNumerics() : me;
+        float dist = alive ? Steering.GroundDistance(me, them) : float.MaxValue;
+        // Line of sight only matters for starting a chase, so only pay for it then.
+        bool los = alive && _brain.State == EnemyState.Idle && dist <= Data.AggroRange
+                   && (Map == null || !Map.SegmentBlocked(me, them));
+
+        _brain.Update(dt, new EnemySenses(alive, dist, los));
+
+        if (_brain.StateChanged && _brain.State == EnemyState.Attack)
+            BeginAttack(me, them);
+        if (_brain.Attack.JustEnteredActive && _hitbox != null)
+            _hitbox.BeginSwing(Data.Attack!.ToHit(_attackDir, Faction.Enemy));
+        if (_hitbox != null)
+            _hitbox.Active = _brain.State == EnemyState.Attack && _brain.Attack.Phase == AttackPhase.Active;
+
+        Vector2 move = _brain.State == EnemyState.Chase && alive ? ChaseVelocity(me, them, dist) : Vector2.Zero;
+        Velocity = move + SeparationVelocity(me) + _knockback.Velocity.ToGodot();
+        MoveAndSlide();
+
+        UpdateVisuals();
+    }
+
+    private Vector2 ChaseVelocity(System.Numerics.Vector2 me, System.Numerics.Vector2 them, float dist)
+    {
+        if (_agent == null || Data == null) return Vector2.Zero;
+
+        _pathTimer -= (float)GetPhysicsProcessDeltaTime();
+        if (_pathTimer <= 0f)
+        {
+            _pathTimer = PathUpdateInterval;
+            _agent.TargetPosition = them.ToGodot();
+        }
+
+        System.Numerics.Vector2 dir;
+        // Don't query before the navigation map has synced once (the region is baked in LevelBuilder._Ready).
+        bool navReady = NavigationServer2D.MapGetIterationId(_agent.GetNavigationMap()) > 0;
+        if (navReady && !_agent.IsNavigationFinished())
+            dir = Steering.DirectionTo(me, _agent.GetNextPathPosition().ToNumerics());
+        else if (dist > Data.AttackRange * 0.8f)
+            dir = Steering.DirectionTo(me, them); // path done (or not ready): close the last bit directly
+        else
+            return Vector2.Zero;
+
+        if (dir == System.Numerics.Vector2.Zero) return Vector2.Zero;
+        // Same speed convention as the player: full speed horizontally, vertical squashed onto the ground plane.
+        System.Numerics.Vector2 ground = System.Numerics.Vector2.Normalize(IsoMath.GroundToPerceived(dir));
+        return new Vector2(ground.X, ground.Y * IsoMath.DefaultYScale) * Data.MoveSpeed;
+    }
+
+    private Vector2 SeparationVelocity(System.Numerics.Vector2 me)
+    {
+        if (SeparationRadius <= 0f || SeparationStrength <= 0f) return Vector2.Zero;
+        Neighbours.Clear();
+        foreach (Node n in GetTree().GetNodesInGroup(Group))
+            if (n != this && n is Enemy e && e.State != EnemyState.Dead)
+                Neighbours.Add(e.GlobalPosition.ToNumerics());
+        return Steering.Separation(me, Neighbours, SeparationRadius).ToGodot() * SeparationStrength;
+    }
+
+    private void BeginAttack(System.Numerics.Vector2 me, System.Numerics.Vector2 them)
+    {
+        if (Data?.Attack == null) return;
+        System.Numerics.Vector2 d = IsoMath.GroundToPerceived(them - me);
+        _attackDir = d.LengthSquared() > 1e-6f ? System.Numerics.Vector2.Normalize(d) : new System.Numerics.Vector2(0, 1);
+        if (_hitbox != null)
+        {
+            _hitbox.SetRadius(Data.Attack.HitboxRadius);
+            _hitbox.Position = new Vector2(_attackDir.X * Data.Attack.Reach, _attackDir.Y * Data.Attack.Reach * IsoMath.DefaultYScale);
+        }
+    }
+
+    private void UpdateVisuals()
+    {
+        if (_brain == null || Data?.Attack == null) return;
+        AttackPhase phase = _brain.State == EnemyState.Attack ? _brain.Attack.Phase : AttackPhase.None;
+        _swing?.Display(phase, _brain.Attack.PhaseProgress, _attackDir, Data.Attack.Reach + Data.Attack.HitboxRadius, Data.Attack.ArcDegrees);
+        if (_body != null)
+        {
+            // Telegraph: the body heats up toward red-white during the wind-up.
+            _body.Color = phase == AttackPhase.Startup
+                ? _baseColor.Lerp(new Color(1f, 0.85f, 0.6f), 0.7f * _brain.Attack.PhaseProgress)
+                : _baseColor;
+        }
+    }
+
+    private void OnHitReceived(HitData hit, DamageResult result, Node2D? source)
+    {
+        if (Data == null || _brain == null) return;
+        _knockback.Apply(hit.Direction, hit.KnockbackForce, Data.KnockbackResistance);
+        if (!result.Died) _brain.NotifyHit();
+    }
+
+    private void OnDied()
+    {
+        _brain?.NotifyDeath();
+        RemoveFromGroup(Group);
+        if (_hitbox != null) _hitbox.Active = false;
+        _hurtbox?.SetEnabled(false);
+        _swing?.Display(AttackPhase.None, 1f, _attackDir, 0f, 0f);
+        // Stop blocking the player/enemies; keep sliding against walls while the knockback runs out.
+        SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, 0u);
+        SetDeferred(CollisionObject2D.PropertyName.CollisionMask, CollisionLayers.World);
+        QueueRedraw();
+        Tween t = CreateTween();
+        t.TweenProperty(this, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), DeathFadeTime);
+        t.TweenCallback(Callable.From(QueueFree));
+    }
+
+    public override void _Draw()
+    {
+        if (!ShowHealthBar || _health == null || _health.IsDead || _health.Current >= _health.Max) return;
+        const float w = 26f, h = 4f, y = -46f;
+        DrawRect(new Rect2(-w / 2 - 1, y - 1, w + 2, h + 2), new Color(0, 0, 0, 0.7f));
+        DrawRect(new Rect2(-w / 2, y, w * (_health.Current / _health.Max), h), new Color(0.85f, 0.15f, 0.15f));
+    }
+}
