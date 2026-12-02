@@ -1,15 +1,25 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/Nodes/Player.cs" id="1_player"]
+[ext_resource type="Resource" path="res://resources/attacks/player_basic.tres" id="2_attack"]
+[ext_resource type="Script" path="res://src/Nodes/Combat/Health.cs" id="3_health"]
+[ext_resource type="Script" path="res://src/Nodes/Combat/Hurtbox.cs" id="4_hurtbox"]
+[ext_resource type="Script" path="res://src/Nodes/Combat/Hitbox.cs" id="5_hitbox"]
+[ext_resource type="Script" path="res://src/Nodes/Combat/SwingArc.cs" id="6_swing"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
 
-[node name="Player" type="CharacterBody2D" groups=["player"]]
+[node name="Player" type="CharacterBody2D" node_paths=PackedStringArray("Health", "Hurtbox", "Hitbox", "Swing") groups=["player"]]
 collision_layer = 2
-collision_mask = 1
+collision_mask = 5
 motion_mode = 1
 script = ExtResource("1_player")
+Attack = ExtResource("2_attack")
+Health = NodePath("Health")
+Hurtbox = NodePath("Hurtbox")
+Hitbox = NodePath("Hitbox")
+Swing = NodePath("SwingArc")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 scale = Vector2(1, 0.5)
@@ -29,3 +39,28 @@ polygon = PackedVector2Array(-8, -6, -8, -34, -4, -40, 4, -40, 8, -34, 8, -6, 4,
 position = Vector2(0, 8)
 color = Color(0.9, 0.2, 0.2, 1)
 polygon = PackedVector2Array(0, -3, 4, 0, 0, 3, -4, 0)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+MaxHealth = 100.0
+InvulnerabilityTime = 0.5
+
+[node name="Hurtbox" type="Area2D" parent="." node_paths=PackedStringArray("Health", "FlashTarget")]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hurtbox")
+Faction = 1
+Health = NodePath("../Health")
+FlashTarget = NodePath("../Visual")
+
+[node name="Hitbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 16
+monitorable = false
+script = ExtResource("5_hitbox")
+Faction = 1
+Radius = 22.0
+
+[node name="SwingArc" type="Node2D" parent="."]
+script = ExtResource("6_swing")

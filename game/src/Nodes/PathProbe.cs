@@ -5,9 +5,9 @@ using Godot;
 namespace Game.Nodes;
 
 /// <summary>
-/// Navigation debug tool (enemies arrive in phase 3; this proves the nav region works).
+/// Navigation debug tool (proves the nav region works; enemies chase along the same nav map).
 /// Press N to toggle the overlay. While it is on, left-click sets point B; the path from the player (A)
-/// to B is drawn in yellow (red if the straight line A-B would cross an obstacle but the path doesn't,
+/// to B is drawn in yellow (while the overlay is on, left-click does not attack; Space does) (red if the straight line A-B would cross an obstacle but the path doesn't,
 /// shown for contrast). The nav mesh outline is drawn in cyan.
 /// Extra launch args: --nav (overlay on at start), --pathto=GX,GY.
 /// Headless self-test: run with `-- --probe` (see docs/phase2-world.md); prints PASS/FAIL and exits.
@@ -17,6 +17,12 @@ public partial class PathProbe : Node2D
     [Export] public LevelBuilder? Level { get; set; }
     [Export] public Node2D? Target { get; set; }
     [Export] public NavigationRegion2D? NavRegion { get; set; }
+
+    /// <summary>
+    /// True while the overlay is on. Left-click then belongs to the probe (sets point B) and does NOT attack;
+    /// Space still attacks. The Player checks this.
+    /// </summary>
+    public static bool CapturesMouse { get; private set; }
 
     private bool _enabled;
     private bool _hasPoint;
@@ -37,15 +43,19 @@ public partial class PathProbe : Node2D
             _pointB = new Vector2(w.X, w.Y);
             _hasPoint = _enabled = true;
         }
+        CapturesMouse = _enabled;
         if (HasUserArg("--probe"))
             _ = RunSelfTest();
     }
+
+    public override void _ExitTree() => CapturesMouse = false;
 
     public override void _UnhandledInput(InputEvent @event)
     {
         if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.N })
         {
             _enabled = !_enabled;
+            CapturesMouse = _enabled;
             GD.Print($"PathProbe overlay: {(_enabled ? "on" : "off")}");
             QueueRedraw();
         }
@@ -53,6 +63,7 @@ public partial class PathProbe : Node2D
         {
             _pointB = GetGlobalMousePosition();
             _hasPoint = true;
+            GetViewport().SetInputAsHandled(); // the click is the probe's, not an attack
         }
     }
 

@@ -1,15 +1,20 @@
 using Game.Core;
+using Game.Core.Combat;
+using Game.Data;
+using Game.Nodes.Combat;
 using Godot;
 
 namespace Game.Nodes;
 
 /// <summary>
-/// Thin Godot adapter: reads input, asks <see cref="IsoMath"/> for a direction, moves the body.
+/// Thin Godot adapter: reads input, asks <see cref="IsoMath"/> for a direction, moves the body, and runs the basic
+/// attack (startup / active / recovery from an <see cref="AttackData"/>) in the facing direction.
 /// Node origin is at the character's feet (Y-sort friendly).
 /// </summary>
 public partial class Player : CharacterBody2D
 {
     [Signal] public delegate void FacingChangedEventHandler(int index);
+    [Signal] public delegate void DiedEventHandler();
 
     /// <summary>ScreenSpace: WASD = screen directions with vertical speed halved.
     /// IsoAxis: WASD follows the isometric ground axes (W = up-right on screen).</summary>
@@ -24,29 +29,100 @@ public partial class Player : CharacterBody2D
     /// <summary>Vertical squash of the ground plane. 0.5 matches 2:1 (64x32) tiles.</summary>
     [Export(PropertyHint.Range, "0.1,1,0.01")] public float VerticalScale { get; set; } = IsoMath.DefaultYScale;
 
+    [ExportGroup("Combat")]
+    /// <summary>The basic attack. Default: resources/attacks/player_basic.tres.</summary>
+    [Export] public AttackData? Attack { get; set; }
+    /// <summary>A press this many seconds before the attack is ready still counts (feels less "eaten").</summary>
+    [Export(PropertyHint.Range, "0,0.5,0.01")] public float AttackBufferTime { get; set; } = 0.15f;
+    /// <summary>0 = full knockback when hit, 1 = immune.</summary>
+    [Export(PropertyHint.Range, "0,1,0.01")] public float KnockbackResistance { get; set; } = 0f;
+    /// <summary>How fast knockback bleeds off (px/s²).</summary>
+    [Export(PropertyHint.Range, "0,10000,10")] public float KnockbackDeceleration { get; set; } = 1400f;
+
+    [Export] public Health? Health { get; set; }
+    [Export] public Hurtbox? Hurtbox { get; set; }
+    [Export] public Hitbox? Hitbox { get; set; }
+    [Export] public SwingArc? Swing { get; set; }
+
     /// <summary>Current 8-direction facing: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE.</summary>
     public int FacingIndex { get; private set; } = 2;
 
+    public bool IsDead { get; private set; }
+    public bool IsAttacking => _attack.IsRunning;
+
     private Node2D? _facingMarker;
+    private Node2D? _visual;
+    private AttackTimeline _attack = new(0, 0, 0);
+    private Cooldown _cooldown = new(0);
+    private Knockback _knockback;
+    private Vector2 _moveVelocity;
+    private float _attackBuffer;
+    private System.Numerics.Vector2 _swingDir = new(0, 1);
 
     public override void _Ready()
     {
+        InputSetup.EnsureDefaults();
         _facingMarker = GetNodeOrNull<Node2D>("Visual/FacingMarker");
+        _visual = GetNodeOrNull<Node2D>("Visual");
+        Health ??= GetNodeOrNull<Health>("Health");
+        Hurtbox ??= GetNodeOrNull<Hurtbox>("Hurtbox");
+        Hitbox ??= GetNodeOrNull<Hitbox>("Hitbox");
+        Swing ??= GetNodeOrNull<SwingArc>("SwingArc");
+
+        Attack ??= new AttackData();
+        _attack = new AttackTimeline(Attack.Startup, Attack.Active, Attack.Recovery);
+        _cooldown = new Cooldown(Attack.Cooldown);
+
+        if (Hurtbox != null)
+        {
+            Hurtbox.Faction = Faction.Player;
+            Hurtbox.HitReceived += OnHitReceived;
+        }
+        if (Hitbox != null)
+        {
+            Hitbox.Faction = Faction.Player;
+            Hitbox.SetRadius(Attack.HitboxRadius);
+        }
+        if (Health != null) Health.Died += OnDied;
+
         UpdateMarker();
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (IsDead || !@event.IsActionPressed(InputSetup.Attack)) return;
+        // While the nav overlay is on, left-click is the path probe's (it marks the event handled too).
+        if (@event is InputEventMouseButton && PathProbe.CapturesMouse) return;
+        _attackBuffer = AttackBufferTime > 0f ? AttackBufferTime : 0.0001f;
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        float dt = (float)delta;
+        _knockback.Tick(dt, KnockbackDeceleration);
+
+        if (IsDead)
+        {
+            Velocity = _knockback.Velocity.ToGodot();
+            MoveAndSlide();
+            return;
+        }
+
+        UpdateAttack(dt);
+
         Vector2 input = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         System.Numerics.Vector2 dir = IsoMath.MoveDirection(
             new System.Numerics.Vector2(input.X, input.Y), MoveMode, VerticalScale);
 
-        Vector2 target = new Vector2(dir.X, dir.Y) * Speed;
+        float speed = Speed * (_attack.IsRunning && Attack != null ? Attack.MoveSpeedMultiplier : 1f);
+        Vector2 target = new Vector2(dir.X, dir.Y) * speed;
         float rate = input.LengthSquared() > 0.0001f ? Acceleration : Friction;
-        Velocity = Velocity.MoveToward(target, rate * (float)delta);
+        _moveVelocity = _moveVelocity.MoveToward(target, rate * dt);
+        Velocity = _moveVelocity + _knockback.Velocity.ToGodot();
         MoveAndSlide();
 
-        if (dir != System.Numerics.Vector2.Zero)
+        // Facing is locked during a swing so the hit goes where the swing started.
+        if (dir != System.Numerics.Vector2.Zero && !_attack.IsRunning)
         {
             System.Numerics.Vector2 seen = IsoMath.GroundToPerceived(dir, VerticalScale);
             int idx = IsoMath.DirectionIndex(seen, FacingIndex);
@@ -57,6 +133,63 @@ public partial class Player : CharacterBody2D
                 EmitSignal(SignalName.FacingChanged, idx);
             }
         }
+    }
+
+    private void UpdateAttack(float dt)
+    {
+        _cooldown.Tick(dt);
+        if (_attackBuffer > 0f) _attackBuffer = Mathf.Max(0f, _attackBuffer - dt);
+
+        if (_attack.IsRunning)
+            _attack.Tick(dt);
+        else if (_attackBuffer > 0f && _cooldown.Ready)
+            StartAttack();
+
+        if (_attack.JustEnteredActive && Hitbox != null && Attack != null)
+            Hitbox.BeginSwing(Attack.ToHit(_swingDir, Faction.Player));
+        if (Hitbox != null) Hitbox.Active = _attack.Phase == AttackPhase.Active;
+
+        if (Swing != null && Attack != null)
+            Swing.Display(_attack.Phase, _attack.PhaseProgress, _swingDir, Attack.Reach + Attack.HitboxRadius, Attack.ArcDegrees);
+    }
+
+    private void StartAttack()
+    {
+        if (Attack == null) return;
+        _attackBuffer = 0f;
+        _cooldown.Duration = Attack.Cooldown;
+        _cooldown.TryTrigger();
+        _attack.Configure(Attack.Startup, Attack.Active, Attack.Recovery);
+        _swingDir = IsoMath.DirectionVector(FacingIndex);
+        if (Hitbox != null)
+        {
+            Hitbox.SetRadius(Attack.HitboxRadius);
+            // Hitbox centre sits Reach ground-pixels in front of the feet (Y squashed onto the ground plane).
+            Hitbox.Position = new Vector2(_swingDir.X * Attack.Reach, _swingDir.Y * Attack.Reach * VerticalScale);
+        }
+        _attack.Start();
+    }
+
+    private void OnHitReceived(HitData hit, DamageResult result, Node2D? source)
+        => _knockback.Apply(hit.Direction, hit.KnockbackForce, KnockbackResistance, VerticalScale);
+
+    private void OnDied()
+    {
+        IsDead = true;
+        _attack.Cancel();
+        _attackBuffer = 0f;
+        _moveVelocity = Vector2.Zero;
+        if (Hitbox != null) Hitbox.Active = false;
+        Hurtbox?.SetEnabled(false);
+        Swing?.Display(AttackPhase.None, 1f, _swingDir, 0f, 0f);
+        if (_visual != null)
+        {
+            // Placeholder death: tip over and darken.
+            Tween t = CreateTween().SetParallel();
+            t.TweenProperty(_visual, Node2D.PropertyName.Rotation.ToString(), Mathf.DegToRad(80f), 0.35f);
+            t.TweenProperty(_visual, CanvasItem.PropertyName.Modulate.ToString(), new Color(0.45f, 0.45f, 0.45f), 0.35f);
+        }
+        EmitSignal(SignalName.Died);
     }
 
     private void UpdateMarker()
