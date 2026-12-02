@@ -2,7 +2,7 @@ using System;
 
 namespace Game.Core.Combat;
 
-/// <summary>Damage maths. Kept tiny on purpose; stats/armour arrive with phase 4.</summary>
+/// <summary>Damage maths: raw damage, multipliers (armour) and flat reductions.</summary>
 public static class DamageCalc
 {
     /// <summary>
@@ -13,6 +13,16 @@ public static class DamageCalc
         if (!(raw > 0f) || !(multiplier > 0f)) return 0f;
         float reduction = flatReduction > 0f ? flatReduction : 0f;
         return MathF.Max(0f, raw * multiplier - reduction);
+    }
+
+    /// <summary>
+    /// Damage taken multiplier for an armour rating: 100 / (100 + armour). 0 armour = 1 (full damage), 25 = 0.8,
+    /// 100 = 0.5. Never reaches zero, so armour has diminishing returns. Negative/NaN armour counts as 0.
+    /// </summary>
+    public static float ArmorMultiplier(float armor)
+    {
+        float a = armor > 0f ? armor : 0f;
+        return 100f / (100f + a);
     }
 
     /// <summary>Whole number shown in floating damage numbers (at least 1 for any non-zero hit).</summary>

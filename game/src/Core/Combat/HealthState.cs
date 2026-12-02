@@ -56,6 +56,26 @@ public sealed class HealthState
         return healed;
     }
 
+    /// <summary>
+    /// Changes the maximum without a full refill (equipment): gaining max health heals by the gain, losing it removes
+    /// the same amount, but never below 1 (changing gear can't kill). Dead stays dead.
+    /// </summary>
+    public void SetMax(float newMax)
+    {
+        if (!(newMax > 0f)) throw new ArgumentOutOfRangeException(nameof(newMax), "Max health must be positive.");
+        float delta = newMax - Max;
+        Max = newMax;
+        if (IsDead) return;
+        Current = Math.Clamp(Current + delta, MathF.Min(1f, Max), Max);
+    }
+
+    /// <summary>Sets current health directly (loading a save), clamped to [min(1, Max), Max]. NaN means full.</summary>
+    public void SetCurrent(float value)
+    {
+        Current = float.IsNaN(value) ? Max : Math.Clamp(value, MathF.Min(1f, Max), Max);
+        InvulnerableTime = 0f;
+    }
+
     public void Tick(float dt)
     {
         if (InvulnerableTime > 0f) InvulnerableTime = MathF.Max(0f, InvulnerableTime - dt);
