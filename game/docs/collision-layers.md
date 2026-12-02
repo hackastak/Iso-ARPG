@@ -40,3 +40,9 @@ enemies don't hurt each other. If friendly fire between enemy types is ever want
 Hit/hurt shapes are generated in code (`CombatShapes.EnsureEllipse`): a 16-sided ground-plane ellipse around the feet
 (radius in ground pixels, height squashed by 0.5). This is why the Area2D nodes have no CollisionShape2D child in the
 scene files, and why the editor may show a "no shape" warning icon on them. That warning is expected.
+
+## Item pickups
+
+Items on the ground (`ItemPickup`) use **no physics layer**. `PlayerInventory` finds the nearest one in the `pickups`
+group by distance, so pickups never block movement, hits or navigation. If pickups ever need physics (magnet, click to
+pick up), add a `pickup` layer 6 here, in `CollisionLayers.cs` and in `project.godot`.
