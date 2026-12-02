@@ -44,5 +44,12 @@ public partial class CameraRig : Camera2D
         Zoom = new Vector2(z, z);
     }
 
+    /// <summary>Jumps to a zoom level immediately (no smoothing). Used by debug tooling.</summary>
+    public void SetZoomImmediate(float z)
+    {
+        _targetZoom = Mathf.Clamp(z, MinZoom, MaxZoom);
+        Zoom = new Vector2(_targetZoom, _targetZoom);
+    }
+
     private void SetZoomTarget(float z) => _targetZoom = Mathf.Clamp(z, MinZoom, MaxZoom);
 }

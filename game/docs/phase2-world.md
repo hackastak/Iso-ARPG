@@ -1,0 +1,48 @@
+# Phase 2: the world
+
+## How the level is built
+
+`scenes/levels/TestLevel.tscn` is the main scene. Its root script, `LevelBuilder`, reads
+`data/maps/test_map.txt` (a plain-text map, parsed by the engine-free `Game.Core.MapData`) at startup and:
+
+1. fills `Floor` (TileMapLayer, 4 deterministic floor variants) and `Walls` (TileMapLayer, wall blocks),
+2. instances `scenes/props/Pillar.tscn` for each `o`, directly under the level so it Y-sorts with walls and the player,
+3. moves the player to the `P` cell,
+4. bakes the `NavRegion` NavigationPolygon (grid = traversable; wall/void cells and prop footprints = obstructions; agent radius 10 px),
+5. sets camera limits from the map bounds plus a margin.
+
+The layers are empty in the editor until the game runs. The map is data: edit the text file to change the level.
+
+Map legend: `.` floor, `#` wall, `o` pillar on floor, `P` player start, space or `_` void.
+
+## Tiles
+
+- TileSet: `resources/tilesets/iso_placeholder.tres` (tile_shape isometric, layout diamond-down, 64x32, horizontal offset axis).
+- `placeholder_floor.png`: 4 floor variants, 64x32 each. `placeholder_walls.png`: 2 wall blocks, 64x64 each (32 px tall cube).
+  Regenerate with `python3 tools/gen_placeholder_tiles.py` (standard library only).
+- Wall tiles have `texture_origin = (0, 16)` so the cube's footprint sits on the cell, and a diamond physics polygon
+  `(0,-16) (32,0) (0,16) (-32,0)` on physics layer 0 (collision layer `world`).
+- Godot puts the centre of cell (0,0) at (32,16) for these tiles. Both layers are therefore positioned at (-32,-16) in the
+  scene so cell (x,y) is centred on `MapData.CellToWorld(x,y)` = `IsoMath.GridToScreen`.
+
+## Y-sorting
+
+`TestLevel` has `y_sort_enabled`. `Floor` is not sorted (it is a single layer at `z_index = -10`, always under everything).
+`Walls` has `y_sort_enabled`, so each wall tile sorts by its cell centre against the player and the pillars (all direct
+children of the level, origin at their feet). A character is drawn behind a wall when its feet are north of the wall cell's
+centre on screen, and in front when they are south of it.
+
+## Navigation and the path probe
+
+Press `N` in the running game to toggle the overlay (nav mesh in cyan). While it is on, left-click to set point B: the
+path from the player to B is drawn in yellow, with the straight line dashed in red for comparison.
+
+Launch args (after `--`): `--nav`, `--pathto=GX,GY`, `--probe` (self-test, prints PASS/FAIL, exits with a status code),
+`--shot=PATH --at=GX,GY --zoom=Z --frames=N` (screenshot, needs a real window).
+
+```sh
+# self-test, no window
+Godot --headless --fixed-fps 60 --path game --quit-after 20000 -- --probe
+# screenshot with the nav overlay and a path
+Godot --path game -- --shot=/tmp/path.png --at=3,15 --pathto=18,15 --zoom=1.2
+```
