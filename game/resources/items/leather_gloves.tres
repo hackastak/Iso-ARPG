@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="1_item"]
+[ext_resource type="Script" path="res://src/Data/StatModifierData.cs" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_mod0"]
+script = ExtResource("2_mod")
+Stat = 1
+Kind = 0
+Value = 2.0
+
+[sub_resource type="Resource" id="Resource_mod1"]
+script = ExtResource("2_mod")
+Stat = 2
+Kind = 0
+Value = 2.0
+
+[resource]
+script = ExtResource("1_item")
+Id = "leather_gloves"
+DisplayName = "Leather gloves"
+Description = "A firmer grip."
+Category = 2
+Slot = 5
+Modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_mod0"), SubResource("Resource_mod1")])
+IconColor = Color(0.56, 0.38, 0.25, 1)
+ShortName = "Glv"

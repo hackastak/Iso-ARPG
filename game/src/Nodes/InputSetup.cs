@@ -10,6 +10,10 @@ public static class InputSetup
 {
     public const string Attack = "attack";
     public const string Restart = "restart";
+    public const string Inventory = "inventory";
+    public const string Interact = "interact";
+    public const string QuickSave = "quick_save";
+    public const string QuickLoad = "quick_load";
 
     public static void EnsureDefaults()
     {
@@ -24,5 +28,16 @@ public static class InputSetup
             InputMap.AddAction(Restart);
             InputMap.ActionAddEvent(Restart, new InputEventKey { PhysicalKeycode = Key.R });
         }
+        AddKey(Inventory, Key.I);
+        AddKey(Interact, Key.E);
+        AddKey(QuickSave, Key.F5);
+        AddKey(QuickLoad, Key.F9);
+    }
+
+    private static void AddKey(string action, Key key)
+    {
+        if (InputMap.HasAction(action)) return;
+        InputMap.AddAction(action);
+        InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
     }
 }

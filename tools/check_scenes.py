@@ -6,8 +6,10 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - ExtResource("id") / SubResource("id") references are declared
   - node parent paths exist, and NodePath("...") values on a node resolve to a node in the same scene
     (paths that leave the scene, e.g. into an instanced child scene's internals, are reported as INFO)
-  - for nodes/resources with a C# script, every non-builtin property set in the file is an [Export] on that
-    class (or its C# base classes in the project), and the C# class name matches the file name
+  - for nodes/resources/sub-resources with a C# script, every non-builtin property set in the file is an [Export]
+    on that class (or its C# base classes in the project), and the C# class name matches the file name
+  - every ItemData resource under resources/items/ is listed in resources/items/item_database.tres
+    (saves store item ids and look them up there)
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -114,7 +116,7 @@ for dp, dn, fn in os.walk(ROOT):
                     if k not in s["props"]: errors.append(f"{rel}: {path} lists node_path {k} but doesn't set it")
         # script exports
         for s in secs:
-            if s["kind"] not in ("node", "resource"): continue
+            if s["kind"] not in ("node", "resource", "sub_resource"): continue
             scr = s["props"].get("script")
             if not scr: continue
             m = re.match(r'ExtResource\("([^"]+)"\)', scr)
@@ -127,6 +129,20 @@ for dp, dn, fn in os.walk(ROOT):
                 if k not in ex: errors.append(f"{rel}: property {k} is not an [Export] of {spath}")
             sc = s["attrs"].get("script_class")
             if sc and sc != cs_classes[spath][0]: errors.append(f"{rel}: script_class {sc} != {cs_classes[spath][0]}")
+
+# --- item database --------------------------------------------------------------------------------------
+items_dir = os.path.join(ROOT, "resources", "items")
+db_path = os.path.join(items_dir, "item_database.tres")
+if os.path.isdir(items_dir):
+    db = open(db_path, encoding="utf-8").read() if os.path.exists(db_path) else ""
+    if not db: errors.append("resources/items/item_database.tres is missing")
+    for dp, dn, fn in os.walk(items_dir):
+        for f in fn:
+            full = os.path.join(dp, f)
+            if not f.endswith(".tres") or full == db_path: continue
+            if 'script_class="ItemData"' not in open(full, encoding="utf-8").read(): continue
+            res = "res://" + os.path.relpath(full, ROOT).replace(os.sep, "/")
+            if f'path="{res}"' not in db: errors.append(f"{res} is not listed in item_database.tres")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

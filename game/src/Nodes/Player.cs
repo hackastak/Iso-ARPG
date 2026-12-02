@@ -1,7 +1,9 @@
 using Game.Core;
 using Game.Core.Combat;
+using Game.Core.Stats;
 using Game.Data;
 using Game.Nodes.Combat;
+using Game.Nodes.Items;
 using Godot;
 
 namespace Game.Nodes;
@@ -9,6 +11,8 @@ namespace Game.Nodes;
 /// <summary>
 /// Thin Godot adapter: reads input, asks <see cref="IsoMath"/> for a direction, moves the body, and runs the basic
 /// attack (startup / active / recovery from an <see cref="AttackData"/>) in the facing direction.
+/// Stats: <see cref="BaseStats"/> plus whatever the child <see cref="PlayerInventory"/> has equipped, combined in a Core
+/// <see cref="StatBlock"/> (<see cref="Stats"/>) that drives max health, attack damage, armour and move speed.
 /// Node origin is at the character's feet (Y-sort friendly).
 /// </summary>
 public partial class Player : CharacterBody2D
@@ -28,6 +32,12 @@ public partial class Player : CharacterBody2D
 
     /// <summary>Vertical squash of the ground plane. 0.5 matches 2:1 (64x32) tiles.</summary>
     [Export(PropertyHint.Range, "0.1,1,0.01")] public float VerticalScale { get; set; } = IsoMath.DefaultYScale;
+
+    [ExportGroup("Stats and items")]
+    /// <summary>Base stats before equipment. Default: resources/stats/player_base.tres. Its MaxHealth replaces the
+    /// Health node's. If empty, Health's MaxHealth is used and the other stats are neutral.</summary>
+    [Export] public StatsData? BaseStats { get; set; }
+    [Export] public PlayerInventory? Inventory { get; set; }
 
     [ExportGroup("Combat")]
     /// <summary>The basic attack. Default: resources/attacks/player_basic.tres.</summary>
@@ -50,6 +60,12 @@ public partial class Player : CharacterBody2D
     public bool IsDead { get; private set; }
     public bool IsAttacking => _attack.IsRunning;
 
+    /// <summary>Final stats (base + equipment). Read-only use outside the player; changes go through items.</summary>
+    public StatBlock Stats { get; } = new();
+
+    /// <summary>Attack damage after the Damage stat.</summary>
+    public float AttackDamage => (Attack?.Damage ?? 0f) + Stats.Get(StatId.Damage);
+
     private Node2D? _facingMarker;
     private Node2D? _visual;
     private AttackTimeline _attack = new(0, 0, 0);
@@ -58,6 +74,7 @@ public partial class Player : CharacterBody2D
     private Vector2 _moveVelocity;
     private float _attackBuffer;
     private System.Numerics.Vector2 _swingDir = new(0, 1);
+    private float _speedMultiplier = 1f;
 
     public override void _Ready()
     {
@@ -85,6 +102,7 @@ public partial class Player : CharacterBody2D
         }
         if (Health != null) Health.Died += OnDied;
 
+        SetUpStats();
         UpdateMarker();
     }
 
@@ -114,7 +132,7 @@ public partial class Player : CharacterBody2D
         System.Numerics.Vector2 dir = IsoMath.MoveDirection(
             new System.Numerics.Vector2(input.X, input.Y), MoveMode, VerticalScale);
 
-        float speed = Speed * (_attack.IsRunning && Attack != null ? Attack.MoveSpeedMultiplier : 1f);
+        float speed = Speed * _speedMultiplier * (_attack.IsRunning && Attack != null ? Attack.MoveSpeedMultiplier : 1f);
         Vector2 target = new Vector2(dir.X, dir.Y) * speed;
         float rate = input.LengthSquared() > 0.0001f ? Acceleration : Friction;
         _moveVelocity = _moveVelocity.MoveToward(target, rate * dt);
@@ -146,7 +164,7 @@ public partial class Player : CharacterBody2D
             StartAttack();
 
         if (_attack.JustEnteredActive && Hitbox != null && Attack != null)
-            Hitbox.BeginSwing(Attack.ToHit(_swingDir, Faction.Player));
+            Hitbox.BeginSwing(Attack.ToHit(_swingDir, Faction.Player) with { Damage = AttackDamage });
         if (Hitbox != null) Hitbox.Active = _attack.Phase == AttackPhase.Active;
 
         if (Swing != null && Attack != null)
@@ -168,6 +186,35 @@ public partial class Player : CharacterBody2D
             Hitbox.Position = new Vector2(_swingDir.X * Attack.Reach, _swingDir.Y * Attack.Reach * VerticalScale);
         }
         _attack.Start();
+    }
+
+    /// <summary>Base stats, then equipment on top; health starts full at the final max.</summary>
+    private void SetUpStats()
+    {
+        Inventory ??= GetNodeOrNull<PlayerInventory>("Inventory");
+        if (BaseStats != null) BaseStats.ApplyBase(Stats);
+        else
+        {
+            Stats.SetBase(StatId.MaxHealth, Health?.MaxHealth ?? 100f);
+            Stats.SetBase(StatId.MoveSpeed, 1f);
+        }
+        if (Inventory != null)
+        {
+            Inventory.EnsureInitialized();
+            Inventory.Equipment.ApplyTo(Stats);
+            Inventory.Equipment.Changed += () => Inventory.Equipment.ApplyTo(Stats);
+        }
+        Health?.Configure(Stats.Get(StatId.MaxHealth));
+        ApplyStats();
+        Stats.Changed += ApplyStats;
+    }
+
+    /// <summary>Pushes the current stats into the components that use them.</summary>
+    private void ApplyStats()
+    {
+        _speedMultiplier = Stats.Get(StatId.MoveSpeed);
+        if (Hurtbox != null) Hurtbox.Armor = Stats.Get(StatId.Armor);
+        Health?.SetMax(Stats.Get(StatId.MaxHealth));
     }
 
     private void OnHitReceived(HitData hit, DamageResult result, Node2D? source)

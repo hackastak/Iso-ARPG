@@ -37,6 +37,22 @@ public partial class Health : Node
         EmitSignal(SignalName.HealthChanged, Current, Max);
     }
 
+    /// <summary>Changes the maximum without a refill (equipment): see <see cref="HealthState.SetMax"/>.</summary>
+    public void SetMax(float maxHealth)
+    {
+        MaxHealth = Mathf.Max(1f, maxHealth);
+        if (Mathf.IsEqualApprox(MaxHealth, Max)) return;
+        State.SetMax(MaxHealth);
+        EmitSignal(SignalName.HealthChanged, Current, Max);
+    }
+
+    /// <summary>Sets current health (loading a save), clamped to 1..Max.</summary>
+    public void SetCurrent(float value)
+    {
+        State.SetCurrent(value);
+        EmitSignal(SignalName.HealthChanged, Current, Max);
+    }
+
     public DamageResult TakeDamage(float amount)
     {
         DamageResult r = State.ApplyDamage(amount, InvulnerabilityTime);

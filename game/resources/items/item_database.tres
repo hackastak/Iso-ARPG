@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDatabase" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ItemDatabase.cs" id="1_db"]
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="2_item"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="3_bread"]
+[ext_resource type="Resource" path="res://resources/items/dried_meat.tres" id="4_dried_meat"]
+[ext_resource type="Resource" path="res://resources/items/firewood.tres" id="5_firewood"]
+[ext_resource type="Resource" path="res://resources/items/flint.tres" id="6_flint"]
+[ext_resource type="Resource" path="res://resources/items/rusty_sword.tres" id="7_rusty_sword"]
+[ext_resource type="Resource" path="res://resources/items/iron_sword.tres" id="8_iron_sword"]
+[ext_resource type="Resource" path="res://resources/items/wooden_shield.tres" id="9_wooden_shield"]
+[ext_resource type="Resource" path="res://resources/items/leather_cap.tres" id="10_leather_cap"]
+[ext_resource type="Resource" path="res://resources/items/gambeson.tres" id="11_gambeson"]
+[ext_resource type="Resource" path="res://resources/items/leather_gloves.tres" id="12_leather_gloves"]
+[ext_resource type="Resource" path="res://resources/items/leather_boots.tres" id="13_leather_boots"]
+
+[resource]
+script = ExtResource("1_db")
+Items = Array[ExtResource("2_item")]([ExtResource("3_bread"), ExtResource("4_dried_meat"), ExtResource("5_firewood"), ExtResource("6_flint"), ExtResource("7_rusty_sword"), ExtResource("8_iron_sword"), ExtResource("9_wooden_shield"), ExtResource("10_leather_cap"), ExtResource("11_gambeson"), ExtResource("12_leather_gloves"), ExtResource("13_leather_boots")])

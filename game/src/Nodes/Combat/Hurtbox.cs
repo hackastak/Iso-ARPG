@@ -18,8 +18,11 @@ public partial class Hurtbox : Area2D
     /// <summary>Ground radius of the hurt area around the feet.</summary>
     [Export(PropertyHint.Range, "1,200,1")] public float Radius { get; set; } = 14f;
 
-    /// <summary>Flat damage reduction applied before Health (placeholder for armour).</summary>
+    /// <summary>Flat damage reduction applied after armour.</summary>
     [Export(PropertyHint.Range, "0,100,0.5")] public float FlatReduction { get; set; } = 0f;
+
+    /// <summary>Armour rating: damage taken x 100 / (100 + Armor). The player sets this from its stats.</summary>
+    [Export(PropertyHint.Range, "0,1000,0.5,or_greater")] public float Armor { get; set; } = 0f;
 
     /// <summary>What flashes on hit (usually the "Visual" node). Optional.</summary>
     [Export] public CanvasItem? FlashTarget { get; set; }
@@ -55,7 +58,7 @@ public partial class Hurtbox : Area2D
     public DamageResult ReceiveHit(HitData hit, Node2D? source)
     {
         if (!Enabled || Health == null || Health.IsDead) return DamageResult.Ignored;
-        float dmg = DamageCalc.Compute(hit.Damage, 1f, FlatReduction);
+        float dmg = DamageCalc.Compute(hit.Damage, DamageCalc.ArmorMultiplier(Armor), FlatReduction);
         DamageResult r = Health.TakeDamage(dmg);
         if (!r.Applied) return r;
 

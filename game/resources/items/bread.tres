@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "bread"
+DisplayName = "Bread"
+Description = "A hard loaf. Better than nothing."
+Category = 1
+MaxStack = 10
+HealAmount = 20.0
+IconColor = Color(0.85, 0.66, 0.36, 1)
+ShortName = "Brd"

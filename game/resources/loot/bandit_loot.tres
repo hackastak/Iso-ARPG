@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="LootTableData" load_steps=25 format=3]
+
+[ext_resource type="Script" path="res://src/Data/LootTableData.cs" id="1_table"]
+[ext_resource type="Script" path="res://src/Data/LootEntryData.cs" id="2_entry"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="3_bread"]
+[ext_resource type="Resource" path="res://resources/items/dried_meat.tres" id="4_dried_meat"]
+[ext_resource type="Resource" path="res://resources/items/firewood.tres" id="5_firewood"]
+[ext_resource type="Resource" path="res://resources/items/flint.tres" id="6_flint"]
+[ext_resource type="Resource" path="res://resources/items/rusty_sword.tres" id="7_rusty_sword"]
+[ext_resource type="Resource" path="res://resources/items/iron_sword.tres" id="8_iron_sword"]
+[ext_resource type="Resource" path="res://resources/items/wooden_shield.tres" id="9_wooden_shield"]
+[ext_resource type="Resource" path="res://resources/items/leather_cap.tres" id="10_leather_cap"]
+[ext_resource type="Resource" path="res://resources/items/gambeson.tres" id="11_gambeson"]
+[ext_resource type="Resource" path="res://resources/items/leather_gloves.tres" id="12_leather_gloves"]
+[ext_resource type="Resource" path="res://resources/items/leather_boots.tres" id="13_leather_boots"]
+
+[sub_resource type="Resource" id="Resource_bread"]
+script = ExtResource("2_entry")
+Item = ExtResource("3_bread")
+Weight = 4.0
+MaxCount = 2
+
+[sub_resource type="Resource" id="Resource_dried_meat"]
+script = ExtResource("2_entry")
+Item = ExtResource("4_dried_meat")
+Weight = 1.5
+
+[sub_resource type="Resource" id="Resource_firewood"]
+script = ExtResource("2_entry")
+Item = ExtResource("5_firewood")
+Weight = 3.0
+MaxCount = 3
+
+[sub_resource type="Resource" id="Resource_flint"]
+script = ExtResource("2_entry")
+Item = ExtResource("6_flint")
+Weight = 2.0
+MaxCount = 2
+
+[sub_resource type="Resource" id="Resource_rusty_sword"]
+script = ExtResource("2_entry")
+Item = ExtResource("7_rusty_sword")
+Weight = 1.0
+
+[sub_resource type="Resource" id="Resource_iron_sword"]
+script = ExtResource("2_entry")
+Item = ExtResource("8_iron_sword")
+Weight = 0.4
+
+[sub_resource type="Resource" id="Resource_wooden_shield"]
+script = ExtResource("2_entry")
+Item = ExtResource("9_wooden_shield")
+Weight = 1.0
+
+[sub_resource type="Resource" id="Resource_leather_cap"]
+script = ExtResource("2_entry")
+Item = ExtResource("10_leather_cap")
+Weight = 1.0
+
+[sub_resource type="Resource" id="Resource_gambeson"]
+script = ExtResource("2_entry")
+Item = ExtResource("11_gambeson")
+Weight = 0.6
+
+[sub_resource type="Resource" id="Resource_leather_gloves"]
+script = ExtResource("2_entry")
+Item = ExtResource("12_leather_gloves")
+Weight = 1.0
+
+[sub_resource type="Resource" id="Resource_leather_boots"]
+script = ExtResource("2_entry")
+Item = ExtResource("13_leather_boots")
+Weight = 1.0
+
+[resource]
+script = ExtResource("1_table")
+Rolls = 2
+NothingWeight = 6.0
+Entries = Array[ExtResource("2_entry")]([SubResource("Resource_bread"), SubResource("Resource_dried_meat"), SubResource("Resource_firewood"), SubResource("Resource_flint"), SubResource("Resource_rusty_sword"), SubResource("Resource_iron_sword"), SubResource("Resource_wooden_shield"), SubResource("Resource_leather_cap"), SubResource("Resource_gambeson"), SubResource("Resource_leather_gloves"), SubResource("Resource_leather_boots")])

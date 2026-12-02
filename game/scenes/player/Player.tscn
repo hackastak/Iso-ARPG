@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://src/Nodes/Player.cs" id="1_player"]
 [ext_resource type="Resource" path="res://resources/attacks/player_basic.tres" id="2_attack"]
@@ -6,15 +6,23 @@
 [ext_resource type="Script" path="res://src/Nodes/Combat/Hurtbox.cs" id="4_hurtbox"]
 [ext_resource type="Script" path="res://src/Nodes/Combat/Hitbox.cs" id="5_hitbox"]
 [ext_resource type="Script" path="res://src/Nodes/Combat/SwingArc.cs" id="6_swing"]
+[ext_resource type="Resource" path="res://resources/stats/player_base.tres" id="7_stats"]
+[ext_resource type="Script" path="res://src/Nodes/Items/PlayerInventory.cs" id="8_inventory"]
+[ext_resource type="Resource" path="res://resources/items/item_database.tres" id="9_items"]
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="10_itemdata"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="11_bread"]
+[ext_resource type="Resource" path="res://resources/items/leather_cap.tres" id="12_cap"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
 
-[node name="Player" type="CharacterBody2D" node_paths=PackedStringArray("Health", "Hurtbox", "Hitbox", "Swing") groups=["player"]]
+[node name="Player" type="CharacterBody2D" node_paths=PackedStringArray("Inventory", "Health", "Hurtbox", "Hitbox", "Swing") groups=["player"]]
 collision_layer = 2
 collision_mask = 5
 motion_mode = 1
 script = ExtResource("1_player")
+BaseStats = ExtResource("7_stats")
+Inventory = NodePath("Inventory")
 Attack = ExtResource("2_attack")
 Health = NodePath("Health")
 Hurtbox = NodePath("Hurtbox")
@@ -64,3 +72,8 @@ Radius = 22.0
 
 [node name="SwingArc" type="Node2D" parent="."]
 script = ExtResource("6_swing")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("8_inventory")
+Database = ExtResource("9_items")
+StartingItems = Array[ExtResource("10_itemdata")]([ExtResource("11_bread"), ExtResource("11_bread"), ExtResource("11_bread"), ExtResource("12_cap")])

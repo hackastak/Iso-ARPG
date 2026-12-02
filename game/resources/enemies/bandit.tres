@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/Data/EnemyData.cs" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/attacks/bandit_slash.tres" id="2_attack"]
+[ext_resource type="Resource" path="res://resources/loot/bandit_loot.tres" id="3_loot"]
 
 [resource]
 script = ExtResource("1_enemy")
@@ -15,4 +16,5 @@ LeashRange = 380.0
 LoseSightTime = 4.0
 AttackRange = 34.0
 Attack = ExtResource("2_attack")
+Loot = ExtResource("3_loot")
 BodyColor = Color(0.55, 0.22, 0.2, 1)

@@ -3,6 +3,7 @@ using Game.Core;
 using Game.Core.Combat;
 using Game.Data;
 using Game.Nodes.Combat;
+using Game.Nodes.Items;
 using Godot;
 
 namespace Game.Nodes.Enemies;
@@ -11,7 +12,8 @@ namespace Game.Nodes.Enemies;
 /// Thin adapter around <see cref="EnemyBrain"/> (Idle / Chase / Attack / Hurt / Dead), configured by an
 /// <see cref="EnemyData"/>. Chases along the level's baked navigation map with a NavigationAgent2D (target refreshed
 /// every <see cref="PathUpdateInterval"/> s), keeps a little distance from other enemies, attacks with a hitbox on
-/// the player's hurtbox layer, flinches and gets knocked back when hit, fades out and frees itself on death.
+/// the player's hurtbox layer, flinches and gets knocked back when hit, drops loot from <see cref="EnemyData.Loot"/>
+/// and fades out and frees itself on death.
 /// </summary>
 public partial class Enemy : CharacterBody2D
 {
@@ -294,6 +296,7 @@ public partial class Enemy : CharacterBody2D
         SetDeferred(CollisionObject2D.PropertyName.CollisionLayer, 0u);
         SetDeferred(CollisionObject2D.PropertyName.CollisionMask, CollisionLayers.World);
         QueueRedraw();
+        if (Data?.Loot != null) LootDropper.Drop(this, Data.Loot);
         Tween t = CreateTween();
         t.TweenProperty(this, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), DeathFadeTime);
         t.TweenCallback(Callable.From(QueueFree));

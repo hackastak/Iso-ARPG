@@ -37,6 +37,10 @@ public partial class EnemyData : Resource
     [ExportGroup("Attack")]
     [Export] public AttackData? Attack { get; set; }
 
+    [ExportGroup("Loot")]
+    /// <summary>What it drops on death (optional). Sample: resources/loot/bandit_loot.tres.</summary>
+    [Export] public LootTableData? Loot { get; set; }
+
     [ExportGroup("Placeholder look")]
     [Export] public Color BodyColor { get; set; } = new(0.55f, 0.22f, 0.2f);
 

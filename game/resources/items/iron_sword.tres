@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="1_item"]
+[ext_resource type="Script" path="res://src/Data/StatModifierData.cs" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_mod0"]
+script = ExtResource("2_mod")
+Stat = 1
+Kind = 0
+Value = 8.0
+
+[sub_resource type="Resource" id="Resource_mod1"]
+script = ExtResource("2_mod")
+Stat = 3
+Kind = 0
+Value = -0.05
+
+[resource]
+script = ExtResource("1_item")
+Id = "iron_sword"
+DisplayName = "Iron sword"
+Description = "A proper blade. A little heavy."
+Category = 2
+Slot = 1
+Modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_mod0"), SubResource("Resource_mod1")])
+IconColor = Color(0.78, 0.8, 0.88, 1)
+ShortName = "ISw"

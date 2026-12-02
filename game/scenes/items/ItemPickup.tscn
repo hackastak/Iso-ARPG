@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Nodes/Items/ItemPickup.cs" id="1_pickup"]
+
+[node name="ItemPickup" type="Node2D"]
+script = ExtResource("1_pickup")
+
+[node name="Shadow" type="Polygon2D" parent="."]
+color = Color(0, 0, 0, 0.3)
+polygon = PackedVector2Array(8, 0, 0, 4, -8, 0, 0, -4)
+
+[node name="Gem" type="Polygon2D" parent="."]
+position = Vector2(0, -6)
+color = Color(0.8, 0.8, 0.8, 1)
+polygon = PackedVector2Array(0, -7, 6, 0, 0, 7, -6, 0)
+
+[node name="Label" type="Label" parent="."]
+offset_left = -70.0
+offset_top = -36.0
+offset_right = 70.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 10
+horizontal_alignment = 1
