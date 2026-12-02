@@ -1,6 +1,6 @@
 # Godot 4+ specific ignores
 .godot/
-/android/
+game/android/
 
 # .NET / C# build output
 bin/
@@ -15,8 +15,8 @@ obj/
 .DS_Store
 
 # Export builds
-/build/
-/exports/
+game/build/
+game/exports/
 
 # Local / machine-specific MCP client configs and secrets (godot-ai etc.)
 .mcp.json
@@ -27,4 +27,4 @@ obj/
 *.pid
 
 # godot-ai transient updater state (the addon itself IS committed)
-addons/.godot_ai_update/
+game/addons/.godot_ai_update/
