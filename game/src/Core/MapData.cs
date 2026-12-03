@@ -36,9 +36,13 @@ public readonly record struct MapSpawn(char Kind, int X, int Y);
 /// </summary>
 public sealed class MapData
 {
-    /// <summary>Half-extents of a prop's walkable-blocking footprint diamond (matches Pillar.tscn).</summary>
-    public const float PropHalfWidth = 16f;
-    public const float PropHalfHeight = 8f;
+    /// <summary>
+    /// Half-extents of a prop's blocking footprint diamond: the whole cell (same as a wall cell). A smaller footprint
+    /// left slivers and wedges between neighbouring props and walls that were narrower than a character but still
+    /// enterable, which trapped the player; with whole cells, blockers touch edge to edge and every gap is a whole cell.
+    /// </summary>
+    public const float PropHalfWidth = IsoMath.TileWidth * 0.5f;
+    public const float PropHalfHeight = IsoMath.TileHeight * 0.5f;
 
     private readonly CellKind[] _cells;
     private readonly char[] _glyphs;
@@ -328,5 +332,76 @@ public sealed class MapData
             if (MathF.Abs(d.X) / PropHalfWidth + MathF.Abs(d.Y) / PropHalfHeight < 1f) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Whether an ellipse (half-extents <paramref name="rx"/>, <paramref name="ry"/> in world pixels, e.g. a character's
+    /// feet) centred at <paramref name="center"/> overlaps nothing that blocks walking. Sampled on its outline and
+    /// centre; the blockers are whole-cell diamonds, so this is exact enough for a few px of clearance.
+    /// </summary>
+    public bool EllipseFits(Vector2 center, float rx, float ry, int samples = 16)
+    {
+        if (PointBlocked(center)) return false;
+        for (int i = 0; i < samples; i++)
+        {
+            float a = i * (MathF.PI * 2f / samples);
+            if (PointBlocked(center + new Vector2(MathF.Cos(a) * rx, MathF.Sin(a) * ry))) return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// How many of the 8 screen directions an ellipse at <paramref name="center"/> can move <paramref name="distance"/>
+    /// pixels in without hitting anything (0..8). A character in a dead-end sliver has few; in the open, 8.
+    /// </summary>
+    public int FreeDirections(Vector2 center, float rx, float ry, float distance)
+    {
+        int free = 0;
+        for (int d = 0; d < 8; d++)
+        {
+            Vector2 dir = IsoMath.DirectionVector(d);
+            Vector2 step = new(dir.X, dir.Y * IsoMath.DefaultYScale);
+            bool ok = true;
+            for (float t = 2f; t <= distance && ok; t += 2f)
+                ok = EllipseFits(center + step * t, rx, ry, 8);
+            if (ok) free++;
+        }
+        return free;
+    }
+
+    /// <summary>
+    /// The closest point to <paramref name="from"/> (searched on rings up to <paramref name="maxRadius"/> px) where an
+    /// ellipse fits with at least <paramref name="clearance"/> px to spare, or null. Used to get a character out of a gap
+    /// it is wedged in.
+    /// </summary>
+    public Vector2? NearestRoomyPoint(Vector2 from, float rx, float ry, float clearance, float maxRadius = 160f)
+    {
+        for (float r = 0f; r <= maxRadius; r += 4f)
+        {
+            int n = r == 0f ? 1 : Math.Max(8, (int)(r * 0.8f));
+            for (int i = 0; i < n; i++)
+            {
+                float a = i * (MathF.PI * 2f / n);
+                Vector2 p = from + new Vector2(MathF.Cos(a) * r, MathF.Sin(a) * r * IsoMath.DefaultYScale);
+                if (EllipseFits(p, rx + clearance, ry + clearance * IsoMath.DefaultYScale)) return p;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Feet ellipse of the player and enemies (matches the ConvexPolygonShape2D in Player.tscn / Enemy.tscn).</summary>
+    public const float FeetHalfWidth = 9f;
+    public const float FeetHalfHeight = 4.5f;
+
+    /// <summary>
+    /// Safety net for a character that wants to move but isn't getting anywhere: if it overlaps something or sits in a
+    /// dead-end sliver (at most 2 of 8 directions open for 12 px), returns the nearest open spot (within 160 px) to move
+    /// it to; null when it is in the open or merely pressing against a wall (the caller should do nothing).
+    /// </summary>
+    public Vector2? FindGapEscape(Vector2 position)
+    {
+        bool overlapping = !EllipseFits(position, FeetHalfWidth, FeetHalfHeight);
+        if (!overlapping && FreeDirections(position, FeetHalfWidth - 1f, FeetHalfHeight - 0.5f, 12f) > 2) return null;
+        return NearestRoomyPoint(position, FeetHalfWidth, FeetHalfHeight, 6f);
     }
 }

@@ -195,6 +195,7 @@ public partial class LevelBuilder : Node2D
 
     private void PlacePlayer(MapData map)
     {
+        if (Player is Player p) p.Map = map; // for the stuck-in-a-gap safety net
         if (Player != null && map.PlayerStart is { } s)
             Player.Position = ToGodot(MapData.CellToWorld(s.X, s.Y));
     }

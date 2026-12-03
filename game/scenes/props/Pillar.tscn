@@ -1,7 +1,7 @@
 [gd_scene load_steps=2 format=3]
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_footprint"]
-points = PackedVector2Array(0, -8, 16, 0, 0, 8, -16, 0)
+points = PackedVector2Array(0, -16, 32, 0, 0, 16, -32, 0)
 
 [node name="Pillar" type="StaticBody2D"]
 collision_layer = 1

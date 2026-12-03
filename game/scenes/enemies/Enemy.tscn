@@ -9,8 +9,8 @@
 [ext_resource type="Script" path="res://src/Nodes/Visual/CharacterSprite.cs" id="7_sprite"]
 [ext_resource type="Resource" path="res://resources/characters/skeleton.tres" id="8_skeleton"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
-radius = 9.0
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_feet"]
+points = PackedVector2Array(9.00, 0.00, 8.31, 1.72, 6.36, 3.18, 3.44, 4.16, 0.00, 4.50, -3.44, 4.16, -6.36, 3.18, -8.31, 1.72, -9.00, 0.00, -8.31, -1.72, -6.36, -3.18, -3.44, -4.16, -0.00, -4.50, 3.44, -4.16, 6.36, -3.18, 8.31, -1.72)
 
 [node name="Enemy" type="CharacterBody2D"]
 collision_layer = 4
@@ -20,8 +20,7 @@ script = ExtResource("1_enemy")
 Data = ExtResource("2_bandit")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-scale = Vector2(1, 0.5)
-shape = SubResource("CircleShape2D_feet")
+shape = SubResource("ConvexPolygonShape2D_feet")
 
 [node name="Visual" type="Node2D" parent="."]
 texture_filter = 1

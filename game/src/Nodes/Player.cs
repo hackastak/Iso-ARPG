@@ -73,6 +73,10 @@ public partial class Player : CharacterBody2D
     private Node2D? _visual;
     private CharacterSprite? _sprite;
     private float _hurtLeft;
+    private readonly StuckDetector _stuck = new() { TimeToStuck = 1.0f };
+
+    /// <summary>Set by LevelBuilder. Used only by the stuck-in-a-gap safety net; optional.</summary>
+    public MapData? Map { get; set; }
     private AttackTimeline _attack = new(0, 0, 0);
     private Cooldown _cooldown = new(0);
     private Knockback _knockback;
@@ -145,6 +149,7 @@ public partial class Player : CharacterBody2D
         _moveVelocity = _moveVelocity.MoveToward(target, rate * dt);
         Velocity = _moveVelocity + _knockback.Velocity.ToGodot();
         MoveAndSlide();
+        EscapeGapIfStuck(dt, input.LengthSquared() > 0.0001f ? target.Length() : 0f);
 
         // Facing is locked during a swing so the hit goes where the swing started.
         if (dir != System.Numerics.Vector2.Zero && !_attack.IsRunning)
@@ -159,6 +164,24 @@ public partial class Player : CharacterBody2D
             }
         }
         UpdateSprite(dt);
+    }
+
+    /// <summary>
+    /// Safety net: holding a direction for a second without getting anywhere while wedged in a gap (overlapping
+    /// something, or in a dead-end sliver) moves the player to the nearest open spot. Pressing against a wall in the
+    /// open does nothing. The gaps themselves are closed by whole-cell prop footprints; this covers anything missed.
+    /// </summary>
+    private void EscapeGapIfStuck(float dt, float wantedSpeed)
+    {
+        _stuck.Tick(dt, wantedSpeed, GetRealVelocity().Length());
+        if (!_stuck.IsStuck || Map == null) return;
+        _stuck.Reset();
+        if (Map.FindGapEscape(GlobalPosition.ToNumerics()) is { } to)
+        {
+            GlobalPosition = to.ToGodot();
+            _moveVelocity = Vector2.Zero;
+            GD.Print($"Player: was wedged in a gap, moved to {to}.");
+        }
     }
 
     /// <summary>Shows the animation for what the player is doing (see <see cref="CharacterAnimator"/>).</summary>

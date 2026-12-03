@@ -58,6 +58,7 @@ public partial class Enemy : CharacterBody2D
     private Vector2 _lastKnown;
     private bool _hasLastKnown;
     private readonly StuckDetector _stuck = new();
+    private readonly StuckDetector _wedged = new() { TimeToStuck = 1.5f };
     private float _unstickLeft;
     private int _unstickSide = 1;
 
@@ -199,6 +200,14 @@ public partial class Enemy : CharacterBody2D
             _facing = IsoMath.DirectionIndex(IsoMath.GroundToPerceived(move.ToNumerics()), _facing);
         Velocity = move + SeparationVelocity(me) + _knockback.Velocity.ToGodot();
         MoveAndSlide();
+
+        // Safety net: wedged in a gap for 1.5 s while trying to move -> step out to the nearest open spot.
+        _wedged.Tick(dt, desired.Length(), GetRealVelocity().Length());
+        if (_wedged.IsStuck)
+        {
+            _wedged.Reset();
+            if (Map?.FindGapEscape(me) is { } escape) GlobalPosition = escape.ToGodot();
+        }
 
         _stuck.Tick(dt, desired.Length(), GetRealVelocity().Length());
         if (_stuck.IsStuck && _brain.State == EnemyState.Chase)

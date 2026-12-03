@@ -111,11 +111,12 @@ detect_3d/compress_to=1
 """
 
 def uid_text(n):
-    chars = "abcdefghijklmnopqrstuvwxyz0123456789"
+    # Godot's uid alphabet has no 'z' (it rewrote ours on import); stay in a-y and 0-7, which it accepts.
+    chars = "abcdefghijklmnopqrstuvwxy01234567"
     s = ""
     while True:
-        s = chars[n % 36] + s
-        n //= 36
+        s = chars[n % 33] + s
+        n //= 33
         if n == 0: break
     return "uid://" + s
 
