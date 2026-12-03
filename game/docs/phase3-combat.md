@@ -92,7 +92,7 @@ Overlapping hits extend to the longest request instead of stacking, capped at `M
   then recovery. Cooldown runs from the attack's start.
 - **Hurt**: a non-lethal hit interrupts the attack and flinches for `HurtStun` (0 = never flinch). Getting hit always
   aggroes the enemy (within leash), even out of sight.
-- **Dead**: collision off, the hitbox and hurtbox stop, it fades out over `DeathFadeTime`, then it is freed.
+- **Dead**: collision off, the hitbox and hurtbox stop, it fades out over `DeathFadeTime`, then it is freed. If the enemy's `EnemyData.Loot` is set, `LootDropper` then rolls that table and scatters pickups (see phase4-stats-items-loot.md).
 
 ## Tuning
 
@@ -106,11 +106,11 @@ Most of the feel is data. Edit the `.tres` files in the Inspector (double-click 
 
 Node exports (select the node in the scene):
 
-- `Player` (Player.tscn): `AttackBufferTime`, `KnockbackResistance`, `KnockbackDeceleration`. `Health` child: `MaxHealth` 100, `InvulnerabilityTime` 0.5.
+- `Player` (Player.tscn): `Speed` 220 (base move speed; the MoveSpeed stat from gear multiplies it), `AttackBufferTime`, `KnockbackResistance`, `KnockbackDeceleration`. `BaseStats` is `resources/stats/player_base.tres` and supplies max health (100). `Health` child: `InvulnerabilityTime` 0.5.
 - `Enemy` (Enemy.tscn): `PathUpdateInterval`, `ArriveDistance`, `UnstickTime`, `SeparationRadius`, `SeparationStrength`, `KnockbackDeceleration`, `DeathFadeTime`, `ShowHealthBar`.
 - `CombatFx` (TestLevel): hit-stop on/off, `HitStopTimeScale`, `MaxHitStop`; shake on/off, `PlayerHitShakeMultiplier`; damage-number colours, rise, lifetime, size.
 - `CameraRig` (TestLevel): `ShakeMaxOffset` 9 px, `TraumaDecay` 1.6/s, `ShakeFrequency` 30.
-- `Hurtbox`: `Radius`, `FlatReduction` (placeholder armour), `FlashColor`, `FlashTime`.
+- `Hurtbox`: `Radius`, `Armor` (damage taken × 100 / (100 + armor); the player sets this from its stats whenever gear changes), `FlatReduction` (extra flat reduction, still 0), `FlashColor`, `FlashTime`.
 
 Ranges are in **ground pixels**: the vertical screen difference counts double, so 64 means the same in every direction.
 
@@ -138,5 +138,6 @@ node or resource is a real `[Export]` (catches typos and renames).
 
 - Art is polygons and `_Draw` only. The swing is an arc, the Bandit is a red block with a visor.
 - The attack goes in the facing direction (the last movement direction), not toward the mouse.
+- Player damage, armor and move speed now also come from equipped items (phase 4). Enemies still use `EnemyData` for health and speed.
 - No enemy avoidance (RVO). Separation and body collision are enough for a handful of enemies.
 - No sound yet.
