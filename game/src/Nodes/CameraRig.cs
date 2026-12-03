@@ -27,6 +27,13 @@ public partial class CameraRig : Camera2D
     private readonly FastNoiseLite _noise = new() { NoiseType = FastNoiseLite.NoiseTypeEnum.Simplex, Frequency = 1f };
     private float _shakeTime;
 
+    /// <summary>Jumps to the target with no smoothing (after the player is moved to another area or a loaded position).</summary>
+    public void Snap()
+    {
+        if (Target != null && IsInstanceValid(Target)) GlobalPosition = Target.GlobalPosition;
+        ResetSmoothing();
+    }
+
     /// <summary>Adds screen-shake trauma (0..1, clamped).</summary>
     public void AddTrauma(float amount) => _trauma.Add(amount);
 

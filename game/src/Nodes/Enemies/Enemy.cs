@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Animation;
@@ -331,9 +332,13 @@ public partial class Enemy : CharacterBody2D
         }
     }
 
+    /// <summary>Raised once when this enemy dies (LevelBuilder records it in the area's state).</summary>
+    public event Action? Defeated;
+
     private void OnDied()
     {
         _brain?.NotifyDeath();
+        Defeated?.Invoke();
         RemoveFromGroup(Group);
         if (_hitbox != null) _hitbox.Active = false;
         _hurtbox?.SetEnabled(false);

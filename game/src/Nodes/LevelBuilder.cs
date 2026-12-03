@@ -1,8 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using Game.Core.Tiles;
+using Game.Core.World;
 using Game.Data;
 using Game.Nodes.Enemies;
+using Game.Nodes.Items;
+using Game.Nodes.UI;
 using Game.Nodes.Visual;
 using Godot;
 
@@ -19,13 +24,22 @@ public enum TileStyle
 }
 
 /// <summary>
-/// Builds a level at runtime from a plain-text map (<see cref="MapData"/>): fills the floor and wall
-/// TileMapLayers, spawns props, large objects and enemies, places the player, bakes the NavigationRegion2D and sets
-/// camera limits. All the map logic lives in Game.Core; this node only talks to the engine.
+/// Builds the current area at runtime from a plain-text map (<see cref="MapData"/>): fills the floor and wall
+/// TileMapLayers, spawns props, large objects, enemies and ground items, places the player, bakes the
+/// NavigationRegion2D and sets camera limits. With a <see cref="World"/> it is also the area loader: walking onto an
+/// exit marker unloads this area (everything it spawned) and builds the target area in place, keeping the player,
+/// HUD and run state. Per-area changes (defeated enemies, ground items) live in <see cref="State"/>, which the save
+/// writes. All the map/world logic lives in Game.Core; this node only talks to the engine.
 /// </summary>
 public partial class LevelBuilder : Node2D
 {
-    /// <summary>Text map. See <see cref="MapData"/> for the legend.</summary>
+    /// <summary>Group of every node spawned for the current area (freed when it unloads).</summary>
+    public const string AreaGroup = "area_content";
+
+    /// <summary>The areas and where a new game starts (resources/world/world.tres). Empty: just build <see cref="MapPath"/>.</summary>
+    [Export] public WorldData? World { get; set; }
+
+    /// <summary>Text map used only when <see cref="World"/> is empty. See <see cref="MapData"/> for the legend.</summary>
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "res://data/maps/test_map.txt";
 
     // NOTE: Godot's TileMapLayer puts the centre of cell (0,0) at (32,16) for 64x32 diamond-down tiles (the cell's
@@ -68,23 +82,203 @@ public partial class LevelBuilder : Node2D
 
     public MapData? Map { get; private set; }
 
+    /// <summary>The area being shown (null without a <see cref="World"/>).</summary>
+    public AreaData? CurrentArea { get; private set; }
+
+    /// <summary>Run state of every area. Replaced by <see cref="LoadWorld"/>; a fresh scene (R restart) starts empty.</summary>
+    public WorldState State { get; private set; } = new();
+
+    /// <summary>Raised after an area has been built (argument: its id).</summary>
+    public event Action<string>? AreaEntered;
+
+    private readonly ExitTrigger _exitTrigger = new();
+    private bool _travelling;
+
     public override void _Ready()
     {
-        using var file = FileAccess.Open(MapPath, FileAccess.ModeFlags.Read);
-        if (file == null)
+        if (World != null)
         {
-            GD.PushError($"LevelBuilder: cannot open map '{MapPath}' ({FileAccess.GetOpenError()}).");
+            if (World.Find(World.StartArea) != null)
+            {
+                EnterArea(World.StartArea, entrance: null, position: null, keepCurrentState: false);
+                return;
+            }
+            GD.PushError($"LevelBuilder: start area '{World.StartArea}' is not in the WorldData; building MapPath instead.");
+        }
+        if (LoadMap(MapPath) is { } map) Build(map, defeated: null, ground: null, playerAt: null);
+    }
+
+    public override void _PhysicsProcess(double delta)
+    {
+        if (Map == null || CurrentArea == null || World == null || _travelling) return;
+        if (Player == null || (Player is Player { IsDead: true })) return;
+        char? fired = _exitTrigger.Update(Map.ExitAt(new System.Numerics.Vector2(Player.Position.X, Player.Position.Y)));
+        if (fired is not { } marker) return;
+        AreaExitDef? exit = CurrentArea.ToCore().ExitByMarker(marker);
+        if (exit == null)
+        {
+            GD.PushWarning($"LevelBuilder: map marker '{marker}' in area '{CurrentArea.Id}' has no exit in its AreaData.");
             return;
         }
+        _travelling = true;
+        // Deferred: never free physics bodies (or rebuild nav) in the middle of a physics step.
+        Callable.From(() => Travel(exit)).CallDeferred();
+    }
 
-        Map = MapData.Parse(file.GetAsText());
-        BuildTiles(Map);
-        SpawnProps(Map);
-        SpawnObjects(Map);
-        PlacePlayer(Map);
-        SpawnEnemies(Map);
-        BakeNavigation(Map);
-        SetCameraLimits(Map);
+    private void Travel(AreaExitDef exit)
+    {
+        _travelling = false;
+        if (!EnterArea(exit.TargetArea, exit.TargetExit, position: null, keepCurrentState: true))
+            Hud.Message("The way is blocked"); // bad data; the error is in the Output panel
+    }
+
+    /// <summary>
+    /// Unloads the current area (remembering its ground items when <paramref name="keepCurrentState"/>) and builds
+    /// <paramref name="areaId"/>. The player arrives at exit <paramref name="entrance"/> if given, else at
+    /// <paramref name="position"/> if the feet fit there, else at the map's start. Returns false (and changes
+    /// nothing) if the area or its map can't be loaded.
+    /// </summary>
+    public bool EnterArea(string areaId, string? entrance, Vector2? position, bool keepCurrentState)
+    {
+        AreaData? area = World?.Find(areaId);
+        if (area == null)
+        {
+            GD.PushError($"LevelBuilder: no area '{areaId}' in the WorldData.");
+            return false;
+        }
+        MapData? map = LoadMap(area.MapPath);
+        if (map == null) return false;
+
+        Vector2? arrival = position;
+        if (entrance != null)
+        {
+            AreaExitDef? e = area.ToCore().ExitByName(entrance);
+            if (e != null && AreaTransitions.ArrivalCell(map, e.Marker) is { } cell)
+                arrival = ToGodot(MapData.CellToWorld(cell.X, cell.Y));
+            else
+                GD.PushWarning($"LevelBuilder: area '{areaId}' has no usable entrance '{entrance}'; using the map start.");
+        }
+
+        if (keepCurrentState) RememberGroundItems();
+        Unload();
+
+        CurrentArea = area;
+        State.CurrentArea = area.Id;
+        AreaState st = State.Area(area.Id);
+        bool firstVisit = !st.Visited;
+        st.Visited = true;
+        Build(map, st.DefeatedSpawns, firstVisit ? null : st.GroundItems, arrival);
+        _exitTrigger.Reset();
+        GD.Print($"LevelBuilder: entered area '{area.Id}'" + (entrance != null ? $" through '{entrance}'." : "."));
+        if (!string.IsNullOrEmpty(area.DisplayName)) Hud.Message(area.DisplayName);
+        AreaEntered?.Invoke(area.Id);
+        return true;
+    }
+
+    /// <summary>Copies the current area's ground items into <see cref="State"/> (call before saving or leaving).</summary>
+    public void RememberGroundItems()
+    {
+        if (CurrentArea == null) return;
+        var items = new List<GroundItem>();
+        foreach (Node n in GetChildren())
+            if (n is ItemPickup { Item: { } item } p && !p.IsQueuedForDeletion())
+                items.Add(new GroundItem(item.Id, p.Count, p.Position.X, p.Position.Y));
+        State.Area(CurrentArea.Id).SetGroundItems(items);
+    }
+
+    /// <summary>Replaces the run state with a loaded one and builds <paramref name="areaId"/> with the player at
+    /// <paramref name="position"/> (or the map start if it doesn't fit). Used by <see cref="SaveGame"/>.</summary>
+    public bool LoadWorld(WorldState state, string areaId, Vector2? position)
+    {
+        WorldState old = State;
+        State = state;
+        if (EnterArea(areaId, entrance: null, position, keepCurrentState: false)) return true;
+        State = old;
+        return false;
+    }
+
+    private static MapData? LoadMap(string path)
+    {
+        using var file = FileAccess.Open(path, FileAccess.ModeFlags.Read);
+        if (file == null)
+        {
+            GD.PushError($"LevelBuilder: cannot open map '{path}' ({FileAccess.GetOpenError()}).");
+            return null;
+        }
+        try
+        {
+            return MapData.Parse(file.GetAsText());
+        }
+        catch (FormatException ex)
+        {
+            GD.PushError($"LevelBuilder: bad map '{path}': {ex.Message}");
+            return null;
+        }
+    }
+
+    private void Build(MapData map, IReadOnlyCollection<string>? defeated, IReadOnlyList<GroundItem>? ground, Vector2? playerAt)
+    {
+        Map = map;
+        BuildTiles(map);
+        SpawnProps(map);
+        SpawnObjects(map);
+        SpawnEdge(map);
+        PlacePlayer(map, playerAt);
+        SpawnEnemies(map, defeated);
+        SpawnGroundItems(ground);
+        BakeNavigation(map);
+        SetCameraLimits(map);
+    }
+
+    /// <summary>Frees everything the current area spawned (props, objects, edge, enemies, ground items) and its tiles.</summary>
+    private void Unload()
+    {
+        foreach (Node n in GetChildren())
+        {
+            if (!n.IsInGroup(AreaGroup) && n is not ItemPickup) continue;
+            RemoveChild(n); // out of the groups and the physics space now, not at the end of the frame
+            n.QueueFree();
+        }
+        Floor?.Clear();
+        Walls?.Clear();
+        Map = null;
+    }
+
+    /// <summary>Adds a node spawned for the current area as a direct child of the y-sorted level.</summary>
+    private void AddAreaChild(Node node)
+    {
+        node.AddToGroup(AreaGroup);
+        AddChild(node);
+    }
+
+    /// <summary>
+    /// Invisible walls along the outside of the grid, so open edges (exits) can't be walked or knocked off into the
+    /// void. The player reaches an exit marker before this edge.
+    /// </summary>
+    private void SpawnEdge(MapData map)
+    {
+        Vector2[] o = ToGodot(map.GridOutline());
+        var body = new StaticBody2D { Name = "AreaEdge", CollisionLayer = CollisionLayers.World, CollisionMask = 0 };
+        for (int i = 0; i < o.Length; i++)
+            body.AddChild(new CollisionShape2D { Shape = new SegmentShape2D { A = o[i], B = o[(i + 1) % o.Length] } });
+        AddAreaChild(body);
+    }
+
+    private void SpawnGroundItems(IReadOnlyList<GroundItem>? ground)
+    {
+        if (ground == null || ground.Count == 0) return;
+        PlayerInventory? inv = (Player as Player)?.Inventory;
+        int spawned = 0;
+        foreach (GroundItem g in ground)
+        {
+            if (inv?.Find(g.ItemId) is not { } item)
+            {
+                GD.PushWarning($"LevelBuilder: unknown item '{g.ItemId}' on the ground; dropped.");
+                continue;
+            }
+            if (ItemPickup.Spawn(this, item, g.Count, new Vector2(g.X, g.Y)) != null) spawned++;
+        }
+        GD.Print($"LevelBuilder: restored {spawned} ground item(s).");
     }
 
     private void BuildTiles(MapData map)
@@ -135,7 +329,7 @@ public partial class LevelBuilder : Node2D
             }
             node.Name = $"Prop_{prop.Kind}_{prop.X}_{prop.Y}";
             node.Position = ToGodot(MapData.CellToWorld(prop.X, prop.Y));
-            AddChild(node); // direct child of the y-sorted level so it sorts against walls and the player
+            AddAreaChild(node); // direct child of the y-sorted level so it sorts against walls and the player
         }
     }
 
@@ -164,11 +358,11 @@ public partial class LevelBuilder : Node2D
             if (data == null) node.AddChild(new CollisionPolygon2D { Polygon = outline });
             node.Name = $"Object_{obj.Kind}_{obj.X}_{obj.Y}";
             node.Position = center;
-            AddChild(node);
+            AddAreaChild(node);
         }
     }
 
-    private void SpawnEnemies(MapData map)
+    private void SpawnEnemies(MapData map, IReadOnlyCollection<string>? defeated)
     {
         // The PathProbe self-test drives the player around and must not be interrupted by enemies.
         if (PathProbe.HasUserArg("--no-enemies") || PathProbe.HasUserArg("--probe"))
@@ -181,23 +375,35 @@ public partial class LevelBuilder : Node2D
             if (map.EnemySpawns.Count > 0) GD.PushWarning("LevelBuilder: map has enemy spawns but EnemyScene is not set.");
             return;
         }
+        int count = 0;
         foreach (MapSpawn spawn in map.EnemySpawns)
         {
+            string key = AreaTransitions.SpawnKey(spawn.X, spawn.Y);
+            if (defeated != null && defeated.Contains(key)) continue; // stays dead (no respawn rule yet)
             if (EnemyScene.Instantiate() is not Enemy enemy) continue;
             enemy.Name = $"Enemy_{spawn.X}_{spawn.Y}";
             enemy.Position = ToGodot(MapData.CellToWorld(spawn.X, spawn.Y));
             enemy.Map = map;
             if (EnemyOverride != null) enemy.Data = EnemyOverride;
-            AddChild(enemy); // direct child of the y-sorted level, like the pillars and the player
+            string? areaId = CurrentArea?.Id;
+            if (areaId != null) enemy.Defeated += () => State.Area(areaId).MarkDefeated(key);
+            AddAreaChild(enemy); // direct child of the y-sorted level, like the pillars and the player
+            count++;
         }
-        GD.Print($"LevelBuilder: spawned {map.EnemySpawns.Count} enemies.");
+        GD.Print($"LevelBuilder: spawned {count} of {map.EnemySpawns.Count} enemies.");
     }
 
-    private void PlacePlayer(MapData map)
+    private void PlacePlayer(MapData map, Vector2? wanted)
     {
-        if (Player is Player p) p.Map = map; // for the stuck-in-a-gap safety net
-        if (Player != null && map.PlayerStart is { } s)
-            Player.Position = ToGodot(MapData.CellToWorld(s.X, s.Y));
+        if (Player is Player p)
+        {
+            p.Map = map; // for the stuck-in-a-gap safety net
+            p.Velocity = Vector2.Zero;
+        }
+        if (Player == null) return;
+        System.Numerics.Vector2? w = wanted is { } v ? new System.Numerics.Vector2(v.X, v.Y) : null;
+        Player.Position = ToGodot(AreaTransitions.SafePosition(map, w));
+        Player.ResetPhysicsInterpolation();
     }
 
     /// <summary>
@@ -233,6 +439,8 @@ public partial class LevelBuilder : Node2D
         Camera.LimitTop = (int)min.Y - CameraMargin;
         Camera.LimitRight = (int)max.X + CameraMargin;
         Camera.LimitBottom = (int)max.Y + CameraMargin;
+        if (Camera is CameraRig rig) rig.Snap();
+        else Camera.ResetSmoothing();
     }
 
     private static Vector2 ToGodot(System.Numerics.Vector2 v) => new(v.X, v.Y);

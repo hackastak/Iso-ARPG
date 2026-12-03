@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -12,11 +12,13 @@
 [ext_resource type="Script" path="res://src/Nodes/UI/Hud.cs" id="10_hud"]
 [ext_resource type="Script" path="res://src/Nodes/SaveGame.cs" id="11_save"]
 [ext_resource type="Resource" path="res://resources/props/gridwright_props.tres" id="12_props"]
+[ext_resource type="Resource" uid="uid://cg0mauuqsi2ym" path="res://resources/world/world.tres" id="13_world"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 texture_filter = 1
 y_sort_enabled = true
 script = ExtResource("5_level")
+World = ExtResource("13_world")
 Floor = NodePath("Floor")
 Walls = NodePath("Walls")
 NavRegion = NodePath("NavRegion")
@@ -66,6 +68,7 @@ Camera = NodePath("../CameraRig")
 script = ExtResource("10_hud")
 Player = NodePath("../Player")
 
-[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player")]
+[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player", "Level")]
 script = ExtResource("11_save")
 Player = NodePath("../Player")
+Level = NodePath("..")

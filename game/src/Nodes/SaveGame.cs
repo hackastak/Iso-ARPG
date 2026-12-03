@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core.Save;
+using Game.Core.World;
 using Game.Nodes.UI;
 using Godot;
 
@@ -8,14 +9,18 @@ namespace Game.Nodes;
 
 /// <summary>
 /// Quick save (F5) and quick load (F9). Writes <see cref="SaveGameData"/> as JSON to <see cref="SavePath"/>
-/// (user:// = the per-user Godot data folder). Loading reloads the current scene (fresh enemies, no ground items) and
-/// then restores the player's position, health, inventory and equipment once the level has been built.
+/// (user:// = the per-user Godot data folder). Saves the current area, the player (position in that area, health,
+/// inventory, equipment) and every area's state (defeated enemies, ground items). Loading reloads the scene (a clean
+/// slate, like R) and then rebuilds the saved area from that state and restores the player. Version 1 saves (before
+/// areas) are migrated: they load in the world's start area with no world state, as they always did.
 /// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
 /// </summary>
 public partial class SaveGame : Node
 {
     [Export] public Player? Player { get; set; }
     [Export] public string SavePath { get; set; } = "user://savegame.json";
+    /// <summary>The area loader. If unset, the scene root when it is a <see cref="LevelBuilder"/>.</summary>
+    [Export] public LevelBuilder? Level { get; set; }
 
     /// <summary>Survives the scene reload between "load pressed" and "level ready".</summary>
     private static SaveGameData? _pending;
@@ -24,6 +29,7 @@ public partial class SaveGame : Node
     {
         InputSetup.EnsureDefaults();
         Player ??= GetTree().GetFirstNodeInGroup("player") as Player;
+        Level ??= GetTree().CurrentScene as LevelBuilder ?? GetParent() as LevelBuilder;
         if (_pending != null)
         {
             SaveGameData data = _pending;
@@ -60,6 +66,12 @@ public partial class SaveGame : Node
             SavedAtUtc = DateTime.UtcNow.ToString("o"),
             Level = GetTree().CurrentScene?.SceneFilePath ?? "",
         };
+        if (Level?.CurrentArea != null)
+        {
+            Level.RememberGroundItems();
+            data.Area = Level.CurrentArea.Id;
+            data.World = Level.State.ToSave();
+        }
         SaveSerializer.CaptureLoadout(Player.Inventory.Items, Player.Inventory.Equipment, data.Player);
         data.Player.X = Player.GlobalPosition.X;
         data.Player.Y = Player.GlobalPosition.Y;
@@ -107,7 +119,18 @@ public partial class SaveGame : Node
     private void Apply(SaveGameData data)
     {
         if (Player?.Inventory == null || !IsInstanceValid(Player)) return;
-        Player.GlobalPosition = new Vector2(data.Player.X, data.Player.Y);
+        var position = new Vector2(data.Player.X, data.Player.Y);
+        if (Level?.World is { } world)
+        {
+            foreach (string note in SaveSerializer.Migrate(data, world.StartArea, id => world.Find(id) != null))
+                GD.Print($"SaveGame: {note}");
+            Vector2? at = float.IsFinite(data.Player.X) && float.IsFinite(data.Player.Y) ? position : null;
+            // Rebuilds the saved area from the saved state; puts the player at the map start if the position is bad.
+            if (!Level.LoadWorld(WorldState.FromSave(data.Area, data.World), data.Area, at))
+                GD.PushError($"SaveGame: cannot build area '{data.Area}'; staying in the start area.");
+        }
+        else
+            Player.GlobalPosition = position;
         List<string> warnings = SaveSerializer.RestoreLoadout(data.Player, Player.Inventory.Items, Player.Inventory.Equipment);
         foreach (string w in warnings) GD.PushWarning($"SaveGame: {w}");
         Player.Health?.SetCurrent(data.Player.Health);

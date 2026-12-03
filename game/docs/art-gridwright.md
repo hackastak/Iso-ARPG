@@ -49,6 +49,7 @@ painting the layers in the editor has no lasting effect; change the text map ins
 | `#` | stone block (wall) |
 | `w` `f` `h` | low stone wall, wooden fence, hedge (wall cells; they join to neighbouring walls) |
 | `P`, `e` | player start, enemy spawn |
+| `1`-`9` | exit marker: walkable floor; cells with the same digit are one exit to another area (see `phase5-open-world.md`). `0` is invalid |
 | other lower case | prop on one cell, blocks the whole cell diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest |
 | other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1 |
 
@@ -66,7 +67,7 @@ fences (barrel + crate by the fence, woodpile + cabin) that were narrower than a
 player got wedged in them. Blockers now touch edge to edge, so every gap is at least a whole cell. Characters' feet are a
 9 x 4.5 px ellipse as a convex polygon (not a scaled circle). As a safety net, a player or enemy that holds a direction for
 1 s / 1.5 s without moving while overlapping something or in a dead-end sliver (`MapData.FindGapEscape`) is moved to the
-nearest open spot. `GapTests` checks the shipped map has no sealed pockets or dead-end slivers.
+nearest open spot. `GapTests` checks the shipped maps have no sealed pockets or dead-end slivers.
 
 Each map prop/object becomes a `StaticBody2D` on the world layer, a direct child of the Y-sorted level, with its origin
 at the middle of its footprint (the cell centre for one cell, the shared corner for 2x2). That point is also its Y-sort
