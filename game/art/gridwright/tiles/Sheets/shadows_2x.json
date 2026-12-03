@@ -1,0 +1,359 @@
+{
+ "image": "shadows_2x.png",
+ "scale": 2,
+ "grid": 32,
+ "size": [
+  1024,
+  640
+ ],
+ "sprites": {
+  "tree_oak_shadow": {
+   "x": 512,
+   "y": 0,
+   "w": 128,
+   "h": 128
+  },
+  "tree_oak_small_shadow": {
+   "x": 160,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "tree_pine_shadow": {
+   "x": 640,
+   "y": 0,
+   "w": 96,
+   "h": 128
+  },
+  "tree_birch_shadow": {
+   "x": 736,
+   "y": 0,
+   "w": 96,
+   "h": 128
+  },
+  "tree_dead_shadow": {
+   "x": 256,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "tree_palm_shadow": {
+   "x": 832,
+   "y": 0,
+   "w": 160,
+   "h": 128
+  },
+  "bush_shadow": {
+   "x": 416,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "rock_small_shadow": {
+   "x": 384,
+   "y": 576,
+   "w": 64,
+   "h": 32
+  },
+  "rock_medium_shadow": {
+   "x": 448,
+   "y": 576,
+   "w": 64,
+   "h": 32
+  },
+  "rock_large_shadow": {
+   "x": 480,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "rock_mossy_shadow": {
+   "x": 512,
+   "y": 576,
+   "w": 64,
+   "h": 32
+  },
+  "rock_sandstone_shadow": {
+   "x": 576,
+   "y": 576,
+   "w": 64,
+   "h": 32
+  },
+  "mushrooms_shadow": {
+   "x": 544,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "stump_shadow": {
+   "x": 608,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "log_nwse_shadow": {
+   "x": 672,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "log_nesw_shadow": {
+   "x": 736,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "cactus_shadow": {
+   "x": 800,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "barrel_shadow": {
+   "x": 864,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "crate_shadow": {
+   "x": 928,
+   "y": 416,
+   "w": 64,
+   "h": 64
+  },
+  "crates_stack_shadow": {
+   "x": 0,
+   "y": 512,
+   "w": 96,
+   "h": 64
+  },
+  "chest_closed_shadow": {
+   "x": 96,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "chest_open_shadow": {
+   "x": 160,
+   "y": 512,
+   "w": 96,
+   "h": 64
+  },
+  "sacks_shadow": {
+   "x": 256,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "sign_shadow": {
+   "x": 320,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "signpost_shadow": {
+   "x": 384,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "lamp_post_shadow": {
+   "x": 352,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "well_shadow": {
+   "x": 448,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "table_shadow": {
+   "x": 448,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "stool_shadow": {
+   "x": 512,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "haystack_shadow": {
+   "x": 576,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "tent_shadow": {
+   "x": 640,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "anvil_shadow": {
+   "x": 704,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "woodpile_shadow": {
+   "x": 768,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "bucket_shadow": {
+   "x": 832,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "scarecrow_shadow": {
+   "x": 544,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "tombstone_round_shadow": {
+   "x": 896,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "tombstone_cross_shadow": {
+   "x": 960,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "bench_nwse_shadow": {
+   "x": 0,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "cart_nwse_shadow": {
+   "x": 64,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "bridge_nwse_shadow": {
+   "x": 640,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "bench_nesw_shadow": {
+   "x": 128,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "cart_nesw_shadow": {
+   "x": 192,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "bridge_nesw_shadow": {
+   "x": 736,
+   "y": 288,
+   "w": 96,
+   "h": 96
+  },
+  "market_stall_nwse_shadow": {
+   "x": 832,
+   "y": 288,
+   "w": 160,
+   "h": 96
+  },
+  "market_stall_nesw_shadow": {
+   "x": 0,
+   "y": 416,
+   "w": 160,
+   "h": 96
+  },
+  "campfire_shadow": {
+   "x": 256,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "brazier_shadow": {
+   "x": 320,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "cottage_left_shadow": {
+   "x": 0,
+   "y": 160,
+   "w": 192,
+   "h": 128
+  },
+  "cottage_right_shadow": {
+   "x": 192,
+   "y": 160,
+   "w": 192,
+   "h": 128
+  },
+  "stone_house_left_shadow": {
+   "x": 0,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "stone_house_right_shadow": {
+   "x": 192,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "log_cabin_left_shadow": {
+   "x": 384,
+   "y": 160,
+   "w": 192,
+   "h": 128
+  },
+  "log_cabin_right_shadow": {
+   "x": 576,
+   "y": 160,
+   "w": 192,
+   "h": 128
+  },
+  "woodcutter_shed_left_shadow": {
+   "x": 768,
+   "y": 160,
+   "w": 160,
+   "h": 128
+  },
+  "woodcutter_shed_right_shadow": {
+   "x": 0,
+   "y": 288,
+   "w": 160,
+   "h": 128
+  },
+  "tower_shadow": {
+   "x": 384,
+   "y": 0,
+   "w": 128,
+   "h": 160
+  },
+  "mine_entrance_left_shadow": {
+   "x": 160,
+   "y": 416,
+   "w": 128,
+   "h": 96
+  },
+  "mine_entrance_right_shadow": {
+   "x": 288,
+   "y": 416,
+   "w": 128,
+   "h": 96
+  }
+ }
+}

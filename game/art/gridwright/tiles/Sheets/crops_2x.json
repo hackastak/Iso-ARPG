@@ -1,0 +1,35 @@
+{
+ "image": "crops_2x.png",
+ "scale": 2,
+ "grid": 32,
+ "size": [
+  1024,
+  96
+ ],
+ "sprites": {
+  "crop_wheat": {
+   "x": 64,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  "crop_corn": {
+   "x": 0,
+   "y": 0,
+   "w": 64,
+   "h": 96
+  },
+  "crop_pumpkins": {
+   "x": 128,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  },
+  "crop_cabbages": {
+   "x": 192,
+   "y": 0,
+   "w": 64,
+   "h": 64
+  }
+ }
+}
