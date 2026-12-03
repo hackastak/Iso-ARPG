@@ -12,9 +12,30 @@ public sealed class SaveGameData
     public int Version { get; set; } = SaveSerializer.CurrentVersion;
     /// <summary>ISO-8601 UTC time the save was written (informational).</summary>
     public string SavedAtUtc { get; set; } = "";
-    /// <summary>Scene/level the save was made in (informational for now; one level exists).</summary>
+    /// <summary>Scene the save was made in (informational).</summary>
     public string Level { get; set; } = "";
+    /// <summary>Area id the player is in (v2+). Empty in v1 saves; migrated to the world's start area.</summary>
+    public string Area { get; set; } = "";
+    /// <summary>Player position and loadout. X/Y are world pixels in <see cref="Area"/>.</summary>
     public PlayerSaveData Player { get; set; } = new();
+    /// <summary>Per-area state by area id (v2+): defeated enemies, items on the ground, visited.</summary>
+    public Dictionary<string, AreaSaveData> World { get; set; } = new();
+}
+
+public sealed class AreaSaveData
+{
+    public bool Visited { get; set; }
+    /// <summary>Spawn keys ("x,y" map cells) of enemies that were defeated.</summary>
+    public List<string> DefeatedEnemies { get; set; } = new();
+    public List<GroundItemSaveData> GroundItems { get; set; } = new();
+}
+
+public sealed class GroundItemSaveData
+{
+    public string Id { get; set; } = "";
+    public int Count { get; set; }
+    public float X { get; set; }
+    public float Y { get; set; }
 }
 
 public sealed class PlayerSaveData

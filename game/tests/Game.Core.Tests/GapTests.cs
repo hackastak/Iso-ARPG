@@ -42,10 +42,12 @@ public class GapTests
         }
     }
 
-    [Fact]
-    public void ShippedTestMap_HasNoSealedPocketsAndNoDeadEndSlivers()
+    [Theory]
+    [InlineData("data/maps/test_map.txt")]
+    [InlineData("data/maps/east_meadow.txt")]
+    public void ShippedMaps_HaveNoSealedPocketsAndNoDeadEndSlivers(string path)
     {
-        var m = MapData.Parse(RepoFiles.Read("data/maps/test_map.txt"));
+        var m = MapData.Parse(RepoFiles.Read(path));
         (Vector2 min, Vector2 max) = m.WorldBounds();
         const float step = 6f;
         int cols = (int)((max.X - min.X) / step) + 1, rows = (int)((max.Y - min.Y) / step) + 1;
@@ -56,7 +58,7 @@ public class GapTests
         for (int j = 0; j < rows; j++)
             fits[i, j] = m.EllipseFits(At(i, j), Rx, Ry, 8);
 
-        (int sx, int sy) = m.PlayerStart!.Value;
+        (int sx, int sy) = m.PlayerStart ?? Game.Core.World.AreaTransitions.ArrivalCell(m, '1')!.Value;
         Vector2 start = MapData.CellToWorld(sx, sy);
         var seen = new bool[cols, rows];
         var q = new Queue<(int, int)>();

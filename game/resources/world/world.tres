@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="WorldData" load_steps=5 format=3 uid="uid://cg0mauuqsi2ym"]
+
+[ext_resource type="Script" path="res://src/Data/WorldData.cs" id="1_world"]
+[ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
+[ext_resource type="Resource" uid="uid://camose00ayhum" path="res://resources/world/areas/village.tres" id="2_village"]
+[ext_resource type="Resource" uid="uid://b7p056atoo5rj" path="res://resources/world/areas/east_meadow.tres" id="3_meadow"]
+
+[resource]
+script = ExtResource("1_world")
+StartArea = "village"
+Areas = Array[ExtResource("1_area")]([ExtResource("2_village"), ExtResource("3_meadow")])

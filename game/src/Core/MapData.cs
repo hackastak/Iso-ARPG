@@ -48,6 +48,7 @@ public sealed class MapData
     private readonly char[] _glyphs;
     private readonly List<MapProp> _props = new();
     private readonly List<MapObject> _objects = new();
+    private readonly SortedDictionary<char, List<(int X, int Y)>> _exits = new();
     private readonly List<MapSpawn> _enemySpawns = new();
 
     public int Width { get; }
@@ -108,6 +109,12 @@ public sealed class MapData
                 map._cells[i] = CellKind.Floor;
                 map._enemySpawns.Add(new MapSpawn(c, x, y));
             }
+            else if (MapLegend.IsExit(c))
+            {
+                map._cells[i] = CellKind.Floor;
+                if (!map._exits.TryGetValue(c, out var list)) map._exits[c] = list = new List<(int X, int Y)>();
+                list.Add((x, y));
+            }
             else if (MapLegend.IsProp(c))
             {
                 map._cells[i] = CellKind.Floor;
@@ -128,6 +135,23 @@ public sealed class MapData
     public CellKind GetCell(int x, int y) => InBounds(x, y) ? _cells[y * Width + x] : CellKind.Void;
 
     public bool IsWall(int x, int y) => GetCell(x, y) == CellKind.Wall;
+
+    /// <summary>Exit marker digits used in this map, ascending.</summary>
+    public IReadOnlyCollection<char> ExitMarkers => _exits.Keys;
+
+    /// <summary>Cells of an exit marker, in reading order (empty if the map doesn't have it).</summary>
+    public IReadOnlyList<(int X, int Y)> ExitCells(char marker)
+        => _exits.TryGetValue(marker, out var list) ? list : Array.Empty<(int X, int Y)>();
+
+    /// <summary>The exit marker at a cell, or null.</summary>
+    public char? ExitAt(int x, int y) => MapLegend.IsExit(GlyphAt(x, y)) ? GlyphAt(x, y) : null;
+
+    /// <summary>The exit marker under a world position (e.g. the player's feet), or null.</summary>
+    public char? ExitAt(Vector2 world)
+    {
+        (int x, int y) = WorldToCell(world);
+        return ExitAt(x, y);
+    }
 
     /// <summary>The map character at a cell (' ' for void and outside the grid).</summary>
     public char GlyphAt(int x, int y) => InBounds(x, y) ? _glyphs[y * Width + x] : ' ';

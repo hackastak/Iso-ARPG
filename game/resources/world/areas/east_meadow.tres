@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AreaData" load_steps=4 format=3 uid="uid://b7p056atoo5rj"]
+
+[ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
+[ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
+
+[sub_resource type="Resource" id="exit_west_road"]
+script = ExtResource("1_exit")
+Name = "west_road"
+Marker = "1"
+TargetArea = "village"
+TargetExit = "east_road"
+
+[resource]
+script = ExtResource("1_area")
+Id = "east_meadow"
+DisplayName = "East Meadow"
+MapPath = "res://data/maps/east_meadow.txt"
+Exits = Array[ExtResource("1_exit")]([SubResource("exit_west_road")])

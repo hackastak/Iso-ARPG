@@ -9,6 +9,8 @@ namespace Game.Core;
 /// <item>Walls (block walking and sight, one tile with collision): '#' stone block, 'w' low stone wall, 'f' wooden
 /// fence, 'h' hedge. Walls, fences and hedges join to the walls next to them.</item>
 /// <item>'P' player start and 'e' enemy spawn (on floor).</item>
+/// <item>'1'..'9': exit markers. Walkable floor cells; all cells with the same digit form one exit (or entrance) of
+/// the area, which the area's data connects to another area. Walking onto one leaves the area.</item>
 /// <item>Props: any other lower-case letter. A prop stands in the middle of one floor cell and blocks a small diamond
 /// there (e.g. 'o' rock, 't' oak, 'x' campfire). Which art a letter gets is data (PropData resources).</item>
 /// <item>Large objects: any other upper-case letter (e.g. 'C' cottage, 'O' well). Fill the object's whole footprint
@@ -29,6 +31,8 @@ public static class MapLegend
     public static bool IsWall(char c) => c is '#' or 'w' or 'f' or 'h';
 
     public static bool IsProp(char c) => c is >= 'a' and <= 'z' && c != EnemySpawn && !IsWall(c);
+
+    public static bool IsExit(char c) => c is >= '1' and <= '9';
 
     public static bool IsObject(char c) => c is >= 'A' and <= 'Z' && c != PlayerStart;
 }

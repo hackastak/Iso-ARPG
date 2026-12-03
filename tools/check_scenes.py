@@ -10,6 +10,8 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     on that class (or its C# base classes in the project), and the C# class name matches the file name
   - every ItemData resource under resources/items/ is listed in resources/items/item_database.tres
     (saves store item ids and look them up there)
+  - every AreaData resource: its map exists, each exit's marker is in the map, and each exit leads to an existing
+    area/exit that leads back (two-way); every marker digit in the map has an exit
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -143,6 +145,36 @@ if os.path.isdir(items_dir):
             if 'script_class="ItemData"' not in open(full, encoding="utf-8").read(): continue
             res = "res://" + os.path.relpath(full, ROOT).replace(os.sep, "/")
             if f'path="{res}"' not in db: errors.append(f"{res} is not listed in item_database.tres")
+
+# --- world areas ----------------------------------------------------------------------------------------
+areas = {}  # id -> (rel, map text or None, [(name, marker, target_area, target_exit)])
+for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
+    for f in fn:
+        if not f.endswith(".tres"): continue
+        full = os.path.join(dp, f)
+        text = open(full, encoding="utf-8").read()
+        if 'script_class="AreaData"' not in text: continue
+        rel = os.path.relpath(full, ROOT)
+        aid = (re.search(r'^Id = "([^"]*)"', text, re.M) or [None, ""])[1]
+        mp = (re.search(r'^MapPath = "([^"]*)"', text, re.M) or [None, ""])[1]
+        mfs = res_to_fs(mp) if mp else None
+        mtext = open(mfs, encoding="utf-8").read() if mfs and os.path.exists(mfs) else None
+        if mtext is None: errors.append(f"{rel}: map '{mp}' not found")
+        exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"', text)
+        if aid in areas: errors.append(f"{rel}: duplicate area id '{aid}'")
+        areas[aid] = (rel, mtext, exits)
+for aid, (rel, mtext, exits) in areas.items():
+    used = set()
+    for name, marker, ta, te in exits:
+        used.add(marker)
+        if mtext is not None and marker not in mtext: errors.append(f"{rel}: exit {name} marker '{marker}' is not in the map")
+        if ta not in areas: errors.append(f"{rel}: exit {name} leads to unknown area '{ta}'"); continue
+        back = [e for e in areas[ta][2] if e[0] == te]
+        if not back: errors.append(f"{rel}: exit {name} leads to unknown exit '{ta}/{te}'")
+        elif (back[0][2], back[0][3]) != (aid, name): errors.append(f"{rel}: exit {name} -> {ta}/{te} is one-way")
+    if mtext is not None:
+        for d in sorted(set(re.findall(r"[1-9]", mtext)) - used): errors.append(f"{rel}: map marker '{d}' has no exit")
+if areas: infos.append(f"world: {len(areas)} area(s): {', '.join(sorted(areas))}")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

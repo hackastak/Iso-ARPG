@@ -13,7 +13,8 @@ namespace Game.Core.Save;
 /// </summary>
 public static class SaveSerializer
 {
-    public const int CurrentVersion = 1;
+    /// <summary>2: current area and per-area world state (v1 saves load and are migrated by <see cref="Migrate"/>).</summary>
+    public const int CurrentVersion = 2;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -63,7 +64,43 @@ public static class SaveSerializer
         data.Player ??= new PlayerSaveData();
         data.Player.Inventory ??= new List<SlotSaveData>();
         data.Player.Equipment ??= new Dictionary<string, string>();
+        data.World ??= new Dictionary<string, AreaSaveData>();
+        data.Area ??= "";
         return true;
+    }
+
+    /// <summary>
+    /// Brings a parsed save up to <see cref="CurrentVersion"/>. v1 (player only, one level) becomes a v2 save in
+    /// <paramref name="startArea"/> (where the old single map now lives) with no world state, which is exactly how v1
+    /// loaded: every enemy back, nothing on the ground. Also repairs a v2 save whose area no longer exists
+    /// (<paramref name="areaExists"/>): it moves to the start area and the position is dropped (NaN) so the caller
+    /// places the player at that map's start. Returns what was changed, for the log.
+    /// </summary>
+    public static List<string> Migrate(SaveGameData data, string startArea, Func<string, bool>? areaExists = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        var notes = new List<string>();
+        data.World ??= new Dictionary<string, AreaSaveData>();
+        if (data.Version < 2)
+        {
+            notes.Add($"Migrated a v{data.Version} save: area set to '{startArea}', no world state.");
+            data.Area = startArea;
+            data.World.Clear();
+            data.Version = 2;
+        }
+        if (string.IsNullOrEmpty(data.Area))
+        {
+            notes.Add($"Save had no area; using '{startArea}'.");
+            data.Area = startArea;
+        }
+        if (areaExists != null && !areaExists(data.Area))
+        {
+            notes.Add($"Area '{data.Area}' no longer exists; starting in '{startArea}' at its start.");
+            data.Area = startArea;
+            data.Player.X = float.NaN;
+            data.Player.Y = float.NaN;
+        }
+        return notes;
     }
 
     /// <summary>Copies inventory slots and equipment into <paramref name="into"/> (other fields are left alone).</summary>

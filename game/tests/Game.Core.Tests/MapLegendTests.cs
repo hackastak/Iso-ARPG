@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 using Game.Core;
 using Xunit;
@@ -61,7 +62,7 @@ public class MapLegendTests
         Assert.True(MapLegend.IsObject('C'));
         Assert.False(MapLegend.IsObject('P'));
         Assert.Throws<FormatException>(() => MapData.Parse(".?."));
-        Assert.Throws<FormatException>(() => MapData.Parse(".1."));
+        Assert.Throws<FormatException>(() => MapData.Parse(".0.")); // 1-9 are exit markers, 0 is not
     }
 
     [Fact]
@@ -115,22 +116,39 @@ public class MapLegendTests
         Assert.Equal(30, m.Height);
         Assert.NotNull(m.PlayerStart);
         Assert.Equal(7, m.EnemySpawns.Count);
+        Assert.Equal(new[] { (29, 15), (29, 16) }, m.ExitCells('1')); // the east road leaves the village
+        AssertClosedAndConnected(m, m.PlayerStart!.Value);
 
-        // Border is closed.
-        for (int i = 0; i < 30; i++)
+        // Large objects have the footprints of their Gridwright sprites.
+        var sizes = new Dictionary<char, (int, int)> { ['C'] = (2, 2), ['S'] = (2, 2), ['L'] = (2, 2), ['M'] = (2, 1), ['O'] = (1, 1) };
+        Assert.NotEmpty(m.Objects);
+        foreach (MapObject o in m.Objects) Assert.Equal(sizes[o.Kind], (o.Width, o.Height));
+    }
+
+    [Fact]
+    public void ShippedEastMeadow_IsPlayableAndConnected()
+    {
+        var m = MapData.Parse(RepoFiles.Read("data/maps/east_meadow.txt"));
+        Assert.Equal(new[] { '1' }, m.ExitMarkers);
+        Assert.NotEmpty(m.EnemySpawns);
+        (int X, int Y) arrive = Game.Core.World.AreaTransitions.ArrivalCell(m, '1')!.Value;
+        AssertClosedAndConnected(m, arrive);
+        foreach (MapObject o in m.Objects) Assert.Equal(('D', 2, 2), (o.Kind, o.Width, o.Height));
+    }
+
+    /// <summary>The border is wall except exit markers, and from <paramref name="start"/> every enemy and exit is reachable.</summary>
+    private static void AssertClosedAndConnected(MapData m, (int X, int Y) start)
+    {
+        for (int x = 0; x < m.Width; x++)
+        for (int y = 0; y < m.Height; y++)
         {
-            Assert.Equal(CellKind.Wall, m.GetCell(i, 0));
-            Assert.Equal(CellKind.Wall, m.GetCell(i, 29));
-            Assert.Equal(CellKind.Wall, m.GetCell(0, i));
-            Assert.Equal(CellKind.Wall, m.GetCell(29, i));
+            if (x != 0 && y != 0 && x != m.Width - 1 && y != m.Height - 1) continue;
+            Assert.True(m.GetCell(x, y) == CellKind.Wall || m.ExitAt(x, y) != null, $"border ({x},{y}) is open");
         }
-
-        // Flood fill over walkable cells from the start (4-neighbour) reaches every enemy.
         var seen = new bool[m.Width, m.Height];
         var q = new Queue<(int, int)>();
-        (int sx, int sy) = m.PlayerStart!.Value;
-        q.Enqueue((sx, sy));
-        seen[sx, sy] = true;
+        q.Enqueue(start);
+        seen[start.X, start.Y] = true;
         while (q.Count > 0)
         {
             (int x, int y) = q.Dequeue();
@@ -143,10 +161,7 @@ public class MapLegendTests
             }
         }
         foreach (MapSpawn e in m.EnemySpawns) Assert.True(seen[e.X, e.Y], $"enemy at ({e.X},{e.Y}) unreachable");
-
-        // Large objects have the footprints of their Gridwright sprites.
-        var sizes = new Dictionary<char, (int, int)> { ['C'] = (2, 2), ['S'] = (2, 2), ['L'] = (2, 2), ['M'] = (2, 1), ['O'] = (1, 1) };
-        Assert.NotEmpty(m.Objects);
-        foreach (MapObject o in m.Objects) Assert.Equal(sizes[o.Kind], (o.Width, o.Height));
+        foreach (char marker in m.ExitMarkers)
+            Assert.True(m.ExitCells(marker).Any(c => seen[c.X, c.Y]), $"exit {marker} unreachable");
     }
 }

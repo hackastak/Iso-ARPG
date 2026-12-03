@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Core.Save;
+
+namespace Game.Core.World;
+
+/// <summary>An item stack lying on the ground of an area.</summary>
+public readonly record struct GroundItem(string ItemId, int Count, float X, float Y);
+
+/// <summary>What has changed in one area since the world began: defeated enemies, items on the ground, visited.</summary>
+public sealed class AreaState
+{
+    private readonly HashSet<string> _defeated = new();
+    private readonly List<GroundItem> _ground = new();
+
+    /// <summary>False until the area has been entered once; its ground items are only known after that.</summary>
+    public bool Visited { get; set; }
+    public IReadOnlyCollection<string> DefeatedSpawns => _defeated;
+    public IReadOnlyList<GroundItem> GroundItems => _ground;
+
+    public bool IsDefeated(string spawnKey) => _defeated.Contains(spawnKey);
+    public void MarkDefeated(string spawnKey) => _defeated.Add(spawnKey);
+
+    /// <summary>Replaces the remembered ground items (captured when leaving or saving the area).</summary>
+    public void SetGroundItems(IEnumerable<GroundItem> items)
+    {
+        _ground.Clear();
+        foreach (GroundItem g in items)
+            if (!string.IsNullOrEmpty(g.ItemId) && g.Count > 0) _ground.Add(g);
+    }
+}
+
+/// <summary>
+/// Run state of the whole world (engine-free): the current area and each area's <see cref="AreaState"/>.
+/// Defeated enemies stay defeated (no respawn rule yet); ground items stay where they were dropped.
+/// </summary>
+public sealed class WorldState
+{
+    private readonly Dictionary<string, AreaState> _areas = new();
+
+    public string CurrentArea { get; set; } = "";
+    public IReadOnlyDictionary<string, AreaState> Areas => _areas;
+
+    /// <summary>The state of an area, created empty on first use.</summary>
+    public AreaState Area(string id)
+    {
+        if (!_areas.TryGetValue(id, out AreaState? s)) _areas[id] = s = new AreaState();
+        return s;
+    }
+
+    public Dictionary<string, AreaSaveData> ToSave()
+    {
+        var r = new Dictionary<string, AreaSaveData>();
+        foreach ((string id, AreaState s) in _areas.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+            r[id] = new AreaSaveData
+            {
+                Visited = s.Visited,
+                DefeatedEnemies = s.DefeatedSpawns.OrderBy(k => k, StringComparer.Ordinal).ToList(),
+                GroundItems = s.GroundItems.Select(g => new GroundItemSaveData { Id = g.ItemId, Count = g.Count, X = g.X, Y = g.Y }).ToList(),
+            };
+        return r;
+    }
+
+    public static WorldState FromSave(string currentArea, Dictionary<string, AreaSaveData>? areas)
+    {
+        var w = new WorldState { CurrentArea = currentArea ?? "" };
+        if (areas == null) return w;
+        foreach ((string id, AreaSaveData a) in areas)
+        {
+            if (string.IsNullOrEmpty(id) || a == null) continue;
+            AreaState s = w.Area(id);
+            s.Visited = a.Visited;
+            foreach (string k in a.DefeatedEnemies ?? new List<string>()) if (!string.IsNullOrEmpty(k)) s.MarkDefeated(k);
+            s.SetGroundItems((a.GroundItems ?? new List<GroundItemSaveData>())
+                .Where(g => g != null)
+                .Select(g => new GroundItem(g.Id, g.Count, g.X, g.Y)));
+        }
+        return w;
+    }
+}
