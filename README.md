@@ -15,14 +15,14 @@ A 2D isometric action RPG built in Godot 4.7 (.NET / C#).
 - `game/src/Data/` — `[GlobalClass]` Resources (`StatsData`, `ItemData`, `ItemDatabase`, `LootTableData`, `EnemyData`, `AttackData`, `CharacterSpriteData`, `PropData`, `PropSetData`, `AreaData`, `AreaExitData`, `WorldData`) edited in the Inspector. Sample `.tres` files are in `game/resources/`.
 - `game/src/Nodes/` — thin Godot adapters: player, camera, level builder and area loader, combat components, enemies, items/pickups, inventory UI, save/load.
 - `game/scenes/` — node trees. A `.tscn` is not generated from its `.cs`; Inspector values that differ from code defaults are saved on the scene or resource and override them.
-- `game/data/maps/` — text maps (`test_map.txt` is the start area, the Village; `east_meadow.txt` its neighbour) that `LevelBuilder` turns into tiles, props, buildings, collision, nav, player start, enemy spawns and exit markers (legend in `game/docs/art-gridwright.md`; exits in `game/docs/phase5-open-world.md`). The areas and how their exits connect are in `game/resources/world/`.
+- `game/data/maps/` — text maps (`test_map.txt` is the start area, the Village; `east_meadow.txt` its neighbour, joined to the Village's east side) that `LevelBuilder` turns into tiles, props, buildings, collision, nav, player start, enemy spawns and exit markers (legend in `game/docs/art-gridwright.md`; exits in `game/docs/phase5-open-world.md`). The areas and how their exits connect are in `game/resources/world/`.
 - `game/art/gridwright/` — the purchased Gridwright 2x art (see `CREDITS.md`; don't redistribute).
 
 Setting is medieval survival. World and characters use the Gridwright pixel-art packs (2x, to match the 64x32 tiles): the player is the knight, the Bandit uses the skeleton sheet (switch it in `resources/enemies/bandit.tres`). Still placeholder: item gems and icons, UI, the swing arc. Track any real asset in `CREDITS.md` before it goes in.
 
 ## Progress
 
-Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is started: the first open-world slice is in (data-driven areas with named exits, walk-through transitions that keep the run, a second small area, and save v2 with the current area and per-area state; see `game/docs/phase5-open-world.md`). Not yet: the travel layers (boat/commute, door fades), quests and chapter gating, the event bus and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
+Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is under way (see `game/docs/phase5-open-world.md`): data-driven areas with named exits, a second small area (East Meadow), save v2 with the current area and per-area state, and seamless outdoor joins (travel layer 1): neighbouring areas stay loaded side by side on one grid, so you walk from the Village into the meadow with no load, and enemies path, see and chase across the border. Links that aren't seamless use a hard swap. Not yet: the commute/boat and door-fade travel layers, quests and chapter gating, the event bus and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
 
 ## Controls
 
@@ -32,7 +32,7 @@ Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, a
 | Left mouse / Space | Attack |
 | E | Pick up the highlighted item |
 | I | Inventory and equipment (Esc closes) |
-| Walk onto an open edge | Go to the next area (the Village's east road leads to the East Meadow and back) |
+| Walk along the east road | Into the East Meadow and back (seamless; the area name shows as you cross) |
 | F5 / F9 | Quick save / quick load (`user://savegame.json`): area, player, loadout, defeated enemies and ground items in every visited area |
 | R | Restart after dying (a fresh run in the start area) |
 | N | Toggle the navigation path probe (debug) |

@@ -1,8 +1,10 @@
-# Phase 5: open world (first slice)
+# Phase 5: open world
 
 The world is a set of **areas** joined by named **exits**. Chapters are story structure, not levels: nothing here
-locks an area, and areas don't know about chapters. Later layers (boat/commute travel, door fades, quests, chapter
-gating) build on this and are not done yet.
+locks an area, and areas don't know about chapters. Of the three decided travel layers, layer 1 (seamless outdoor
+joins between neighbouring areas) is in; layers 2 and 3 (commute/boat between regions, fades at doors) and quests,
+chapters and gating are not done yet. Links that aren't seamless use a hard swap, which is what layers 2 and 3 will
+dress up later.
 
 ## Data
 
@@ -10,40 +12,67 @@ gating) build on this and are not done yet.
 | --- | --- | --- |
 | `WorldData` | `resources/world/world.tres` | `StartArea` (id) and the list of `Areas`. Set on the level root (`TestLevel` → `World`). |
 | `AreaData` | `resources/world/areas/*.tres` | `Id` (stable, used by saves), `DisplayName` (shown on entry), `MapPath` (text map), `Exits`. |
-| `AreaExitData` | sub-resources of an area | `Name` (unique in the area), `Marker` (map digit 1-9), `TargetArea`, `TargetExit`. |
+| `AreaExitData` | sub-resources of an area | `Name` (unique in the area), `Marker` (map digit 1-9), `TargetArea`, `TargetExit`, `Seamless` (outdoor join vs hard swap; both ends must agree). |
 
-The engine-free versions (`AreaDef`, `AreaExitDef`, `WorldDef`, with `WorldDef.Validate`) are in
+The engine-free versions (`AreaDef`, `AreaExitDef`, `WorldDef` with `WorldDef.Validate`, and `WorldLayout`) are in
 `src/Core/World/`. Nothing is setting-specific: an area's look is its map letters plus the level's prop set.
 
 Shipped areas: `village` ("The Village", `data/maps/test_map.txt`, the old test map) and `east_meadow`
 ("East Meadow", `data/maps/east_meadow.txt`, 22x18, a woodcutter's shed and two Bandits). The Village's east road
-(`east_road`, marker `1`) leads to the meadow's `west_road` (marker `1`) and back.
+(`east_road`, marker `1`) is joined seamlessly to the meadow's `west_road` (marker `1`). The meadow's west column is
+the Village's east wall (stone `w`, with the road through it), so the two maps overlap by that column.
 
 ## Exits in the map
 
 Digits `1`-`9` in a text map are exit markers: walkable floor (painted like the floor next to them), all cells with
-the same digit forming one exit. Put them in a gap of the border wall. An exit is also the entrance of the same
-name: arriving through it puts the player on the cell just inside the middle marker cell (the walkable, non-exit
-neighbour deepest in the map; `AreaTransitions.ArrivalCell`).
-
-- **Triggering:** `LevelBuilder` checks the cell under the player's feet each physics frame. Stepping onto a marker
-  fires the exit, but only after the player has stood off every marker since arriving (`ExitTrigger`), so you never
-  bounce straight back. Dead players don't travel.
-- **Edges:** an invisible wall runs round the outside of every map, so open exits can't be walked or knocked off
-  into the void.
-- **Connections must be two-way** (the target exit points back). `WorldDef.Validate`, the `ShippedWorld_IsValid`
-  test and `tools/check_scenes.py` check names, markers, targets and the way back.
+the same digit forming one exit. Put them in a gap of the border wall. Both ends of a link must point at each other
+and agree on `Seamless`; `WorldDef.Validate`, the `ShippedWorld_IsValid` test and `tools/check_scenes.py` check names,
+markers, targets, the way back and the seamless flag.
 
 To add an area: write a map with a marker in its border, add an `AreaData` with an exit for each marker, add it to
 `world.tres`, and add the matching exit on the neighbour.
 
-## Transitions
+## Seamless joins (travel layer 1)
 
-`LevelBuilder.EnterArea` (deferred out of the physics step): remember the old area's ground items, free everything
-the old area spawned (props, objects, enemies, pickups, the edge; all in group `area_content` or pickups), clear the
-tiles, then build the new area: tiles, props, objects, edge, player at the entrance, enemies (minus defeated ones),
-ground items, nav bake, camera limits and a camera snap. The player, HUD, inventory, equipment, health and the
-debug tools are untouched. The area name shows in the HUD message line.
+**Layout.** `WorldLayout` places every area on one iso grid. A seamless link puts the two exits' marker cells on the
+*same* world cells, so the maps overlap there (usually one shared border row or column) and the road runs straight
+through. Areas joined that way form a component with fixed offsets (normalised so its top-left is cell (0,0)): the
+Village is at (0,0) and the meadow at (29,7). Rules, all checked by `WorldLayout.Build` and the tests:
+
+- the two markers must have the same shape (they must line up cell for cell);
+- where two areas overlap, their cells must be the same letter and be plain floor or wall (no props, spawns or
+  buildings there, so nothing is drawn, collided or spawned twice);
+- loops of seamless links must close.
+
+**Combined map.** The loaded areas are composed into one `MapData` the size of the whole component (unloaded areas
+are void), so world positions never move as neighbours come and go. Seamless markers become the floor around them;
+swap markers stay. That one map drives tiles (repainted cell by cell, only where the tile changes, so nothing
+flickers), wall joins across the border, navigation (one bake over the loaded areas, so enemies path across),
+line of sight and aggro (enemies' and the player's `Map`), and the gap safety net. Props, buildings, enemies and
+ground items are still direct children of the one y-sorted level, so they sort across the border.
+
+**What's loaded.** The current area plus its seamless neighbours (`WorldLayout.LoadSet`). The current area is the one
+under the player's feet; on the shared cells of a join the one you came from wins, so it only changes once you are
+fully across (no flapping on the border). When it changes, the HUD shows the area name and, if the loaded set
+changes, areas no longer next to you are unloaded (their ground items saved to the world state first) and new
+neighbours are built. No player move and no camera snap; camera limits cover the loaded areas. With only the Village
+and the meadow, both are always loaded.
+
+**Edges.** Invisible walls run only along floor cells that face void (`MapData.VoidEdges`): the true edges of the
+loaded world, e.g. a swap exit in a map's border, or a join whose neighbour isn't loaded. Joined cells aren't void, so
+the join has none. Both shipped maps are walled all round, so today there are no edge walls at all.
+
+**Ownership.** Enemies belong to the area they spawn in (their spawn key is the area-local cell, as before) and are
+freed with it; one that chased you over the border goes when its own area unloads and is back at its spawn next
+time, unless it was killed. A ground item belongs to the area its position is in (shared cells: the first area in
+world order), whoever dropped it.
+
+## Swap exits
+
+A link with `Seamless` off keeps the hard swap: its marker stays in the combined map, and stepping onto it (after
+having stood off every marker since arriving, `ExitTrigger`) unloads everything and builds the target area plus its
+own seamless neighbours, with the player just inside the target exit (`AreaTransitions.ArrivalCell`) and the camera
+snapped. Areas on either side of a swap are in different components. None ship yet; the tests cover it.
 
 ## Run state and saves
 
@@ -51,16 +80,26 @@ debug tools are untouched. The area name shows in the HUD message line.
 items (item id, count, position). Defeated enemies stay dead (no respawn rule yet); an enemy you hurt but left alive
 is back at full health next time. Loot and dropped items stay where they lie.
 
-Save format **v2** (`SaveGameData`) adds `area` (current area id) and `world` (per-area state); `player.x/y` are in
-that area. Loading a **v1** save migrates it (`SaveSerializer.Migrate`): it loads in the start area (the old single
-map) with no world state, which is how v1 always loaded. A save whose area no longer exists loads at the start
-area's player start. F9 still reloads the scene first (a clean slate, like R) and then rebuilds the saved area.
+Save format **v2** (`SaveGameData`) adds `area` (current area id) and `world` (per-area state); `player.x/y` are
+pixels in that area's own coordinates (not world coordinates), so saves don't depend on where an area sits in the
+layout, and saves made before seamless joins still load in the right place. The saved area is the current area
+(feet rule above), so saving on the border is fine: loading builds that area and its neighbours and puts you back on
+the same spot. Before saving, the ground items of every loaded area are written to the world state.
+
+Loading a **v1** save migrates it (`SaveSerializer.Migrate`): it loads in the start area (the old single map) with no
+world state, which is how v1 always loaded. A save whose area no longer exists loads at the start
+area's player start. F9 still reloads the scene first (a clean slate, like R) and then rebuilds the saved area
+and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
 ## Not done yet (later slices)
 
-- Travel layers: boat/commute between regions, door/interior fades and a loading screen.
-- Quests, chapters and gating; NPCs.
+- Travel layers 2 and 3: boat/commute between regions, door/interior fades and a loading screen (swap links are the
+  placeholder for both).
+- Quests, chapters and gating; NPCs; an event bus.
 - Enemy respawn rules, opened chests and other persistent world objects.
 - Several enemy types per area (every `e` is the level's Bandit for now).
+- Loading neighbours in the background: a load happens in one frame (fine at this size; a big area may hitch).
+- A third outdoor area: unloading behind the player is covered by the Core tests (a three-area chain) but with only
+  two areas it never happens in game yet.

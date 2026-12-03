@@ -11,8 +11,10 @@ namespace Game.Nodes;
 /// Quick save (F5) and quick load (F9). Writes <see cref="SaveGameData"/> as JSON to <see cref="SavePath"/>
 /// (user:// = the per-user Godot data folder). Saves the current area, the player (position in that area, health,
 /// inventory, equipment) and every area's state (defeated enemies, ground items). Loading reloads the scene (a clean
-/// slate, like R) and then rebuilds the saved area from that state and restores the player. Version 1 saves (before
-/// areas) are migrated: they load in the world's start area with no world state, as they always did.
+/// slate, like R) and then rebuilds the saved area (and its seamless neighbours) from that state and restores the
+/// player. Positions are stored in the current area's own pixel coordinates, so they don't depend on where the area
+/// sits in the world layout. Version 1 saves (before areas) are migrated: they load in the world's start area with
+/// no world state, as they always did.
 /// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
 /// </summary>
 public partial class SaveGame : Node
@@ -73,8 +75,10 @@ public partial class SaveGame : Node
             data.World = Level.State.ToSave();
         }
         SaveSerializer.CaptureLoadout(Player.Inventory.Items, Player.Inventory.Equipment, data.Player);
-        data.Player.X = Player.GlobalPosition.X;
-        data.Player.Y = Player.GlobalPosition.Y;
+        // Area-local pixels: the current area is the one under the feet (on a join cell, the one walked in from).
+        Vector2 at = Level?.CurrentArea != null ? Level.ToAreaLocal(Level.CurrentArea.Id, Player.GlobalPosition) : Player.GlobalPosition;
+        data.Player.X = at.X;
+        data.Player.Y = at.Y;
         data.Player.Health = Player.Health.Current;
 
         using FileAccess? file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
