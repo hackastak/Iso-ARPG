@@ -1,15 +1,27 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Core.Tiles;
 using Game.Data;
 using Game.Nodes.Enemies;
+using Game.Nodes.Visual;
 using Godot;
 
 namespace Game.Nodes;
 
+/// <summary>Which tiles <see cref="LevelBuilder"/> paints. Both layers' tile_set must be the matching TileSet.</summary>
+public enum TileStyle
+{
+    /// <summary>resources/tilesets/gridwright_2x.tres (Gridwright Isometric Tiles, 2x). Floors by map letter, walls
+    /// by letter and joins (see Game.Core.Tiles.GridwrightTiles).</summary>
+    Gridwright = 0,
+    /// <summary>resources/tilesets/iso_placeholder.tres (generated placeholder tiles): one floor, one wall.</summary>
+    Placeholder = 1,
+}
+
 /// <summary>
 /// Builds a level at runtime from a plain-text map (<see cref="MapData"/>): fills the floor and wall
-/// TileMapLayers, spawns props and enemies, places the player, bakes the NavigationRegion2D and sets camera limits.
-/// All the map logic lives in Game.Core; this node only talks to the engine.
+/// TileMapLayers, spawns props, large objects and enemies, places the player, bakes the NavigationRegion2D and sets
+/// camera limits. All the map logic lives in Game.Core; this node only talks to the engine.
 /// </summary>
 public partial class LevelBuilder : Node2D
 {
@@ -25,7 +37,13 @@ public partial class LevelBuilder : Node2D
     [Export] public Node2D? Player { get; set; }
     [Export] public Camera2D? Camera { get; set; }
 
-    /// <summary>Scene instanced for each 'o' in the map.</summary>
+    /// <summary>Tile art to paint; must match the TileSet on <see cref="Floor"/> and <see cref="Walls"/>.</summary>
+    [Export] public TileStyle Style { get; set; } = TileStyle.Gridwright;
+
+    /// <summary>Art for map letters (props and large objects). Default: resources/props/gridwright_props.tres.</summary>
+    [Export] public PropSetData? Props { get; set; }
+
+    /// <summary>Fallback scene for a prop letter that has no entry in <see cref="Props"/> (the old grey pillar).</summary>
     [Export] public PackedScene? PillarScene { get; set; }
 
     /// <summary>Scene instanced for each 'e' in the map (scenes/enemies/Enemy.tscn).</summary>
@@ -43,10 +61,10 @@ public partial class LevelBuilder : Node2D
     /// <summary>Extra pixels around the map that the camera may show.</summary>
     [Export(PropertyHint.Range, "0,512,1")] public int CameraMargin { get; set; } = 96;
 
-    // Tile atlas coordinates; see resources/tilesets/iso_placeholder.tres.
-    private const int FloorSource = 0;
-    private const int FloorVariants = 4;
-    private const int WallSource = 1;
+    // Placeholder tile atlas coordinates; see resources/tilesets/iso_placeholder.tres.
+    private const int PlaceholderFloorSource = 0;
+    private const int PlaceholderFloorVariants = 4;
+    private const int PlaceholderWallSource = 1;
 
     public MapData? Map { get; private set; }
 
@@ -62,6 +80,7 @@ public partial class LevelBuilder : Node2D
         Map = MapData.Parse(file.GetAsText());
         BuildTiles(Map);
         SpawnProps(Map);
+        SpawnObjects(Map);
         PlacePlayer(Map);
         SpawnEnemies(Map);
         BakeNavigation(Map);
@@ -76,27 +95,76 @@ public partial class LevelBuilder : Node2D
         for (int x = 0; x < map.Width; x++)
         {
             var cell = new Vector2I(x, y);
-            switch (map.GetCell(x, y))
+            if (Style == TileStyle.Placeholder)
             {
-                case CellKind.Floor:
-                    Floor?.SetCell(cell, FloorSource, new Vector2I(MapData.FloorVariant(x, y, FloorVariants), 0));
-                    break;
-                case CellKind.Wall:
-                    Walls?.SetCell(cell, WallSource, Vector2I.Zero);
-                    break;
+                switch (map.GetCell(x, y))
+                {
+                    case CellKind.Floor:
+                    case CellKind.Object:
+                        Floor?.SetCell(cell, PlaceholderFloorSource,
+                            new Vector2I(MapData.FloorVariant(x, y, PlaceholderFloorVariants), 0));
+                        break;
+                    case CellKind.Wall:
+                        Walls?.SetCell(cell, PlaceholderWallSource, Vector2I.Zero);
+                        break;
+                }
+                continue;
             }
+            // Gridwright: a floor under every non-void cell (fences, hedges and props don't cover the whole diamond).
+            if (GridwrightTiles.FloorAt(map, x, y) is { } f)
+                Floor?.SetCell(cell, f.Source, new Vector2I(f.AtlasX, f.AtlasY));
+            if (GridwrightTiles.WallAt(map, x, y) is { } w)
+                Walls?.SetCell(cell, w.Source, new Vector2I(w.AtlasX, w.AtlasY));
         }
     }
 
     private void SpawnProps(MapData map)
     {
-        if (PillarScene == null) return;
+        Vector2[] footprint = ToGodot(MapData.PropFootprint(0, 0));
         foreach (MapProp prop in map.Props)
         {
-            if (PillarScene.Instantiate() is not Node2D pillar) continue;
-            pillar.Name = $"Pillar_{prop.X}_{prop.Y}";
-            pillar.Position = ToGodot(MapData.CellToWorld(prop.X, prop.Y));
-            AddChild(pillar); // direct child of the y-sorted level so it sorts against walls and the player
+            Node2D? node = null;
+            if (Props?.Find(prop.Kind) is { } data)
+                node = PropInstance.Create(data, 1, 1, footprint);
+            else if (PillarScene?.Instantiate() is Node2D pillar)
+                node = pillar;
+            if (node == null)
+            {
+                GD.PushWarning($"LevelBuilder: no PropData for map letter '{prop.Kind}' and no PillarScene.");
+                continue;
+            }
+            node.Name = $"Prop_{prop.Kind}_{prop.X}_{prop.Y}";
+            node.Position = ToGodot(MapData.CellToWorld(prop.X, prop.Y));
+            AddChild(node); // direct child of the y-sorted level so it sorts against walls and the player
+        }
+    }
+
+    /// <summary>
+    /// Large objects (upper-case letters): one node per rectangle, placed and Y-sorted at the middle of the footprint,
+    /// blocking the whole footprint. Nav and line of sight already treat these cells as blocked (CellKind.Object).
+    /// </summary>
+    private void SpawnObjects(MapData map)
+    {
+        foreach (MapObject obj in map.Objects)
+        {
+            Vector2 center = ToGodot(MapData.ObjectCenter(obj));
+            Vector2[] outline = ToGodot(MapData.ObjectFootprint(obj));
+            for (int i = 0; i < outline.Length; i++) outline[i] -= center;
+
+            PropData? data = Props?.Find(obj.Kind);
+            if (data == null)
+                GD.PushWarning($"LevelBuilder: no PropData for map letter '{obj.Kind}'; its cells only block.");
+            else if (data.Footprint != new Vector2I(obj.Width, obj.Height))
+                GD.PushWarning($"LevelBuilder: '{obj.Kind}' at ({obj.X},{obj.Y}) is {obj.Width}x{obj.Height} cells in the map " +
+                               $"but {data.DisplayName} is {data.Footprint.X}x{data.Footprint.Y}.");
+
+            StaticBody2D node = data != null
+                ? PropInstance.Create(data, obj.Width, obj.Height, outline)
+                : new StaticBody2D { CollisionLayer = CollisionLayers.World, CollisionMask = 0 };
+            if (data == null) node.AddChild(new CollisionPolygon2D { Polygon = outline });
+            node.Name = $"Object_{obj.Kind}_{obj.X}_{obj.Y}";
+            node.Position = center;
+            AddChild(node);
         }
     }
 

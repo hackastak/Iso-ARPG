@@ -5,7 +5,7 @@ Defined in code by `Game.Core.CollisionLayers` (`src/Core/CollisionLayers.cs`) a
 
 | Layer | Name    | Bit value | Used by |
 | ----- | ------- | --------- | ------- |
-| 1     | world   | 1         | Wall tiles (TileSet physics layer 0), props such as `Pillar` |
+| 1     | world   | 1         | Wall/fence/hedge tiles (TileSet physics layer 0), props, trees and buildings (`PropInstance`), `Pillar` |
 | 2     | player  | 2         | The player body |
 | 3     | enemy   | 4         | Enemy bodies |
 | 4     | hitbox  | 8         | `Hitbox` Area2D (deals damage) |
@@ -18,7 +18,7 @@ Defined in code by `Game.Core.CollisionLayers` (`src/Core/CollisionLayers.cs`) a
 | Player (`Player.tscn`) | player (2) | world + enemy (1+4 = 5) | Stopped by walls, pillars and enemies |
 | Enemy (`Enemy.tscn`) | enemy (4) | world + player + enemy (1+2+4 = 7) | Stopped by walls, the player and each other (plus a soft separation push in code) |
 | Dead enemy | none (0) | world (1) | Corpse no longer blocks anyone, still slides against walls while its knockback runs out |
-| Wall tiles, Pillar | world (1) | 0 | Static, detect nothing |
+| Wall tiles, props/buildings (`PropInstance`), Pillar | world (1) | 0 | Static, detect nothing |
 
 Enemy masks are set in `Enemy._Ready()` as well as in the scene, so the code is the source of truth.
 

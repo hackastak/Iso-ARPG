@@ -14,6 +14,9 @@
 The layers are empty in the editor until the game runs. The map is data: edit the text file to change the level.
 
 Map legend: `.` floor, `#` wall, `o` pillar on floor, `P` player start, `e` enemy spawn on floor (phase 3), space or `_` void.
+(Superseded by the Gridwright legend: more floors, fences/hedges/low walls, letter props and buildings. See
+`docs/art-gridwright.md`. `TestLevel` now uses `resources/tilesets/gridwright_2x.tres`; the placeholder TileSet below
+still works with `LevelBuilder.Style = Placeholder`.)
 
 ## Tiles
 

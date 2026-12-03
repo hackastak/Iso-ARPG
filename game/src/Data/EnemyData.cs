@@ -41,7 +41,12 @@ public partial class EnemyData : Resource
     /// <summary>What it drops on death (optional). Sample: resources/loot/bandit_loot.tres.</summary>
     [Export] public LootTableData? Loot { get; set; }
 
+    [ExportGroup("Look")]
+    /// <summary>Gridwright character to draw (e.g. resources/characters/skeleton.tres). Empty = the scene's own.</summary>
+    [Export] public CharacterSpriteData? Sprite { get; set; }
+
     [ExportGroup("Placeholder look")]
+    /// <summary>Colour of the old polygon body; only used if the enemy scene still has a Visual/Body polygon.</summary>
     [Export] public Color BodyColor { get; set; } = new(0.55f, 0.22f, 0.2f);
 
     public EnemyBrainConfig ToBrainConfig()

@@ -34,7 +34,7 @@ public partial class CombatFx : Node2D
     [Export(PropertyHint.Range, "0.1,3,0.05")] public float NumberLifetime { get; set; } = 0.7f;
     [Export(PropertyHint.Range, "6,64,1")] public int NumberFontSize { get; set; } = 14;
     /// <summary>Height above the target's feet where numbers appear.</summary>
-    [Export(PropertyHint.Range, "0,200,1")] public float NumberHeight { get; set; } = 44f;
+    [Export(PropertyHint.Range, "0,200,1")] public float NumberHeight { get; set; } = 76f;
 
     private HitStopTracker _hitStop = new();
     private ulong _lastTicks;

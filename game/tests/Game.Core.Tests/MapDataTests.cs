@@ -153,6 +153,9 @@ public class MapSpawnTests
     {
         var m = MapData.Parse("####\n#P.#\n#o.#\n####\n");
         Assert.Empty(m.EnemySpawns);
-        Assert.Throws<FormatException>(() => MapData.Parse("#E#")); // legend is case-sensitive
+        // The legend is case-sensitive: 'E' is a large object (mine entrance), not an enemy spawn.
+        var upper = MapData.Parse("#E#");
+        Assert.Empty(upper.EnemySpawns);
+        Assert.Equal('E', Assert.Single(upper.Objects).Kind);
     }
 }

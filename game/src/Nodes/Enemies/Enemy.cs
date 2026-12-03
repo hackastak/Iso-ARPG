@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Core.Animation;
 using Game.Core.Combat;
 using Game.Data;
 using Game.Nodes.Combat;
 using Game.Nodes.Items;
+using Game.Nodes.Visual;
 using Godot;
 
 namespace Game.Nodes.Enemies;
@@ -13,7 +15,8 @@ namespace Game.Nodes.Enemies;
 /// <see cref="EnemyData"/>. Chases along the level's baked navigation map with a NavigationAgent2D (target refreshed
 /// every <see cref="PathUpdateInterval"/> s), keeps a little distance from other enemies, attacks with a hitbox on
 /// the player's hurtbox layer, flinches and gets knocked back when hit, drops loot from <see cref="EnemyData.Loot"/>
-/// and fades out and frees itself on death.
+/// and plays its death animation, then fades out and frees itself. The look is a Gridwright character
+/// (<see cref="CharacterSprite"/> at Visual/Character; <see cref="EnemyData.Sprite"/> picks which one).
 /// </summary>
 public partial class Enemy : CharacterBody2D
 {
@@ -34,7 +37,10 @@ public partial class Enemy : CharacterBody2D
     [Export(PropertyHint.Range, "0.05,1,0.05")] public float UnstickTime { get; set; } = 0.3f;
 
     [ExportGroup("Look")]
+    /// <summary>Fade-out after the death animation has played (seconds).</summary>
     [Export(PropertyHint.Range, "0,3,0.05")] public float DeathFadeTime { get; set; } = 0.6f;
+    /// <summary>Attack wind-up tint at the end of the startup (the telegraph); lerps from white.</summary>
+    [Export] public Color TelegraphTint { get; set; } = new(1.8f, 1.25f, 0.9f);
     /// <summary>Show a small health bar over the head once damaged.</summary>
     [Export] public bool ShowHealthBar { get; set; } = true;
 
@@ -61,6 +67,9 @@ public partial class Enemy : CharacterBody2D
     private SwingArc? _swing;
     private NavigationAgent2D? _agent;
     private Polygon2D? _body;
+    private CharacterSprite? _sprite;
+    private int _facing = 2;
+    private float _moveSpeed;
 
     private static readonly List<System.Numerics.Vector2> Neighbours = new();
 
@@ -79,6 +88,8 @@ public partial class Enemy : CharacterBody2D
         _swing = GetNodeOrNull<SwingArc>("SwingArc");
         _agent = GetNodeOrNull<NavigationAgent2D>("NavigationAgent2D");
         _body = GetNodeOrNull<Polygon2D>("Visual/Body");
+        _sprite = GetNodeOrNull<CharacterSprite>("Visual/Character");
+        if (_sprite != null && Data.Sprite != null && Data.Sprite != _sprite.Data) _sprite.Setup(Data.Sprite);
 
         if (_body != null)
         {
@@ -125,6 +136,7 @@ public partial class Enemy : CharacterBody2D
         {
             Velocity = _knockback.Velocity.ToGodot();
             MoveAndSlide();
+            UpdateSprite(dt);
             return;
         }
 
@@ -180,6 +192,11 @@ public partial class Enemy : CharacterBody2D
                 move = slid.ToGodot() * move.Length();
             }
         }
+        _moveSpeed = IsoMath.GroundToPerceived(move.ToNumerics()).Length();
+        if (_brain.State == EnemyState.Attack)
+            _facing = IsoMath.DirectionIndex(_attackDir, _facing);
+        else if (_moveSpeed > 1f)
+            _facing = IsoMath.DirectionIndex(IsoMath.GroundToPerceived(move.ToNumerics()), _facing);
         Velocity = move + SeparationVelocity(me) + _knockback.Velocity.ToGodot();
         MoveAndSlide();
 
@@ -193,6 +210,19 @@ public partial class Enemy : CharacterBody2D
         }
 
         UpdateVisuals();
+        UpdateSprite(dt);
+    }
+
+    private void UpdateSprite(float dt)
+    {
+        if (_sprite == null || _brain == null) return;
+        bool attacking = _brain.State == EnemyState.Attack;
+        _sprite.Display(dt, new CharacterPose(
+            _brain.State == EnemyState.Dead,
+            _brain.State == EnemyState.Hurt,
+            attacking ? _brain.Attack.Phase : AttackPhase.None,
+            attacking ? _brain.Attack.PhaseProgress : 0f,
+            _brain.State == EnemyState.Chase ? _moveSpeed : 0f), _facing);
     }
 
     /// <summary>
@@ -269,9 +299,12 @@ public partial class Enemy : CharacterBody2D
         if (_brain == null || Data?.Attack == null) return;
         AttackPhase phase = _brain.State == EnemyState.Attack ? _brain.Attack.Phase : AttackPhase.None;
         _swing?.Display(phase, _brain.Attack.PhaseProgress, _attackDir, Data.Attack.Reach + Data.Attack.HitboxRadius, Data.Attack.ArcDegrees);
+        // Telegraph: the body heats up toward red-white during the wind-up (and the attack animation winds up).
+        _sprite?.SetTint(phase == AttackPhase.Startup
+            ? Colors.White.Lerp(TelegraphTint, 0.7f * _brain.Attack.PhaseProgress)
+            : Colors.White);
         if (_body != null)
         {
-            // Telegraph: the body heats up toward red-white during the wind-up.
             _body.Color = phase == AttackPhase.Startup
                 ? _baseColor.Lerp(new Color(1f, 0.85f, 0.6f), 0.7f * _brain.Attack.PhaseProgress)
                 : _baseColor;
@@ -282,7 +315,11 @@ public partial class Enemy : CharacterBody2D
     {
         if (Data == null || _brain == null) return;
         _knockback.Apply(hit.Direction, hit.KnockbackForce, Data.KnockbackResistance);
-        if (!result.Died) _brain.NotifyHit();
+        if (!result.Died)
+        {
+            _brain.NotifyHit();
+            _sprite?.Restart(); // hurt again from its first frame
+        }
     }
 
     private void OnDied()
@@ -297,7 +334,10 @@ public partial class Enemy : CharacterBody2D
         SetDeferred(CollisionObject2D.PropertyName.CollisionMask, CollisionLayers.World);
         QueueRedraw();
         if (Data?.Loot != null) LootDropper.Drop(this, Data.Loot);
+        _sprite?.SetTint(Colors.White);
+        float deathAnim = _sprite?.Sheet?.Get(CharacterAnimator.Death)?.Duration ?? 0f;
         Tween t = CreateTween();
+        if (deathAnim > 0f) t.TweenInterval(deathAnim + 0.3f); // let it fall and lie for a moment
         t.TweenProperty(this, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), DeathFadeTime);
         t.TweenCallback(Callable.From(QueueFree));
     }
@@ -305,7 +345,8 @@ public partial class Enemy : CharacterBody2D
     public override void _Draw()
     {
         if (!ShowHealthBar || _health == null || _health.IsDead || _health.Current >= _health.Max) return;
-        const float w = 26f, h = 4f, y = -46f;
+        const float w = 26f, h = 4f;
+        float y = -(_sprite?.IsReady == true ? _sprite.HeadHeight + 10f : 46f);
         DrawRect(new Rect2(-w / 2 - 1, y - 1, w + 2, h + 2), new Color(0, 0, 0, 0.7f));
         DrawRect(new Rect2(-w / 2, y, w * (_health.Current / _health.Max), h), new Color(0.85f, 0.15f, 0.15f));
     }

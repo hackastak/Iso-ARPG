@@ -1,6 +1,6 @@
 [gd_scene load_steps=13 format=3]
 
-[ext_resource type="TileSet" path="res://resources/tilesets/iso_placeholder.tres" id="1_tileset"]
+[ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://scenes/props/Pillar.tscn" id="3_pillar"]
 [ext_resource type="Script" path="res://src/Nodes/CameraRig.cs" id="4_camera"]
@@ -11,8 +11,10 @@
 [ext_resource type="Script" path="res://src/Nodes/Combat/CombatFx.cs" id="9_fx"]
 [ext_resource type="Script" path="res://src/Nodes/UI/Hud.cs" id="10_hud"]
 [ext_resource type="Script" path="res://src/Nodes/SaveGame.cs" id="11_save"]
+[ext_resource type="Resource" path="res://resources/props/gridwright_props.tres" id="12_props"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
+texture_filter = 1
 y_sort_enabled = true
 script = ExtResource("5_level")
 Floor = NodePath("Floor")
@@ -20,6 +22,7 @@ Walls = NodePath("Walls")
 NavRegion = NodePath("NavRegion")
 Player = NodePath("Player")
 Camera = NodePath("CameraRig")
+Props = ExtResource("12_props")
 PillarScene = ExtResource("3_pillar")
 EnemyScene = ExtResource("8_enemy")
 

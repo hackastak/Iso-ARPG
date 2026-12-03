@@ -1,0 +1,34 @@
+namespace Game.Core;
+
+/// <summary>
+/// The characters a text map may use (engine-free). <see cref="MapData.Parse"/> uses this to decide what each cell is;
+/// the level builder decides how it looks.
+/// <list type="bullet">
+/// <item>' ' or '_': void (outside the playable area).</item>
+/// <item>Floors (walkable): '.' grass, ',' dirt, ':' cobblestone, ';' flagstone, '=' wooden planks.</item>
+/// <item>Walls (block walking and sight, one tile with collision): '#' stone block, 'w' low stone wall, 'f' wooden
+/// fence, 'h' hedge. Walls, fences and hedges join to the walls next to them.</item>
+/// <item>'P' player start and 'e' enemy spawn (on floor).</item>
+/// <item>Props: any other lower-case letter. A prop stands in the middle of one floor cell and blocks a small diamond
+/// there (e.g. 'o' rock, 't' oak, 'x' campfire). Which art a letter gets is data (PropData resources).</item>
+/// <item>Large objects: any other upper-case letter (e.g. 'C' cottage, 'O' well). Fill the object's whole footprint
+/// with its letter (a 2x2 cottage is "CC" over "CC"); every cell of it blocks walking and sight. Adjacent cells with
+/// the same letter form one rectangle, so keep two objects of the same kind apart.</item>
+/// </list>
+/// </summary>
+public static class MapLegend
+{
+    public const char PlayerStart = 'P';
+    public const char EnemySpawn = 'e';
+    public const char DefaultFloor = '.';
+
+    public static bool IsVoid(char c) => c is ' ' or '_';
+
+    public static bool IsFloor(char c) => c is '.' or ',' or ':' or ';' or '=';
+
+    public static bool IsWall(char c) => c is '#' or 'w' or 'f' or 'h';
+
+    public static bool IsProp(char c) => c is >= 'a' and <= 'z' && c != EnemySpawn && !IsWall(c);
+
+    public static bool IsObject(char c) => c is >= 'A' and <= 'Z' && c != PlayerStart;
+}

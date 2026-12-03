@@ -1,0 +1,91 @@
+# Gridwright art (tiles, props, characters)
+
+The world and characters use two purchased packs, **Gridwright Isometric Tiles** and **Gridwright Isometric
+Characters** (licence and links in `CREDITS.md`). Only the **2x** files are used: Gridwright draws on a 32x16 ground
+diamond, so 2x is exactly our 64x32 tiles. Never scale the art in the engine; every sprite and tile uses nearest
+(point) filtering (`texture_filter = Nearest` on `TestLevel`, the characters' `Visual` and the props).
+
+## Files
+
+- `art/gridwright/tiles/Sheets/<category>_2x.png` + `.json` (sprite rectangles), `isometric.json` (every sprite's
+  footprint, anchor, height, shadow), the pack's `LICENSE.txt` and `README.txt`.
+- `art/gridwright/characters/<name>/<name>_<anim>.png` + `<name>.json` for `knight` and `skeleton`,
+  `effects/shadow.png`, `LICENSE.txt`, `README.txt`.
+- `tools/gen_gridwright_resources.py` copies these out of the zips in `~/Developer/GODOT/assets/` and (re)writes:
+  - `resources/tilesets/gridwright_2x.tres` (the TileSet),
+  - `resources/props/gridwright/*.tres` (one `PropData` per map letter) and `resources/props/gridwright_props.tres`
+    (the `PropSetData` that `LevelBuilder.Props` uses),
+  - a `.png.import` next to each PNG (lossless, no mipmaps, same settings as the placeholder tiles).
+  To add a character or a prop letter, edit `CHARACTERS` / `PROPS` / `OBJECTS` at the top of the script and re-run it.
+
+## Grid
+
+Gridwright's `col` runs to the lower right and `row` to the lower left, the same as our grid x and y
+(`IsoMath.GridToScreen`), so no conversion is needed. Characters' 8 rows are `s, sw, w, nw, n, ne, e, se` where
+`s` faces down the screen and `se` is one step `col + 1` (screen down-right along the tile diagonal). Our facing index
+(0 E, 1 SE, 2 S ... 7 NE, in "perceived" ground directions) maps onto those rows in `CharacterSheet.RowForFacing`.
+
+## TileSet (`gridwright_2x.tres`)
+
+Isometric, diamond-down, 64x32 (as before). Three atlas sources, laid out by `Game.Core.Tiles.GridwrightTiles`
+(unit-tested against the sheets' JSON):
+
+| Source | Sheet | Region | Tiles | Collision |
+| --- | --- | --- | --- | --- |
+| 0 | `floors_2x.png` | 64x32 | 11 materials x 3 variants | none |
+| 1 | `blocks_2x.png` | 64x64, `texture_origin (0, 16)` | 11 materials x (3 blocks + half block) | full cell diamond, world layer |
+| 2 | `fences_2x.png` | 64x64, `texture_origin (0, 16)` | wooden fence, low stone wall, hedge (16 joins each), 4 gates | full cell diamond, world layer |
+
+The block/fence tiles use the same origin and collision as the old placeholder walls, and sort at the cell centre
+(`Walls` is a Y-sorted layer of the Y-sorted level). The level builder paints the tiles at runtime from the map, so
+painting the layers in the editor has no lasting effect; change the text map instead.
+
+## Map legend (`data/maps/*.txt`, `Game.Core.MapLegend`)
+
+| Letter | Meaning |
+| --- | --- |
+| space, `_` | void |
+| `.` `,` `:` `;` `=` | floor: grass, dirt, cobblestone, flagstone, wooden planks |
+| `#` | stone block (wall) |
+| `w` `f` `h` | low stone wall, wooden fence, hedge (wall cells; they join to neighbouring walls) |
+| `P`, `e` | player start, enemy spawn |
+| other lower case | prop on one cell, blocks a small diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest |
+| other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1 |
+
+Under props, spawns, walls and objects the floor is taken from the neighbouring floor letters (most common one).
+Large-object cells block walking, navigation and line of sight like walls (`CellKind.Object`). Two objects with the
+same letter must not touch, or they merge into one rectangle (the builder warns if a rectangle doesn't match the
+sprite's footprint). A letter without a `PropData` falls back to the grey `Pillar.tscn` (props) or an invisible
+blocker (objects).
+
+## Props and buildings (`PropInstance`)
+
+Each map prop/object becomes a `StaticBody2D` on the world layer, a direct child of the Y-sorted level, with its origin
+at the middle of its footprint (the cell centre for one cell, the shared corner for 2x2). That point is also its Y-sort
+point, so a character in front of the footprint draws over it and one behind is hidden. The sprite is placed with
+Gridwright's anchor (`GridwrightPlacement.SpriteOffset`); the shadow sprite (same anchor) is drawn at 35% opacity with
+`z_index -5`, i.e. on the ground above the floor layer and under everything standing.
+
+Known limit: one sort point per sprite can't be right everywhere. A character standing level with an object's left or
+right corner (same screen height as its sort point) can pop in front of / behind a roof overhang or a wide tree crown
+as it moves up or down a few pixels. In front of and behind an object it is always right.
+
+## Characters (`CharacterSprite`, `CharacterSpriteData`)
+
+- `resources/characters/knight.tres` (player) and `skeleton.tres` (the Bandit, via `EnemyData.Sprite` in
+  `resources/enemies/bandit.tres`). Switch an enemy's look by pointing its `EnemyData.Sprite` at another
+  `CharacterSpriteData`.
+- `Visual/Character` (a `CharacterSprite`) builds two `Sprite2D`s: the shadow (`effects/shadow.png`, centred on the
+  feet, 35%, z -5) and the body. Each animation PNG is one texture with `Hframes = frames`, `Vframes = 8`; the body's
+  offset is minus the JSON anchor (`64, 92` at 2x), so the feet point sits on the CharacterBody2D origin, where the
+  collision circle, hurtbox, hitbox and Y-sort already are.
+- `Game.Core.Animation.CharacterAnimator` picks the animation: death (holds the last frame) > attack > hurt > run /
+  walk / idle. Walk vs run switches halfway between the sheet's walk and run speeds (34 and 77 px/s for the knight);
+  both play faster or slower with the actual speed, clamped to 0.5x..2x (`CharacterSpriteData`). The player moves at
+  220 px/s, faster than Gridwright's run cycle (77 px/s), so its feet slide a little at full speed.
+- Attacks don't use the sheet's clock: `AttackFrames` maps the `AttackTimeline` onto the attack frames so the JSON's
+  hit frame (frame 4 of 7) shows for the whole active window, the frames before it over the startup and the rest over
+  the recovery. Combat timing is unchanged. The knight's block animation is not used yet.
+- Hurt plays once on each hit (visual only for the player; the Bandit is also stunned by its brain). The Bandit's
+  telegraph is the attack wind-up plus a warm tint (`Enemy.TelegraphTint`). On death the Bandit plays its death
+  animation, then fades out.

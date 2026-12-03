@@ -1,9 +1,11 @@
 using Game.Core;
+using Game.Core.Animation;
 using Game.Core.Combat;
 using Game.Core.Stats;
 using Game.Data;
 using Game.Nodes.Combat;
 using Game.Nodes.Items;
+using Game.Nodes.Visual;
 using Godot;
 
 namespace Game.Nodes;
@@ -13,7 +15,8 @@ namespace Game.Nodes;
 /// attack (startup / active / recovery from an <see cref="AttackData"/>) in the facing direction.
 /// Stats: <see cref="BaseStats"/> plus whatever the child <see cref="PlayerInventory"/> has equipped, combined in a Core
 /// <see cref="StatBlock"/> (<see cref="Stats"/>) that drives max health, attack damage, armour and move speed.
-/// Node origin is at the character's feet (Y-sort friendly).
+/// Node origin is at the character's feet (Y-sort friendly). The look is a Gridwright character
+/// (<see cref="CharacterSprite"/> at Visual/Character, the knight by default) facing <see cref="FacingIndex"/>.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -68,6 +71,8 @@ public partial class Player : CharacterBody2D
 
     private Node2D? _facingMarker;
     private Node2D? _visual;
+    private CharacterSprite? _sprite;
+    private float _hurtLeft;
     private AttackTimeline _attack = new(0, 0, 0);
     private Cooldown _cooldown = new(0);
     private Knockback _knockback;
@@ -81,6 +86,7 @@ public partial class Player : CharacterBody2D
         InputSetup.EnsureDefaults();
         _facingMarker = GetNodeOrNull<Node2D>("Visual/FacingMarker");
         _visual = GetNodeOrNull<Node2D>("Visual");
+        _sprite = GetNodeOrNull<CharacterSprite>("Visual/Character");
         Health ??= GetNodeOrNull<Health>("Health");
         Hurtbox ??= GetNodeOrNull<Hurtbox>("Hurtbox");
         Hitbox ??= GetNodeOrNull<Hitbox>("Hitbox");
@@ -123,6 +129,7 @@ public partial class Player : CharacterBody2D
         {
             Velocity = _knockback.Velocity.ToGodot();
             MoveAndSlide();
+            UpdateSprite(dt);
             return;
         }
 
@@ -151,6 +158,16 @@ public partial class Player : CharacterBody2D
                 EmitSignal(SignalName.FacingChanged, idx);
             }
         }
+        UpdateSprite(dt);
+    }
+
+    /// <summary>Shows the animation for what the player is doing (see <see cref="CharacterAnimator"/>).</summary>
+    private void UpdateSprite(float dt)
+    {
+        if (_sprite == null) return;
+        if (_hurtLeft > 0f) _hurtLeft = Mathf.Max(0f, _hurtLeft - dt);
+        float speed = IsoMath.GroundToPerceived(_moveVelocity.ToNumerics(), VerticalScale).Length();
+        _sprite.Display(dt, new CharacterPose(IsDead, _hurtLeft > 0f, _attack.Phase, _attack.PhaseProgress, speed), FacingIndex);
     }
 
     private void UpdateAttack(float dt)
@@ -218,7 +235,13 @@ public partial class Player : CharacterBody2D
     }
 
     private void OnHitReceived(HitData hit, DamageResult result, Node2D? source)
-        => _knockback.Apply(hit.Direction, hit.KnockbackForce, KnockbackResistance, VerticalScale);
+    {
+        _knockback.Apply(hit.Direction, hit.KnockbackForce, KnockbackResistance, VerticalScale);
+        if (result.Died || _sprite?.Sheet?.Get(CharacterAnimator.Hurt) is not { } hurt) return;
+        // The hurt flinch is visual only (an attack in progress keeps playing); movement isn't interrupted.
+        _hurtLeft = hurt.Duration;
+        _sprite.Restart();
+    }
 
     private void OnDied()
     {
@@ -231,10 +254,13 @@ public partial class Player : CharacterBody2D
         Swing?.Display(AttackPhase.None, 1f, _swingDir, 0f, 0f);
         if (_visual != null)
         {
-            // Placeholder death: tip over and darken.
+            // The sprite plays its death animation (and holds the last frame); also darken a little.
+            // Without a sprite (placeholder look), tip over as before.
             Tween t = CreateTween().SetParallel();
-            t.TweenProperty(_visual, Node2D.PropertyName.Rotation.ToString(), Mathf.DegToRad(80f), 0.35f);
-            t.TweenProperty(_visual, CanvasItem.PropertyName.Modulate.ToString(), new Color(0.45f, 0.45f, 0.45f), 0.35f);
+            if (_sprite?.IsReady != true)
+                t.TweenProperty(_visual, Node2D.PropertyName.Rotation.ToString(), Mathf.DegToRad(80f), 0.35f);
+            t.TweenProperty(_visual, CanvasItem.PropertyName.Modulate.ToString(),
+                _sprite?.IsReady == true ? new Color(0.7f, 0.7f, 0.7f) : new Color(0.45f, 0.45f, 0.45f), 0.7f);
         }
         EmitSignal(SignalName.Died);
     }

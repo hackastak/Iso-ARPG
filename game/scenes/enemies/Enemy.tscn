@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://src/Nodes/Enemies/Enemy.cs" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/enemies/bandit.tres" id="2_bandit"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://src/Nodes/Combat/Hurtbox.cs" id="4_hurtbox"]
 [ext_resource type="Script" path="res://src/Nodes/Combat/Hitbox.cs" id="5_hitbox"]
 [ext_resource type="Script" path="res://src/Nodes/Combat/SwingArc.cs" id="6_swing"]
+[ext_resource type="Script" path="res://src/Nodes/Visual/CharacterSprite.cs" id="7_sprite"]
+[ext_resource type="Resource" path="res://resources/characters/skeleton.tres" id="8_skeleton"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_feet"]
 radius = 9.0
@@ -22,18 +24,11 @@ scale = Vector2(1, 0.5)
 shape = SubResource("CircleShape2D_feet")
 
 [node name="Visual" type="Node2D" parent="."]
+texture_filter = 1
 
-[node name="Shadow" type="Polygon2D" parent="Visual"]
-color = Color(0, 0, 0, 0.3)
-polygon = PackedVector2Array(12, 0, 8.5, 4.2, 0, 6, -8.5, 4.2, -12, 0, -8.5, -4.2, 0, -6, 8.5, -4.2)
-
-[node name="Body" type="Polygon2D" parent="Visual"]
-color = Color(0.55, 0.22, 0.2, 1)
-polygon = PackedVector2Array(-9, -4, -10, -26, -6, -34, 0, -37, 6, -34, 10, -26, 9, -4, 5, 0, -5, 0)
-
-[node name="Eyes" type="Polygon2D" parent="Visual"]
-color = Color(1, 0.85, 0.4, 1)
-polygon = PackedVector2Array(-6, -29, 6, -29, 6, -27, -6, -27)
+[node name="Character" type="Node2D" parent="Visual"]
+script = ExtResource("7_sprite")
+Data = ExtResource("8_skeleton")
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("3_health")
