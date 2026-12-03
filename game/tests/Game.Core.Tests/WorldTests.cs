@@ -134,25 +134,12 @@ public class WorldTests
     [Fact]
     public void ShippedWorld_IsValid()
     {
-        string world = RepoFiles.Read("resources/world/world.tres");
-        string start = Regex.Match(world, "StartArea = \"([^\"]*)\"").Groups[1].Value;
-        var areas = new List<AreaDef>();
-        var maps = new Dictionary<string, string>();
-        foreach (Match m in Regex.Matches(world, "path=\"res://(resources/world/areas/[^\"]+\\.tres)\""))
-        {
-            string text = RepoFiles.Read(m.Groups[1].Value);
-            string id = Regex.Match(text, "\\nId = \"([^\"]*)\"").Groups[1].Value;
-            string name = Regex.Match(text, "DisplayName = \"([^\"]*)\"").Groups[1].Value;
-            maps[id] = Regex.Match(text, "MapPath = \"res://([^\"]*)\"").Groups[1].Value;
-            var exits = Regex.Matches(text, "Name = \"([^\"]*)\"\\nMarker = \"(.)\"\\nTargetArea = \"([^\"]*)\"\\nTargetExit = \"([^\"]*)\"")
-                .Select(x => new AreaExitDef(x.Groups[1].Value, x.Groups[2].Value[0], x.Groups[3].Value, x.Groups[4].Value))
-                .ToList();
-            areas.Add(new AreaDef(id, name, exits));
-        }
+        (WorldDef def, List<AreaDef> areas, Dictionary<string, MapData> maps0, Dictionary<string, string> maps) = ShippedWorld.Load();
+        string start = def.StartArea;
         Assert.Equal("village", start);
         Assert.True(areas.Count >= 2, "at least two areas");
         Assert.All(areas, a => Assert.NotEmpty(a.Exits));
-        Assert.Empty(WorldDef.Validate(start, areas, a => MapData.Parse(RepoFiles.Read(maps[a.Id]))));
+        Assert.Empty(WorldDef.Validate(start, areas, a => maps0[a.Id]));
 
         // The old test map is the start area, still with its player start.
         Assert.Equal("data/maps/test_map.txt", maps["village"]);

@@ -11,7 +11,7 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - every ItemData resource under resources/items/ is listed in resources/items/item_database.tres
     (saves store item ids and look them up there)
   - every AreaData resource: its map exists, each exit's marker is in the map, and each exit leads to an existing
-    area/exit that leads back (two-way); every marker digit in the map has an exit
+    area/exit that leads back (two-way, both seamless or both swap); every marker digit in the map has an exit
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -160,18 +160,19 @@ for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
         mfs = res_to_fs(mp) if mp else None
         mtext = open(mfs, encoding="utf-8").read() if mfs and os.path.exists(mfs) else None
         if mtext is None: errors.append(f"{rel}: map '{mp}' not found")
-        exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"', text)
+        exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"\n(Seamless = true\n)?', text)
         if aid in areas: errors.append(f"{rel}: duplicate area id '{aid}'")
         areas[aid] = (rel, mtext, exits)
 for aid, (rel, mtext, exits) in areas.items():
     used = set()
-    for name, marker, ta, te in exits:
+    for name, marker, ta, te, seamless in exits:
         used.add(marker)
         if mtext is not None and marker not in mtext: errors.append(f"{rel}: exit {name} marker '{marker}' is not in the map")
         if ta not in areas: errors.append(f"{rel}: exit {name} leads to unknown area '{ta}'"); continue
         back = [e for e in areas[ta][2] if e[0] == te]
         if not back: errors.append(f"{rel}: exit {name} leads to unknown exit '{ta}/{te}'")
         elif (back[0][2], back[0][3]) != (aid, name): errors.append(f"{rel}: exit {name} -> {ta}/{te} is one-way")
+        elif bool(back[0][4]) != bool(seamless): errors.append(f"{rel}: exit {name} is seamless on one side only")
     if mtext is not None:
         for d in sorted(set(re.findall(r"[1-9]", mtext)) - used): errors.append(f"{rel}: map marker '{d}' has no exit")
 if areas: infos.append(f"world: {len(areas)} area(s): {', '.join(sorted(areas))}")

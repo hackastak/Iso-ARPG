@@ -7,8 +7,11 @@ namespace Game.Core.World;
 /// One exit (also the entrance with the same name) of an area: the map cells marked with <see cref="Marker"/> ('1'..'9')
 /// lead to exit <see cref="TargetExit"/> of area <see cref="TargetArea"/>. Arriving through an exit puts the player
 /// just inside its marker cells (see <see cref="AreaTransitions.ArrivalCell"/>).
+/// <see cref="Seamless"/> links (outdoor neighbours) are not travelled through at all: both areas stay loaded side by
+/// side on one grid with the two exits' marker cells on top of each other (see <see cref="WorldLayout"/>). Other links
+/// are a hard swap: walking onto the marker unloads this area and builds the target.
 /// </summary>
-public sealed record AreaExitDef(string Name, char Marker, string TargetArea, string TargetExit);
+public sealed record AreaExitDef(string Name, char Marker, string TargetArea, string TargetExit, bool Seamless = false);
 
 /// <summary>An area of the open world, engine-free. Its map text comes from the Godot side.</summary>
 public sealed record AreaDef(string Id, string DisplayName, IReadOnlyList<AreaExitDef> Exits)
@@ -83,6 +86,8 @@ public sealed class WorldDef
                 if (back == null) errors.Add($"{where}: target exit '{e.TargetArea}/{e.TargetExit}' doesn't exist.");
                 else if (back.TargetArea != a.Id || back.TargetExit != e.Name)
                     errors.Add($"{where}: '{e.TargetArea}/{e.TargetExit}' doesn't lead back here (one-way connection).");
+                else if (back.Seamless != e.Seamless)
+                    errors.Add($"{where}: seamless on one side of the link only ('{e.TargetArea}/{e.TargetExit}').");
             }
             if (map != null)
                 foreach (char m in map.ExitMarkers)

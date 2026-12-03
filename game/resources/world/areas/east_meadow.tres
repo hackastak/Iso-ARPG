@@ -9,6 +9,7 @@ Name = "west_road"
 Marker = "1"
 TargetArea = "village"
 TargetExit = "east_road"
+Seamless = true
 
 [resource]
 script = ExtResource("1_area")

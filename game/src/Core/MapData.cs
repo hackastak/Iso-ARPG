@@ -46,6 +46,7 @@ public sealed class MapData
 
     private readonly CellKind[] _cells;
     private readonly char[] _glyphs;
+    private readonly bool[] _propAt;
     private readonly List<MapProp> _props = new();
     private readonly List<MapObject> _objects = new();
     private readonly SortedDictionary<char, List<(int X, int Y)>> _exits = new();
@@ -70,6 +71,7 @@ public sealed class MapData
         Height = height;
         _cells = new CellKind[width * height];
         _glyphs = new char[width * height];
+        _propAt = new bool[width * height];
         Array.Fill(_glyphs, ' ');
     }
 
@@ -119,6 +121,7 @@ public sealed class MapData
             {
                 map._cells[i] = CellKind.Floor;
                 map._props.Add(new MapProp(c, x, y));
+                map._propAt[i] = true;
             }
             else if (MapLegend.IsObject(c))
                 map._cells[i] = CellKind.Object;
@@ -246,12 +249,7 @@ public sealed class MapData
     /// <summary>True for floor cells that don't hold a prop.</summary>
     public bool IsWalkable(int x, int y) => GetCell(x, y) == CellKind.Floor && !HasProp(x, y);
 
-    public bool HasProp(int x, int y)
-    {
-        foreach (MapProp p in _props)
-            if (p.X == x && p.Y == y) return true;
-        return false;
-    }
+    public bool HasProp(int x, int y) => InBounds(x, y) && _propAt[y * Width + x];
 
     /// <summary>Screen/world position of a cell's centre.</summary>
     public static Vector2 CellToWorld(int x, int y) => IsoMath.GridToScreen(new Vector2(x, y));
@@ -315,6 +313,27 @@ public sealed class MapData
         };
     }
 
+    /// <summary>
+    /// World-space segments along every side of a floor cell that faces void (or the outside of the grid): the true
+    /// edges of the walkable world. Sides between two non-void cells (e.g. where two areas are joined) get none.
+    /// </summary>
+    public List<(Vector2 A, Vector2 B)> VoidEdges()
+    {
+        var edges = new List<(Vector2, Vector2)>();
+        for (int y = 0; y < Height; y++)
+        for (int x = 0; x < Width; x++)
+        {
+            if (GetCell(x, y) != CellKind.Floor) continue;
+            if (GetCell(x + 1, y) == CellKind.Void) edges.Add((Corner(x + 0.5f, y - 0.5f), Corner(x + 0.5f, y + 0.5f)));
+            if (GetCell(x - 1, y) == CellKind.Void) edges.Add((Corner(x - 0.5f, y - 0.5f), Corner(x - 0.5f, y + 0.5f)));
+            if (GetCell(x, y + 1) == CellKind.Void) edges.Add((Corner(x - 0.5f, y + 0.5f), Corner(x + 0.5f, y + 0.5f)));
+            if (GetCell(x, y - 1) == CellKind.Void) edges.Add((Corner(x - 0.5f, y - 0.5f), Corner(x + 0.5f, y - 0.5f)));
+        }
+        return edges;
+
+        static Vector2 Corner(float gx, float gy) => IsoMath.GridToScreen(new Vector2(gx, gy));
+    }
+
     /// <summary>Axis-aligned world-space bounding box of the grid (min, max).</summary>
     public (Vector2 Min, Vector2 Max) WorldBounds()
     {
@@ -350,9 +369,13 @@ public sealed class MapData
     {
         (int cx, int cy) = WorldToCell(p);
         if (GetCell(cx, cy) != CellKind.Floor) return true;
-        foreach (MapProp prop in _props)
+        // A prop footprint is at most its cell's diamond, so only the props around this cell can contain the point
+        // (looked up by cell: this runs for every line-of-sight and feet sample, and joined maps have many props).
+        for (int dy = -1; dy <= 1; dy++)
+        for (int dx = -1; dx <= 1; dx++)
         {
-            Vector2 d = p - CellToWorld(prop.X, prop.Y);
+            if (!HasProp(cx + dx, cy + dy)) continue;
+            Vector2 d = p - CellToWorld(cx + dx, cy + dy);
             if (MathF.Abs(d.X) / PropHalfWidth + MathF.Abs(d.Y) / PropHalfHeight < 1f) return true;
         }
         return false;

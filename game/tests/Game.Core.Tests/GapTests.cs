@@ -48,6 +48,15 @@ public class GapTests
     public void ShippedMaps_HaveNoSealedPocketsAndNoDeadEndSlivers(string path)
     {
         var m = MapData.Parse(RepoFiles.Read(path));
+        AssertNoPocketsOrSlivers(m, m.PlayerStart ?? Game.Core.World.AreaTransitions.ArrivalCell(m, '1')!.Value);
+    }
+
+    /// <summary>
+    /// Everywhere the feet fit is reachable from <paramref name="startCell"/> (no sealed pockets), no reachable spot is
+    /// a dead-end sliver, and every enemy spawn is reachable. Also used on the combined map of joined areas.
+    /// </summary>
+    internal static void AssertNoPocketsOrSlivers(MapData m, (int X, int Y) startCell)
+    {
         (Vector2 min, Vector2 max) = m.WorldBounds();
         const float step = 6f;
         int cols = (int)((max.X - min.X) / step) + 1, rows = (int)((max.Y - min.Y) / step) + 1;
@@ -58,7 +67,7 @@ public class GapTests
         for (int j = 0; j < rows; j++)
             fits[i, j] = m.EllipseFits(At(i, j), Rx, Ry, 8);
 
-        (int sx, int sy) = m.PlayerStart ?? Game.Core.World.AreaTransitions.ArrivalCell(m, '1')!.Value;
+        (int sx, int sy) = startCell;
         Vector2 start = MapData.CellToWorld(sx, sy);
         var seen = new bool[cols, rows];
         var q = new Queue<(int, int)>();
