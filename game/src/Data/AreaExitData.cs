@@ -27,6 +27,11 @@ public partial class AreaExitData : Resource
     /// (walking onto the marker unloads this area and builds the target). Both ends of a link must agree.
     /// </summary>
     [Export] public bool Seamless { get; set; }
+    /// <summary>
+    /// Swap exits only. Walk: stepping onto the marker leaves (map edges, an interior's doorway). Interact: pressing E
+    /// on the marker leaves, which is how building doors work; put the marker on the cell in front of the door.
+    /// </summary>
+    [Export] public ExitUse Use { get; set; } = ExitUse.Walk;
 
-    public AreaExitDef ToCore() => new(Name, Marker.Length > 0 ? Marker[0] : '\0', TargetArea, TargetExit, Seamless);
+    public AreaExitDef ToCore() => new(Name, Marker.Length > 0 ? Marker[0] : '\0', TargetArea, TargetExit, Seamless, Use);
 }

@@ -2,17 +2,17 @@
 
 The world is a set of **areas** joined by named **exits**. Chapters are story structure, not levels: nothing here
 locks an area, and areas don't know about chapters. Of the three decided travel layers, layer 1 (seamless outdoor
-joins between neighbouring areas) is in; layers 2 and 3 (commute/boat between regions, fades at doors) and quests,
-chapters and gating are not done yet. Links that aren't seamless use a hard swap, which is what layers 2 and 3 will
-dress up later.
+joins between neighbouring areas) and layer 3 (building doors into interiors, with a short fade) are in; layer 2
+(commute/boat between regions) and quests, chapters and gating are not done yet. Links that aren't seamless are
+swaps behind a short fade.
 
 ## Data
 
 | Resource | File | What |
 | --- | --- | --- |
 | `WorldData` | `resources/world/world.tres` | `StartArea` (id) and the list of `Areas`. Set on the level root (`TestLevel` → `World`). |
-| `AreaData` | `resources/world/areas/*.tres` | `Id` (stable, used by saves), `DisplayName` (shown on entry), `MapPath` (text map), `Exits`. |
-| `AreaExitData` | sub-resources of an area | `Name` (unique in the area), `Marker` (map digit 1-9), `TargetArea`, `TargetExit`, `Seamless` (outdoor join vs hard swap; both ends must agree). |
+| `AreaData` | `resources/world/areas/*.tres` | `Id` (stable, used by saves), `DisplayName` (shown on entry), `MapPath` (text map), `Exits`; for interiors also `Props` (furniture set instead of the level's) and `Walls` (`WallFinishData` for room walls `\|`). |
+| `AreaExitData` | sub-resources of an area | `Name` (unique in the area), `Marker` (map digit 1-9), `TargetArea`, `TargetExit`, `Seamless` (outdoor join vs swap; both ends must agree), `Use` (`Walk`: stepping on the marker leaves; `Interact`: E on the marker leaves, for building doors). |
 
 The engine-free versions (`AreaDef`, `AreaExitDef`, `WorldDef` with `WorldDef.Validate`, and `WorldLayout`) are in
 `src/Core/World/`. Nothing is setting-specific: an area's look is its map letters plus the level's prop set.
@@ -21,6 +21,10 @@ Shipped areas: `village` ("The Village", `data/maps/test_map.txt`, the old test 
 ("East Meadow", `data/maps/east_meadow.txt`, 22x18, a woodcutter's shed and two Bandits). The Village's east road
 (`east_road`, marker `1`) is joined seamlessly to the meadow's `west_road` (marker `1`). The meadow's west column is
 the Village's east wall (stone `w`, with the road through it), so the two maps overlap by that column.
+
+Interiors: `cottage` ("Cottage", plaster walls), `stone_house` ("Stone House", stone walls) and `log_cabin`
+("Log Cabin", plank walls), small rooms in `data/maps/interiors/`, each with one exit `door` (marker `1`, a doorway
+in the front wall) linked to the Village's `cottage_door` (`2`), `stone_house_door` (`3`) and `log_cabin_door` (`4`).
 
 ## Exits in the map
 
@@ -67,12 +71,40 @@ freed with it; one that chased you over the border goes when its own area unload
 time, unless it was killed. A ground item belongs to the area its position is in (shared cells: the first area in
 world order), whoever dropped it.
 
+## Doors and interiors (travel layer 3)
+
+A building's door is an ordinary swap exit with `Use = Interact`, its marker on the floor cell in front of the
+sprite's door. Walking over it does nothing; standing on it shows "[E] Enter <name>" and E goes in. E still picks
+items up first: if an item is in reach, E takes it (whichever of the inventory and the level sees the key first), and
+the next E uses the door. Walking into the door cell was the other option; it was not used because the door cells are
+on paths the player walks past, and walking past a house should not pull you inside.
+
+The building itself (`C`, `S`, `L` footprints) is solid, so the door is the only way in. Arriving through a door
+(`AreaTransitions.ArrivalCell` with `Interact`) puts the player on the door cell itself, in front of the building and
+outside its footprint; nothing fires until E, so there is no bounce. `WorldDef.Validate` checks that a door's marker
+is walkable and next to a large object, and that it isn't seamless.
+
+An interior is an area like any other (not seamless, so it is its own load set). Its map rings the room with room
+walls (`|`): no tile, no floor, blocking walking, navigation and sight, with a collision body built by `LevelBuilder`.
+`InteriorWalls.Pieces` puts the finish's full walls on the back edges of the room and cut-away walls on the front
+(Y-sorted at the front cell's centre, so characters in the room draw behind them), and a doorway piece on the exit
+marker in the front wall. The exit is `Use = Walk`: walk out through the doorway. You arrive one cell inside it, so
+you don't bounce straight back out.
+
+`AreaTransitions.Resolve(world, maps, area, marker, use)` is the whole transition path in Core (which exit, which
+area, which arrival cell; null when that use of the marker does nothing). The level uses it for both kinds of swap.
+
+The woodcutter's shed (`D`) is an open shed with no door, so it has no interior; the stall, well and tent are not
+enterable either.
+
 ## Swap exits
 
 A link with `Seamless` off keeps the hard swap: its marker stays in the combined map, and stepping onto it (after
 having stood off every marker since arriving, `ExitTrigger`) unloads everything and builds the target area plus its
 own seamless neighbours, with the player just inside the target exit (`AreaTransitions.ArrivalCell`) and the camera
-snapped. Areas on either side of a swap are in different components. None ship yet; the tests cover it.
+snapped. Areas on either side of a swap are in different components. Every swap (doors included) is behind a short
+fade to black and back (`LevelBuilder.FadeTime`, 0.18 s); input is locked during it. Seamless crossings never fade.
+Small areas get camera limits of at least one screen around their middle, so a room sits in the middle of the view.
 
 ## Run state and saves
 
@@ -95,8 +127,9 @@ R after dying is a fresh run in the start area (run state isn't kept across a re
 
 ## Not done yet (later slices)
 
-- Travel layers 2 and 3: boat/commute between regions, door/interior fades and a loading screen (swap links are the
-  placeholder for both).
+- Travel layer 2: boat/commute between regions and a loading screen.
+- Animated doors (the interiors pack has door sprites), the woodcutter's shed, tower and mine interiors, dungeons and
+  caves (same door mechanism: an `Interact` exit next to the entrance object and an interior map).
 - Quests, chapters and gating; NPCs; an event bus.
 - Enemy respawn rules, opened chests and other persistent world objects.
 - Several enemy types per area (every `e` is the level's Bandit for now).

@@ -17,6 +17,10 @@ public partial class AreaData : Resource
     [Export] public string DisplayName { get; set; } = "";
     [Export(PropertyHint.File, "*.txt")] public string MapPath { get; set; } = "";
     [Export] public Godot.Collections.Array<AreaExitData> Exits { get; set; } = new();
+    /// <summary>Art for this area's map letters; empty = the level's (outdoor) set. Interiors use interior_props.tres.</summary>
+    [Export] public PropSetData? Props { get; set; }
+    /// <summary>Interior wall sprites for the map's room walls ('|'); empty = they only block (no art).</summary>
+    [Export] public WallFinishData? Walls { get; set; }
 
     public AreaDef ToCore()
     {

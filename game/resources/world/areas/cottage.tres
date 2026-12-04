@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AreaData" load_steps=6 format=3 uid="uid://cpxkf0wcbs2lq"]
+
+[ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
+[ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
+[ext_resource type="Resource" path="res://resources/props/interior_props.tres" id="2_props"]
+[ext_resource type="Resource" path="res://resources/interiors/walls_plaster.tres" id="3_walls"]
+
+[sub_resource type="Resource" id="exit_door"]
+script = ExtResource("1_exit")
+Name = "door"
+Marker = "1"
+TargetArea = "village"
+TargetExit = "cottage_door"
+
+[resource]
+script = ExtResource("1_area")
+Id = "cottage"
+DisplayName = "Cottage"
+MapPath = "res://data/maps/interiors/cottage.txt"
+Exits = Array[ExtResource("1_exit")]([SubResource("exit_door")])
+Props = ExtResource("2_props")
+Walls = ExtResource("3_walls")

@@ -147,7 +147,7 @@ if os.path.isdir(items_dir):
             if f'path="{res}"' not in db: errors.append(f"{res} is not listed in item_database.tres")
 
 # --- world areas ----------------------------------------------------------------------------------------
-areas = {}  # id -> (rel, map text or None, [(name, marker, target_area, target_exit)])
+areas = {}  # id -> (rel, map text or None, [(name, marker, target_area, target_exit, seamless, use)])
 for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
     for f in fn:
         if not f.endswith(".tres"): continue
@@ -160,13 +160,15 @@ for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
         mfs = res_to_fs(mp) if mp else None
         mtext = open(mfs, encoding="utf-8").read() if mfs and os.path.exists(mfs) else None
         if mtext is None: errors.append(f"{rel}: map '{mp}' not found")
-        exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"\n(Seamless = true\n)?', text)
+        exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"\n(Seamless = true\n)?(?:Use = (\d+)\n)?', text)
         if aid in areas: errors.append(f"{rel}: duplicate area id '{aid}'")
         areas[aid] = (rel, mtext, exits)
 for aid, (rel, mtext, exits) in areas.items():
     used = set()
-    for name, marker, ta, te, seamless in exits:
+    for name, marker, ta, te, seamless, use in exits:
         used.add(marker)
+        if use not in ("", "0", "1"): errors.append(f"{rel}: exit {name} has unknown Use = {use}")
+        if use == "1" and seamless: errors.append(f"{rel}: exit {name} is a door (Use = Interact) and seamless")
         if mtext is not None and marker not in mtext: errors.append(f"{rel}: exit {name} marker '{marker}' is not in the map")
         if ta not in areas: errors.append(f"{rel}: exit {name} leads to unknown area '{ta}'"); continue
         back = [e for e in areas[ta][2] if e[0] == te]

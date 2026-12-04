@@ -22,7 +22,7 @@ Setting is medieval survival. World and characters use the Gridwright pixel-art 
 
 ## Progress
 
-Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is under way (see `game/docs/phase5-open-world.md`): data-driven areas with named exits, a second small area (East Meadow), save v2 with the current area and per-area state, and seamless outdoor joins (travel layer 1): neighbouring areas stay loaded side by side on one grid, so you walk from the Village into the meadow with no load, and enemies path, see and chase across the border. Links that aren't seamless use a hard swap. Not yet: the commute/boat and door-fade travel layers, quests and chapter gating, the event bus and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
+Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is under way (see `game/docs/phase5-open-world.md`): data-driven areas with named exits, a second small area (East Meadow), save v2 with the current area and per-area state, seamless outdoor joins (travel layer 1): neighbouring areas stay loaded side by side on one grid, so you walk from the Village into the meadow with no load, and enemies path, see and chase across the border; and building doors (travel layer 3): the cottage, stone house and log cabin have small furnished interiors (Gridwright Isometric Interiors art) that you enter with E at the door and leave through the doorway, behind a short fade. Not yet: the commute/boat travel layer, quests and chapter gating, the event bus and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
 
 ## Controls
 
@@ -30,7 +30,8 @@ Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, a
 | ----- | ------ |
 | WASD / arrow keys | Move |
 | Left mouse / Space | Attack |
-| E | Pick up the highlighted item |
+| E | Pick up the highlighted item; at a house door ("[E] Enter ..."), go inside (a pickup in reach comes first) |
+| Walk out of a room's doorway | Back outside, in front of the door |
 | I | Inventory and equipment (Esc closes) |
 | Walk along the east road | Into the East Meadow and back (seamless; the area name shows as you cross) |
 | F5 / F9 | Quick save / quick load (`user://savegame.json`): area, player, loadout, defeated enemies and ground items in every visited area |

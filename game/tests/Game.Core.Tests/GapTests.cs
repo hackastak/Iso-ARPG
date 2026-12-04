@@ -45,6 +45,9 @@ public class GapTests
     [Theory]
     [InlineData("data/maps/test_map.txt")]
     [InlineData("data/maps/east_meadow.txt")]
+    [InlineData("data/maps/interiors/cottage.txt")]
+    [InlineData("data/maps/interiors/stone_house.txt")]
+    [InlineData("data/maps/interiors/log_cabin.txt")]
     public void ShippedMaps_HaveNoSealedPocketsAndNoDeadEndSlivers(string path)
     {
         var m = MapData.Parse(RepoFiles.Read(path));

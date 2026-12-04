@@ -11,7 +11,18 @@ namespace Game.Core.World;
 /// side on one grid with the two exits' marker cells on top of each other (see <see cref="WorldLayout"/>). Other links
 /// are a hard swap: walking onto the marker unloads this area and builds the target.
 /// </summary>
-public sealed record AreaExitDef(string Name, char Marker, string TargetArea, string TargetExit, bool Seamless = false);
+public sealed record AreaExitDef(string Name, char Marker, string TargetArea, string TargetExit, bool Seamless = false,
+    ExitUse Use = ExitUse.Walk);
+
+/// <summary>How a swap exit is used.</summary>
+public enum ExitUse
+{
+    /// <summary>Walking onto the marker leaves (map edges, interior doorways).</summary>
+    Walk = 0,
+    /// <summary>Pressing Interact (E) while standing on the marker leaves: building doors. The marker is the cell in
+    /// front of the door, and arriving through this exit puts the player on it (facing nothing, so no bounce).</summary>
+    Interact = 1,
+}
 
 /// <summary>An area of the open world, engine-free. Its map text comes from the Godot side.</summary>
 public sealed record AreaDef(string Id, string DisplayName, IReadOnlyList<AreaExitDef> Exits)
@@ -79,7 +90,12 @@ public sealed class WorldDef
                 if (!MapLegend.IsExit(e.Marker)) errors.Add($"{where}: marker '{e.Marker}' is not 1-9.");
                 else if (!markers.Add(e.Marker)) errors.Add($"{where}: marker '{e.Marker}' used twice.");
                 else if (map != null && map.ExitCells(e.Marker).Count == 0) errors.Add($"{where}: marker '{e.Marker}' is not in the map.");
-                else if (map != null && AreaTransitions.ArrivalCell(map, e.Marker) == null) errors.Add($"{where}: no walkable cell next to marker '{e.Marker}'.");
+                else if (map != null && AreaTransitions.ArrivalCell(map, e.Marker, e.Use) == null)
+                    errors.Add(e.Use == ExitUse.Interact ? $"{where}: door marker '{e.Marker}' is not walkable."
+                                                         : $"{where}: no walkable cell next to marker '{e.Marker}'.");
+                else if (map != null && e.Use == ExitUse.Interact && !AreaTransitions.TouchesBuilding(map, e.Marker))
+                    errors.Add($"{where}: door marker '{e.Marker}' is not next to a building (a large object).");
+                if (e.Seamless && e.Use == ExitUse.Interact) errors.Add($"{where}: a door (Use = Interact) can't be seamless.");
 
                 if (!byId.TryGetValue(e.TargetArea ?? "", out AreaDef? target)) { errors.Add($"{where}: target area '{e.TargetArea}' doesn't exist."); continue; }
                 AreaExitDef? back = target.ExitByName(e.TargetExit ?? "");

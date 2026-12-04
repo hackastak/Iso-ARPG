@@ -82,6 +82,9 @@ public partial class PlayerInventory : Node
         _highlighted?.SetHighlighted(true);
     }
 
+    /// <summary>True if Interact (E) would pick something up now. Doors yield to pickups: E takes the item first.</summary>
+    public bool HasPickupInReach => PlayerNode is { IsDead: false } p && FindNearest(p.GlobalPosition) != null;
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!@event.IsActionPressed(InputSetup.Interact) || PlayerNode is not { IsDead: false }) return;

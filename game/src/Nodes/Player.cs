@@ -61,6 +61,9 @@ public partial class Player : CharacterBody2D
     public int FacingIndex { get; private set; } = 2;
 
     public bool IsDead { get; private set; }
+
+    /// <summary>While true (e.g. during a door fade) movement input is ignored and attacks can't start.</summary>
+    public bool InputLocked { get; set; }
     public bool IsAttacking => _attack.IsRunning;
 
     /// <summary>Final stats (base + equipment). Read-only use outside the player; changes go through items.</summary>
@@ -116,9 +119,16 @@ public partial class Player : CharacterBody2D
         UpdateMarker();
     }
 
+    /// <summary>Stops walking at once (used when the level moves the player to another area).</summary>
+    public void StopMoving()
+    {
+        _moveVelocity = Vector2.Zero;
+        Velocity = Vector2.Zero;
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (IsDead || !@event.IsActionPressed(InputSetup.Attack)) return;
+        if (IsDead || InputLocked || !@event.IsActionPressed(InputSetup.Attack)) return;
         // While the nav overlay is on, left-click is the path probe's (it marks the event handled too).
         if (@event is InputEventMouseButton && PathProbe.CapturesMouse) return;
         _attackBuffer = AttackBufferTime > 0f ? AttackBufferTime : 0.0001f;
@@ -139,7 +149,7 @@ public partial class Player : CharacterBody2D
 
         UpdateAttack(dt);
 
-        Vector2 input = Input.GetVector("move_left", "move_right", "move_up", "move_down");
+        Vector2 input = InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_up", "move_down");
         System.Numerics.Vector2 dir = IsoMath.MoveDirection(
             new System.Numerics.Vector2(input.X, input.Y), MoveMode, VerticalScale);
 

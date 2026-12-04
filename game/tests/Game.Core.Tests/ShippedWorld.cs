@@ -23,9 +23,9 @@ internal static class ShippedWorld
             paths[id] = Regex.Match(text, "MapPath = \"res://([^\"]*)\"").Groups[1].Value;
             maps[id] = MapData.Parse(RepoFiles.Read(paths[id]));
             var exits = Regex.Matches(text,
-                    "Name = \"([^\"]*)\"\\nMarker = \"(.)\"\\nTargetArea = \"([^\"]*)\"\\nTargetExit = \"([^\"]*)\"\\n(Seamless = true\\n)?")
+                    "Name = \"([^\"]*)\"\\nMarker = \"(.)\"\\nTargetArea = \"([^\"]*)\"\\nTargetExit = \"([^\"]*)\"\\n(Seamless = true\\n)?(Use = (\\d+)\\n)?")
                 .Select(x => new AreaExitDef(x.Groups[1].Value, x.Groups[2].Value[0], x.Groups[3].Value, x.Groups[4].Value,
-                    x.Groups[5].Success))
+                    x.Groups[5].Success, x.Groups[7].Success ? (ExitUse)int.Parse(x.Groups[7].Value) : ExitUse.Walk))
                 .ToList();
             areas.Add(new AreaDef(id, name, exits));
         }

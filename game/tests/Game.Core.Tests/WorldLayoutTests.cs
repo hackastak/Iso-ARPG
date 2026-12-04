@@ -46,7 +46,7 @@ public class WorldLayoutTests
         (WorldLayout l, _, _) = Shipped();
         MapData m = l.Compose(l.LoadSet("village"));
         Assert.Equal((51, 30), (m.Width, m.Height));
-        Assert.Empty(m.ExitMarkers);   // seamless markers are just road now
+        Assert.Equal(new[] { '2', '3', '4' }, m.ExitMarkers.OrderBy(c => c)); // seamless markers are just road now; doors stay
         Assert.Null(m.PlayerStart);    // starts come from the area maps
         // The cobble road runs unbroken from the Village into the meadow, two cells wide.
         for (int x = 20; x <= 35; x++)
@@ -60,9 +60,10 @@ public class WorldLayoutTests
         Assert.Equal('w', m.GlyphAt(29, 17));
         Assert.True(MapLegend.IsVoid(m.GlyphAt(30, 6))); // nothing above the meadow
         // Every prop, building and enemy of both maps is there exactly once.
-        Assert.Equal(Shipped().Maps.Values.Sum(x => x.Props.Count), m.Props.Count);
-        Assert.Equal(Shipped().Maps.Values.Sum(x => x.EnemySpawns.Count), m.EnemySpawns.Count);
-        Assert.Equal(Shipped().Maps.Values.Sum(x => x.Objects.Count), m.Objects.Count);
+        MapData[] outdoors = { Shipped().Maps["village"], Shipped().Maps["east_meadow"] };
+        Assert.Equal(outdoors.Sum(x => x.Props.Count), m.Props.Count);
+        Assert.Equal(outdoors.Sum(x => x.EnemySpawns.Count), m.EnemySpawns.Count);
+        Assert.Equal(outdoors.Sum(x => x.Objects.Count), m.Objects.Count);
     }
 
     [Fact]

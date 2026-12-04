@@ -32,7 +32,9 @@ public enum TileStyle
 /// y-sorted node. Walking across a join just changes the current area; neighbours that are no longer next to it are
 /// unloaded (their ground items saved to <see cref="State"/> first) and new neighbours are built, with no pop and no
 /// camera snap. A <b>swap</b> exit (non-seamless) unloads everything and builds the target area with the player at the
-/// matching entrance. The player, HUD and run state are kept throughout. All the map/world logic lives in Game.Core;
+/// matching entrance, behind a short fade. Building doors are swap exits used with Interact (E) on the cell in front of
+/// the door; interiors are ordinary areas with room walls ('|') and their own prop set and wall finish. The player, HUD
+/// and run state are kept throughout. All the map/world logic lives in Game.Core;
 /// this node only talks to the engine.
 /// </para>
 /// </summary>
@@ -80,6 +82,9 @@ public partial class LevelBuilder : Node2D
     /// <summary>Extra pixels around the map that the camera may show.</summary>
     [Export(PropertyHint.Range, "0,512,1")] public int CameraMargin { get; set; } = 96;
 
+    /// <summary>Seconds of the fade to black (and, a bit longer, back) on a swap exit or a door. Seamless joins never fade.</summary>
+    [Export(PropertyHint.Range, "0,2,0.01")] public float FadeTime { get; set; } = 0.18f;
+
     // Placeholder tile atlas coordinates; see resources/tilesets/iso_placeholder.tres.
     private const int PlaceholderFloorSource = 0;
     private const int PlaceholderFloorVariants = 4;
@@ -108,11 +113,16 @@ public partial class LevelBuilder : Node2D
     private bool _travelling;
     private bool _refreshPending;
     private StaticBody2D? _edge;
+    private ColorRect? _fade;
+    private Tween? _fadeTween;
+    private Node2D? _prompt;
+    private Label? _promptLabel;
 
     public static string GroupOf(string areaId) => "area:" + areaId;
 
     public override void _Ready()
     {
+        BuildOverlays();
         if (World == null)
         {
             // No world: the single map at MapPath is a one-area world.
@@ -150,24 +160,131 @@ public partial class LevelBuilder : Node2D
         string? here = Layout.AreaAt(feet, _loaded, CurrentArea.Id);
         if (here != null && here != CurrentArea.Id) SetCurrent(here);
 
-        char? fired = _exitTrigger.Update(Map.ExitAt(feet));
+        char? onMarker = Map.ExitAt(feet);
+        string areaId = here ?? CurrentArea.Id;
+        UpdatePrompt(areaId, onMarker);
+
+        char? fired = _exitTrigger.Update(onMarker);
         if (fired is not { } marker) return;
-        AreaExitDef? exit = World.Find(here ?? CurrentArea.Id)?.ToCore().ExitByMarker(marker);
-        if (exit == null || exit.Seamless)
+        AreaExitDef? exit = World.Find(areaId)?.ToCore().ExitByMarker(marker);
+        if (exit == null)
         {
-            GD.PushWarning($"LevelBuilder: exit marker '{marker}' in area '{here ?? CurrentArea.Id}' has no swap exit in its AreaData.");
+            GD.PushWarning($"LevelBuilder: exit marker '{marker}' in area '{areaId}' has no exit in its AreaData.");
             return;
         }
+        if (exit.Seamless || exit.Use != ExitUse.Walk) return; // joins are walked across; doors wait for E
+        BeginTravel(exit);
+    }
+
+    /// <summary>
+    /// Interact (E) on a door marker goes through the door. Pickups win: if E would take an item (the inventory
+    /// handles E too, in either order), the door waits for the next press.
+    /// </summary>
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!@event.IsActionPressed(InputSetup.Interact) || _travelling) return;
+        if (DoorHere() is not { } exit) return;
+        if (Player is Player { Inventory: { HasPickupInReach: true } }) return;
+        GetViewport().SetInputAsHandled();
+        BeginTravel(exit);
+    }
+
+    /// <summary>The door (Interact exit) the player is standing on, if any.</summary>
+    private AreaExitDef? DoorHere()
+    {
+        if (Map == null || CurrentArea == null || World == null || Layout == null || Player == null) return null;
+        if (Player is Player { IsDead: true }) return null;
+        var feet = new System.Numerics.Vector2(Player.Position.X, Player.Position.Y);
+        if (Map.ExitAt(feet) is not { } marker) return null;
+        string areaId = Layout.AreaAt(feet, _loaded, CurrentArea.Id) ?? CurrentArea.Id;
+        AreaExitDef? exit = World.Find(areaId)?.ToCore().ExitByMarker(marker);
+        return exit is { Use: ExitUse.Interact, Seamless: false } ? exit : null;
+    }
+
+    /// <summary>Fade out, swap areas (deferred: never free bodies mid physics step), fade in. Input is locked meanwhile.</summary>
+    private void BeginTravel(AreaExitDef exit)
+    {
         _travelling = true;
-        // Deferred: never free physics bodies (or rebuild nav) in the middle of a physics step.
-        Callable.From(() => Travel(exit)).CallDeferred();
+        HidePrompt();
+        if (Player is Player p) p.InputLocked = true;
+        _fadeTween?.Kill();
+        if (_fade == null || FadeTime <= 0f)
+        {
+            Callable.From(() => { Travel(exit); EndTravel(); }).CallDeferred();
+            return;
+        }
+        _fadeTween = CreateTween().SetIgnoreTimeScale(true);
+        _fadeTween.TweenProperty(_fade, "color:a", 1f, FadeTime);
+        _fadeTween.TweenCallback(Callable.From(() => Travel(exit)));
+        _fadeTween.TweenProperty(_fade, "color:a", 0f, FadeTime * 1.3f);
+        _fadeTween.TweenCallback(Callable.From(EndTravel));
+    }
+
+    private void EndTravel()
+    {
+        _travelling = false;
+        if (Player is Player p) p.InputLocked = false;
+    }
+
+    /// <summary>Stops a fade in progress (a load replaces the travel) and clears the screen.</summary>
+    private void CancelTravel()
+    {
+        _fadeTween?.Kill();
+        _fadeTween = null;
+        if (_fade != null) _fade.Color = new Color(0, 0, 0, 0);
+        EndTravel();
     }
 
     private void Travel(AreaExitDef exit)
     {
-        _travelling = false;
         if (!EnterArea(exit.TargetArea, exit.TargetExit, localPosition: null, keepCurrentState: true))
             Hud.Message("The way is blocked"); // bad data; the error is in the Output panel
+    }
+
+    /// <summary>The black full-screen fade and the "[E] Enter ..." prompt shown over door markers.</summary>
+    private void BuildOverlays()
+    {
+        var layer = new CanvasLayer { Name = "FadeLayer", Layer = 100 };
+        _fade = new ColorRect { Name = "Fade", Color = new Color(0, 0, 0, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(_fade);
+        AddChild(layer);
+
+        _prompt = new Node2D { Name = "DoorPrompt", ZIndex = 100, Visible = false };
+        _promptLabel = new Label
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Position = new Vector2(-100, -84),
+            Size = new Vector2(200, 24),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            LabelSettings = new LabelSettings { FontSize = 14, OutlineSize = 4, OutlineColor = new Color(0, 0, 0, 0.85f) },
+        };
+        _prompt.AddChild(_promptLabel);
+        AddChild(_prompt);
+    }
+
+    private void UpdatePrompt(string areaId, char? marker)
+    {
+        if (_prompt == null || _promptLabel == null || Map == null || Layout == null || World == null) return;
+        AreaExitDef? exit = marker is { } m ? World.Find(areaId)?.ToCore().ExitByMarker(m) : null;
+        if (exit is not { Use: ExitUse.Interact, Seamless: false })
+        {
+            HidePrompt();
+            return;
+        }
+        string name = World.Find(exit.TargetArea)?.DisplayName is { Length: > 0 } d ? d : exit.TargetArea;
+        _promptLabel.Text = $"[E] Enter {name}";
+        // Over the door marker's middle cell, so it doesn't follow the player around.
+        IReadOnlyList<(int X, int Y)> cells = Layout.MapOf(areaId).ExitCells(exit.Marker);
+        (int ox, int oy) = Layout.Offset(areaId);
+        (int cx, int cy) = cells[(cells.Count - 1) / 2];
+        _prompt.Position = ToGodot(MapData.CellToWorld(cx + ox, cy + oy));
+        _prompt.Visible = true;
+    }
+
+    private void HidePrompt()
+    {
+        if (_prompt != null) _prompt.Visible = false;
     }
 
     /// <summary>The current area changed by walking: announce it and (deferred) load/unload neighbours.</summary>
@@ -212,7 +329,7 @@ public partial class LevelBuilder : Node2D
         if (entrance != null)
         {
             AreaExitDef? e = area.ToCore().ExitByName(entrance);
-            if (e != null && AreaTransitions.ArrivalCell(own, e.Marker) is { } cell)
+            if (e != null && AreaTransitions.ArrivalCell(own, e.Marker, e.Use) is { } cell)
                 arrival = ToGodot(MapData.CellToWorld(cell.X, cell.Y));
             else
                 GD.PushWarning($"LevelBuilder: area '{areaId}' has no usable entrance '{entrance}'; using its start.");
@@ -238,6 +355,7 @@ public partial class LevelBuilder : Node2D
     /// <paramref name="localPosition"/> (area pixels; the area's start if it doesn't fit). Used by <see cref="SaveGame"/>.</summary>
     public bool LoadWorld(WorldState state, string areaId, Vector2? localPosition)
     {
+        CancelTravel();
         WorldState old = State;
         State = state;
         if (EnterArea(areaId, entrance: null, localPosition, keepCurrentState: false)) return true;
@@ -310,8 +428,11 @@ public partial class LevelBuilder : Node2D
         MapData m = Layout.MapOf(areaId);
         (int ox, int oy) = Layout.Offset(areaId);
         string group = GroupOf(areaId);
-        SpawnProps(m, ox, oy, group);
-        SpawnObjects(m, ox, oy, group);
+        AreaData? area = World?.Find(areaId);
+        PropSetData? props = area?.Props ?? Props; // interiors bring their own furniture set
+        SpawnProps(m, ox, oy, group, props);
+        SpawnObjects(m, ox, oy, group, props);
+        SpawnRoomWalls(m, ox, oy, group, area?.Walls);
         SpawnEnemies(areaId, m, ox, oy, group, st.DefeatedSpawns);
         if (!firstVisit) SpawnGroundItems(areaId, st.GroundItems);
     }
@@ -457,13 +578,13 @@ public partial class LevelBuilder : Node2D
         }
     }
 
-    private void SpawnProps(MapData map, int ox, int oy, string group)
+    private void SpawnProps(MapData map, int ox, int oy, string group, PropSetData? props)
     {
         Vector2[] footprint = ToGodot(MapData.PropFootprint(0, 0));
         foreach (MapProp prop in map.Props)
         {
             Node2D? node = null;
-            if (Props?.Find(prop.Kind) is { } data)
+            if (props?.Find(prop.Kind) is { } data)
                 node = PropInstance.Create(data, 1, 1, footprint);
             else if (PillarScene?.Instantiate() is Node2D pillar)
                 node = pillar;
@@ -483,7 +604,7 @@ public partial class LevelBuilder : Node2D
     /// Large objects (upper-case letters): one node per rectangle, placed and Y-sorted at the middle of the footprint,
     /// blocking the whole footprint. Nav and line of sight already treat these cells as blocked (CellKind.Object).
     /// </summary>
-    private void SpawnObjects(MapData map, int ox, int oy, string group)
+    private void SpawnObjects(MapData map, int ox, int oy, string group, PropSetData? props)
     {
         foreach (MapObject local in map.Objects)
         {
@@ -492,7 +613,7 @@ public partial class LevelBuilder : Node2D
             Vector2[] outline = ToGodot(MapData.ObjectFootprint(obj));
             for (int i = 0; i < outline.Length; i++) outline[i] -= center;
 
-            PropData? data = Props?.Find(obj.Kind);
+            PropData? data = props?.Find(obj.Kind);
             if (data == null)
                 GD.PushWarning($"LevelBuilder: no PropData for map letter '{obj.Kind}'; its cells only block.");
             else if (data.Footprint != new Vector2I(obj.Width, obj.Height))
@@ -507,6 +628,51 @@ public partial class LevelBuilder : Node2D
             node.Position = center;
             AddAreaChild(node, group);
         }
+    }
+
+    /// <summary>
+    /// Room walls ('|'): one body blocking every room-wall cell (they have no tile, so no tile collision), and the
+    /// wall finish's sprites on the room's edges (<see cref="InteriorWalls"/>), each Y-sorted with the level.
+    /// </summary>
+    private void SpawnRoomWalls(MapData map, int ox, int oy, string group, WallFinishData? finish)
+    {
+        StaticBody2D? body = null;
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+        {
+            if (map.GlyphAt(x, y) != MapLegend.RoomWall) continue;
+            if (body == null)
+            {
+                body = new StaticBody2D { Name = $"RoomWalls_{ox}_{oy}", CollisionLayer = CollisionLayers.World, CollisionMask = 0 };
+                AddAreaChild(body, group);
+            }
+            body.AddChild(new CollisionPolygon2D { Polygon = ToGodot(MapData.CellDiamond(x + ox, y + oy)) });
+        }
+        if (body == null) return;
+        if (finish == null)
+        {
+            GD.PushWarning("LevelBuilder: map has room walls ('|') but its AreaData has no Walls finish; they only block.");
+            return;
+        }
+        int count = 0;
+        foreach (WallPieceAt local in InteriorWalls.Pieces(map))
+        {
+            if (finish.Get(local.Piece) is not { } tex) continue;
+            WallPieceAt piece = local with { X = local.X + ox, Y = local.Y + oy };
+            Vector2 at = ToGodot(InteriorWalls.SortPoint(piece));
+            Vector2 back = ToGodot(InteriorWalls.BackCorner(piece.X, piece.Y));
+            var node = new Node2D { Name = $"Wall_{piece.Piece}_{piece.X}_{piece.Y}", Position = at };
+            node.AddChild(new Sprite2D
+            {
+                Texture = tex,
+                Centered = false,
+                Offset = back - finish.AnchorOf(piece.Piece) - at,
+                TextureFilter = TextureFilterEnum.Nearest,
+            });
+            AddAreaChild(node, group);
+            count++;
+        }
+        GD.Print($"LevelBuilder: placed {count} {finish.Style} wall piece(s).");
     }
 
     private void SpawnEnemies(string areaId, MapData map, int ox, int oy, string group, IReadOnlyCollection<string> defeated)
@@ -552,7 +718,7 @@ public partial class LevelBuilder : Node2D
             System.Numerics.Vector2 wanted = Layout.ToWorld(areaId, ToNum(l));
             if (Map.EllipseFits(wanted, MapData.FeetHalfWidth, MapData.FeetHalfHeight)) pos = wanted;
         }
-        if (Player is Player p) p.Velocity = Vector2.Zero;
+        if (Player is Player p) p.StopMoving();
         Player.Position = ToGodot(pos);
         Player.ResetPhysicsInterpolation();
     }
@@ -587,6 +753,12 @@ public partial class LevelBuilder : Node2D
     {
         if (Camera == null || Layout == null || _loaded.Count == 0) return;
         (System.Numerics.Vector2 min, System.Numerics.Vector2 max) = Layout.Bounds(_loaded);
+        // Small rooms: grow the limits around the room's middle to at least a screen (at the widest zoom), so the
+        // camera centres the room instead of pinning it to a corner.
+        Vector2 view = GetViewportRect().Size / (Camera is CameraRig rig ? rig.MinZoom : Mathf.Max(0.01f, Camera.Zoom.X));
+        Vector2 mid = ToGodot((min + max) * 0.5f);
+        min = new System.Numerics.Vector2(Mathf.Min(min.X, mid.X - view.X / 2 + CameraMargin), Mathf.Min(min.Y, mid.Y - view.Y / 2 + CameraMargin));
+        max = new System.Numerics.Vector2(Mathf.Max(max.X, mid.X + view.X / 2 - CameraMargin), Mathf.Max(max.Y, mid.Y + view.Y / 2 - CameraMargin));
         Camera.LimitLeft = (int)min.X - CameraMargin;
         Camera.LimitTop = (int)min.Y - CameraMargin;
         Camera.LimitRight = (int)max.X + CameraMargin;

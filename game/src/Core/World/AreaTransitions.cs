@@ -12,10 +12,16 @@ public static class AreaTransitions
     /// cell's walkable neighbour (4-neighbourhood) that isn't an exit itself, preferring the one deepest inside the
     /// map (furthest from its edges). Null if the marker is missing or boxed in.
     /// </summary>
-    public static (int X, int Y)? ArrivalCell(MapData map, char marker)
+    public static (int X, int Y)? ArrivalCell(MapData map, char marker, ExitUse use = ExitUse.Walk)
     {
         IReadOnlyList<(int X, int Y)> cells = map.ExitCells(marker);
         if (cells.Count == 0) return null;
+        if (use == ExitUse.Interact)
+        {
+            // A door: arrive on the marker itself, in front of the door (nothing fires until E is pressed).
+            (int X, int Y) c = cells[(cells.Count - 1) / 2];
+            return map.IsWalkable(c.X, c.Y) ? c : null;
+        }
         // Try the middle cell first, then the others outwards from it.
         int mid = (cells.Count - 1) / 2;
         var order = new List<int>();
@@ -50,6 +56,32 @@ public static class AreaTransitions
         for (int x = 0; x < map.Width; x++)
             if (map.IsWalkable(x, y) && map.ExitAt(x, y) == null) return MapData.CellToWorld(x, y);
         return Vector2.Zero;
+    }
+
+    /// <summary>True if a cell of the marker is next to (4-neighbourhood) a large object, i.e. in front of a building.</summary>
+    public static bool TouchesBuilding(MapData map, char marker)
+    {
+        foreach ((int x, int y) in map.ExitCells(marker))
+            if (map.GetCell(x + 1, y) == CellKind.Object || map.GetCell(x - 1, y) == CellKind.Object ||
+                map.GetCell(x, y + 1) == CellKind.Object || map.GetCell(x, y - 1) == CellKind.Object)
+                return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The swap travel that happens when the player uses (<paramref name="how"/>) marker <paramref name="marker"/> in
+    /// area <paramref name="fromArea"/>: the exit, and the target area's cell to put the player on (inside a walk
+    /// entrance, or on a door's marker in front of the door). Null if nothing happens: no such exit, a seamless one,
+    /// one used the other way (walking over a door, E on a doorway), or bad target data.
+    /// </summary>
+    public static (AreaExitDef Exit, (int X, int Y) Arrival)? Resolve(WorldDef world, Func<string, MapData?> maps,
+        string fromArea, char marker, ExitUse how)
+    {
+        AreaExitDef? exit = world.Find(fromArea)?.ExitByMarker(marker);
+        if (exit == null || exit.Seamless || exit.Use != how) return null;
+        AreaExitDef? entrance = world.Find(exit.TargetArea)?.ExitByName(exit.TargetExit);
+        if (entrance == null || maps(exit.TargetArea) is not { } target) return null;
+        return ArrivalCell(target, entrance.Marker, entrance.Use) is { } cell ? (exit, cell) : null;
     }
 
     /// <summary>Key of an enemy spawn for per-area state ("x,y" of its map cell).</summary>
