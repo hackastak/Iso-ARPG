@@ -649,6 +649,7 @@ public partial class LevelBuilder : Node2D
             body.AddChild(new CollisionPolygon2D { Polygon = ToGodot(MapData.CellDiamond(x + ox, y + oy)) });
         }
         if (body == null) return;
+        AddAreaChild(BuildShadowMask(map, ox, oy), group);
         if (finish == null)
         {
             GD.PushWarning("LevelBuilder: map has room walls ('|') but its AreaData has no Walls finish; they only block.");
@@ -673,6 +674,42 @@ public partial class LevelBuilder : Node2D
             count++;
         }
         GD.Print($"LevelBuilder: placed {count} {finish.Style} wall piece(s).");
+    }
+
+    /// <summary>
+    /// Shadows are flat sprites at z -5 over empty ground, so in a room they spill over the walls into the void outside.
+    /// This covers every cell around the room that has no floor (the room walls' cells and the void beyond them, a few
+    /// cells deep, further than any shadow reaches) with the clear colour at z -4: above the shadows (-5), below
+    /// everything standing up (walls, furniture, characters at 0). Shadows stay on the room floor, which is not covered;
+    /// outdoor areas have no room walls and never get one.
+    /// </summary>
+    private static Node2D BuildShadowMask(MapData map, int ox, int oy)
+    {
+        const int Reach = 5; // cells beyond the map
+        var polys = new List<Vector2[]>();
+        for (int y = -Reach; y < map.Height + Reach; y++)
+        for (int x = -Reach; x < map.Width + Reach; x++)
+        {
+            char g = map.GlyphAt(x, y);
+            if (!MapLegend.IsVoid(g) && g != MapLegend.RoomWall) continue; // floor (also under furniture and in the doorway)
+            polys.Add(ToGodot(MapData.CellDiamond(x + ox, y + oy)));
+        }
+        return new ShadowMask(polys) { Name = $"ShadowMask_{ox}_{oy}", ZIndex = ShadowMaskZ };
+    }
+
+    /// <summary>z_index of the room shadow mask: between the shadows (-5, see PropInstance / CharacterSprite) and the floor-standing things at 0.</summary>
+    public const int ShadowMaskZ = -4;
+
+    private sealed partial class ShadowMask : Node2D
+    {
+        private readonly List<Vector2[]> _cells;
+        public ShadowMask(List<Vector2[]> cells) => _cells = cells;
+
+        public override void _Draw()
+        {
+            Color clear = RenderingServer.GetDefaultClearColor();
+            foreach (Vector2[] c in _cells) DrawColoredPolygon(c, clear);
+        }
     }
 
     private void SpawnEnemies(string areaId, MapData map, int ox, int oy, string group, IReadOnlyCollection<string> defeated)

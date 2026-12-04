@@ -162,7 +162,8 @@ public sealed class MapData
     /// <summary>
     /// The floor character to draw under a cell: the cell's own for floor cells; for anything else that isn't void
     /// (walls, props, spawns, objects) the most common floor character among its four neighbours, ties going to the
-    /// first in N, E, S, W order (grid y-1, x+1, y+1, x-1), else <see cref="MapLegend.DefaultFloor"/>. Void: '\0'.
+    /// first in N, E, S, W order (grid y-1, x+1, y+1, x-1); with no floor neighbour at all (not a wall), the nearest floor
+    /// reached through the neighbouring props/objects; else <see cref="MapLegend.DefaultFloor"/>. Void: '\0'.
     /// </summary>
     public char FloorGlyphAt(int x, int y)
     {
@@ -179,7 +180,34 @@ public sealed class MapData
             for (int j = 0; j < 4; j++) if (n[j] == n[i]) count++;
             if (count > bestCount) { best = n[i]; bestCount = count; }
         }
+        if (bestCount == 0 && !IsWall(x, y)) best = NearestFloorThroughObjects(x, y) ?? best;
         return best;
+    }
+
+    /// <summary>
+    /// For a prop/object cell with no floor next to it (the middle of a bed, a table ringed by walls): the floor
+    /// character found by spreading outwards over neighbouring non-wall, non-floor cells, nearest first, in N, E, S, W order.
+    /// Null if the cluster touches no floor.
+    /// </summary>
+    private char? NearestFloorThroughObjects(int x0, int y0)
+    {
+        var seen = new HashSet<int> { y0 * Width + x0 };
+        var queue = new Queue<(int X, int Y)>();
+        queue.Enqueue((x0, y0));
+        ReadOnlySpan<(int, int)> dirs = stackalloc (int, int)[] { (0, -1), (1, 0), (0, 1), (-1, 0) };
+        while (queue.Count > 0)
+        {
+            (int cx, int cy) = queue.Dequeue();
+            foreach ((int dx, int dy) in dirs)
+            {
+                int nx = cx + dx, ny = cy + dy;
+                char g = GlyphAt(nx, ny);
+                if (!InBounds(nx, ny) || MapLegend.IsVoid(g) || MapLegend.IsWall(g) || !seen.Add(ny * Width + nx)) continue;
+                if (MapLegend.IsFloor(g)) return g;
+                queue.Enqueue((nx, ny));
+            }
+        }
+        return null;
     }
 
     /// <summary>

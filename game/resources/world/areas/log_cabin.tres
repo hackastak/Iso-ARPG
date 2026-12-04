@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AreaData" load_steps=6 format=3 uid="uid://cfgxwc3syhoxg"]
+[gd_resource type="Resource" script_class="AreaData" format=3 uid="uid://cfgxwc3syhoxg"]
 
 [ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
 [ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]

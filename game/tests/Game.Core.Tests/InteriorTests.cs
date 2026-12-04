@@ -196,6 +196,40 @@ public class InteriorTests
         GapTests.AssertNoPocketsOrSlivers(m, AreaTransitions.ArrivalCell(m, '1')!.Value);
     }
 
+    /// <summary>Regression: the rooms were first written with '.' (grass) floors; every floor cell must be the designed material.</summary>
+    [Theory]
+    [InlineData("cottage", '=')]      // wooden planks
+    [InlineData("log_cabin", '=')]
+    [InlineData("stone_house", ';')]  // flagstones
+    public void Shipped_InteriorFloors_AreTheDesignedMaterial_NotGrass(string id, char floor)
+    {
+        (_, _, Dictionary<string, MapData> maps, _) = ShippedWorld.Load();
+        MapData m = maps[id];
+        int checkedCells = 0;
+        for (int y = 0; y < m.Height; y++)
+        for (int x = 0; x < m.Width; x++)
+        {
+            if (m.GlyphAt(x, y) == MapLegend.RoomWall)
+            {
+                Assert.Null(GridwrightTiles.FloorAt(m, x, y)); // nothing outside the room
+                continue;
+            }
+            Assert.Equal(floor, m.FloorGlyphAt(x, y)); // under floor, furniture (even a bed ringed by walls) and the doorway
+            Assert.NotNull(GridwrightTiles.FloorAt(m, x, y));
+            checkedCells++;
+        }
+        Assert.True(checkedCells >= 20);
+    }
+
+    [Fact]
+    public void FloorUnderObjectsWithNoFloorNeighbour_ComesFromTheNearestFloorAroundThem()
+    {
+        // The top-left bed cell touches only walls and bed: it used to fall back to grass.
+        var m = MapData.Parse("|||||\n|DD=|\n|DD=|\n|||||\n");
+        Assert.Equal('=', m.FloorGlyphAt(1, 1));
+        Assert.Equal('.', MapData.Parse("|||\n|D|\n|||\n").FloorGlyphAt(1, 1)); // no floor anywhere: the default
+    }
+
     [Fact]
     public void Shipped_VillageBuildingsCanOnlyBeEnteredByTheDoor()
     {
@@ -230,6 +264,24 @@ public class InteriorTests
         foreach (MapProp p in room.Props) Assert.True(sizes.TryGetValue(p.Kind, out var s1) && s1 == (1, 1), $"{id}: prop '{p.Kind}'");
         foreach (MapObject o in room.Objects)
             Assert.True(sizes.TryGetValue(o.Kind, out var s2) && s2 == (o.Width, o.Height), $"{id}: object '{o.Kind}' {o.Width}x{o.Height}");
+    }
+
+    /// <summary>
+    /// Room shadow mask (LevelBuilder.ShadowMaskZ) must sit above every shadow layer and below things standing at 0,
+    /// and the floor must be below the shadows, or the mask would hide the wrong things. Static check of the sources.
+    /// </summary>
+    [Fact]
+    public void ShadowMask_SitsBetweenTheShadowsAndTheStandingThings()
+    {
+        int Const(string file, string pattern) =>
+            int.Parse(System.Text.RegularExpressions.Regex.Match(RepoFiles.Read(file), pattern).Groups[1].Value);
+        int prop = Const("src/Nodes/Visual/PropInstance.cs", @"const int ShadowZ = (-?\d+);");
+        int chr = Const("src/Nodes/Visual/CharacterSprite.cs", @"int ShadowZ \{ get; set; \} = (-?\d+);");
+        int mask = Const("src/Nodes/LevelBuilder.cs", @"const int ShadowMaskZ = (-?\d+);");
+        int floor = Const("scenes/levels/TestLevel.tscn", @"name=""Floor""[^\[]*?z_index = (-?\d+)");
+        Assert.True(floor < prop && floor < chr, "floor under the shadows");
+        Assert.True(prop < mask && chr < mask, "mask over the shadows");
+        Assert.True(mask < 0, "mask under walls, furniture and characters (z 0)");
     }
 
     // --- saves -------------------------------------------------------------------------------------------------
