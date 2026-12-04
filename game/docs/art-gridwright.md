@@ -90,7 +90,8 @@ Each map prop/object becomes a `StaticBody2D` on the world layer, a direct child
 at the middle of its footprint (the cell centre for one cell, the shared corner for 2x2). That point is also its Y-sort
 point, so a character in front of the footprint draws over it and one behind is hidden. The sprite is placed with
 Gridwright's anchor (`GridwrightPlacement.SpriteOffset`); the shadow sprite (same anchor) is drawn at 35% opacity with
-`z_index -5`, i.e. on the ground above the floor layer and under everything standing.
+`z_index -5`, i.e. on the ground above the floor layer and under everything standing. In interiors a shadow mask at
+`z_index -4` hides any shadow that reaches past the room walls (see `phase5-open-world.md`, Doors and interiors).
 
 Known limit: one sort point per sprite can't be right everywhere. A character standing level with an object's left or
 right corner (same screen height as its sort point) can pop in front of / behind a roof overhang or a wide tree crown

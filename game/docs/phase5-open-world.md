@@ -94,6 +94,17 @@ you don't bounce straight back out.
 `AreaTransitions.Resolve(world, maps, area, marker, use)` is the whole transition path in Core (which exit, which
 area, which arrival cell; null when that use of the marker does nothing). The level uses it for both kinds of swap.
 
+Interior floors are ordinary floor glyphs in the map: `=` planks in the cottage and log cabin, `;` flagstone in the
+stone house (not `.`, which is grass). A furniture cell with no floor next to it (a bed boxed in by walls) takes the
+nearest floor reached through neighbouring furniture (`MapData.FloorGlyphAt`), so nothing falls back to grass.
+
+Shadows are flat sprites at `z_index -5` with nothing clipping them, so in a room they would spill past the walls onto
+the void outside. For any area with room walls, `LevelBuilder` adds a shadow mask: the clear colour drawn at
+`z_index -4` (`LevelBuilder.ShadowMaskZ`) over every `|` and void cell around the room, 5 cells past the map. That is
+above the shadows and below walls, furniture and characters, so shadows stay on the room floor (under furniture and in
+the doorway too). Outdoor areas have no `|` walls and get no mask. Not masked: the small ground-item shadow
+(`Polygon2D` at z 0), which can only sit inside the room.
+
 The woodcutter's shed (`D`) is an open shed with no door, so it has no interior; the stall, well and tent are not
 enterable either.
 
