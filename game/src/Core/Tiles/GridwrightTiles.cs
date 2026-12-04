@@ -82,6 +82,7 @@ public static class GridwrightTiles
     /// <summary>The floor tile for a cell of <paramref name="map"/> (null for void).</summary>
     public static TileRef? FloorAt(MapData map, int x, int y)
     {
+        if (map.GlyphAt(x, y) == MapLegend.RoomWall) return null; // outside the room: no floor
         char g = map.FloorGlyphAt(x, y);
         if (g == '\0') return null;
         return Floor(FloorMaterial(g), MapData.FloorVariant(x, y, FloorVariants));
@@ -89,7 +90,7 @@ public static class GridwrightTiles
 
     /// <summary>The wall tile for a cell of <paramref name="map"/> (null if it isn't a wall).</summary>
     public static TileRef? WallAt(MapData map, int x, int y)
-        => map.IsWall(x, y) ? Wall(map.GlyphAt(x, y), map.JoinMask(x, y), x, y) : null;
+        => map.IsWall(x, y) && map.GlyphAt(x, y) != MapLegend.RoomWall ? Wall(map.GlyphAt(x, y), map.JoinMask(x, y), x, y) : null;
 
     private static int Clamp(int v, int n) => v < 0 ? 0 : v >= n ? n - 1 : v;
 }

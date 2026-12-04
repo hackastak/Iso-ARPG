@@ -1,0 +1,125 @@
+{
+ "image": "shop_2x.png",
+ "scale": 2,
+ "grid": 32,
+ "size": [
+  1024,
+  224
+ ],
+ "sprites": {
+  "shop_counter_sw": {
+   "x": 128,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "shop_counter_se": {
+   "x": 224,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "shop_counter_ne": {
+   "x": 320,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "shop_counter_nw": {
+   "x": 416,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "goods_shelf_sw": {
+   "x": 0,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "goods_shelf_se": {
+   "x": 64,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "goods_shelf_ne": {
+   "x": 512,
+   "y": 0,
+   "w": 64,
+   "h": 96
+  },
+  "goods_shelf_nw": {
+   "x": 576,
+   "y": 0,
+   "w": 64,
+   "h": 96
+  },
+  "display_table_sw": {
+   "x": 640,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "display_table_se": {
+   "x": 736,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "display_table_ne": {
+   "x": 832,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "display_table_nw": {
+   "x": 928,
+   "y": 0,
+   "w": 96,
+   "h": 96
+  },
+  "tavern_table_sw": {
+   "x": 0,
+   "y": 128,
+   "w": 96,
+   "h": 96
+  },
+  "tavern_table_se": {
+   "x": 96,
+   "y": 128,
+   "w": 96,
+   "h": 96
+  },
+  "tavern_table_ne": {
+   "x": 192,
+   "y": 128,
+   "w": 96,
+   "h": 96
+  },
+  "tavern_table_nw": {
+   "x": 288,
+   "y": 128,
+   "w": 96,
+   "h": 96
+  },
+  "stool": {
+   "x": 384,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  "barrel": {
+   "x": 448,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  },
+  "crate": {
+   "x": 512,
+   "y": 128,
+   "w": 64,
+   "h": 64
+  }
+ }
+}

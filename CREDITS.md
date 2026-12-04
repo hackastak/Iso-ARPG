@@ -16,10 +16,10 @@ polygons. They carry no setting or theme. They are no longer used by `TestLevel`
 
 ## Gridwright (paid, purchased 2026-12-03)
 
-Both packs were purchased as part of the Gridwright Megabundle, $20 for 123 packs: https://itch.io/s/207198
+All three packs were purchased as part of the Gridwright Megabundle, $20 for 123 packs: https://itch.io/s/207198
 (the individual packs list at $9.99 each on itch.io). Author: Gridwright, https://gridwrightstudio.itch.io
 
-License (same text for both packs; full text in each pack's `LICENSE.txt`, copied next to the art):
+License (same text for all three packs; full text in each pack's `LICENSE.txt`, copied next to the art):
 
 - Allowed: use in any number of personal and commercial projects; modify to fit the project; ship inside the
   finished game (that is normal use, not redistribution).
@@ -35,10 +35,11 @@ before publishing the source). Never commit the downloaded zips (`~/Developer/GO
 | Pack | Link | Files used (2x only) |
 | --- | --- | --- |
 | Gridwright Isometric Tiles v1.0 | https://gridwrightstudio.itch.io/isometric-tileset-pixel-art-32x32-blocks-buildings | `game/art/gridwright/tiles/`: all 12 `Sheets/*_2x.png` + `.json` (floors, blocks, fences/walls/hedges, nature, props, buildings, shadows; also paths, ramps, liquids, foam, crops for later), `isometric.json`, `LICENSE.txt`, `README.txt` |
+| Gridwright Isometric Interiors v1.0 | https://gridwrightstudio.itch.io/isometric-interiors-pixel-art-32x32-furniture-walls | `game/art/gridwright/interiors/`: 6 `Sheets/*_2x.png` + `.json` (walls, bedroom, kitchen, living, shop, shadows), `isometric.json`, `LICENSE.txt`, `README.txt` |
 | Gridwright Isometric Characters v1.0 | https://gridwrightstudio.itch.io/isometric-characters-pixel-art-8-directions-animated | `game/art/gridwright/characters/`: `knight/` (player) and `skeleton/` (the Bandit for now), each `<name>_<anim>.png` + `<name>.json`; `effects/shadow.png`; `LICENSE.txt`, `README.txt` |
 
 The files are copied out of the zips by `tools/gen_gridwright_resources.py` (only 2x; no 1x, 3x, Preview or
-per-frame PNGs). About 0.6 MB in total.
+per-frame PNGs). About 0.9 MB in total (the interiors part is about 0.3 MB).
 
 ## Candidates (not downloaded, not used)
 

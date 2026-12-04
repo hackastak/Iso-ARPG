@@ -1,0 +1,587 @@
+{
+ "image": "walls_2x.png",
+ "scale": 2,
+ "grid": 32,
+ "size": [
+  1024,
+  640
+ ],
+ "sprites": {
+  "wall_plaster_ne": {
+   "x": 0,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_nw": {
+   "x": 64,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_ne_door": {
+   "x": 128,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_nw_door": {
+   "x": 192,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_ne_window": {
+   "x": 256,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_nw_window": {
+   "x": 320,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_corner": {
+   "x": 384,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_post": {
+   "x": 448,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_ne_low": {
+   "x": 768,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_nw_low": {
+   "x": 832,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_ne_door_low": {
+   "x": 896,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_nw_door_low": {
+   "x": 960,
+   "y": 384,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_corner_low": {
+   "x": 0,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_post_low": {
+   "x": 64,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_plaster_corner_ne_full": {
+   "x": 512,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_plaster_corner_nw_full": {
+   "x": 576,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_ne": {
+   "x": 640,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_nw": {
+   "x": 704,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_ne_door": {
+   "x": 768,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_nw_door": {
+   "x": 832,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_ne_window": {
+   "x": 896,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_nw_window": {
+   "x": 960,
+   "y": 0,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_corner": {
+   "x": 0,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_post": {
+   "x": 64,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_ne_low": {
+   "x": 128,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_nw_low": {
+   "x": 192,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_ne_door_low": {
+   "x": 256,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_nw_door_low": {
+   "x": 320,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_corner_low": {
+   "x": 384,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_post_low": {
+   "x": 448,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_wallpaper_corner_ne_full": {
+   "x": 128,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_wallpaper_corner_nw_full": {
+   "x": 192,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_ne": {
+   "x": 256,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_nw": {
+   "x": 320,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_ne_door": {
+   "x": 384,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_nw_door": {
+   "x": 448,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_ne_window": {
+   "x": 512,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_nw_window": {
+   "x": 576,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_corner": {
+   "x": 640,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_post": {
+   "x": 704,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_ne_low": {
+   "x": 512,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_nw_low": {
+   "x": 576,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_ne_door_low": {
+   "x": 640,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_nw_door_low": {
+   "x": 704,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_corner_low": {
+   "x": 768,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_post_low": {
+   "x": 832,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_planks_corner_ne_full": {
+   "x": 768,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_planks_corner_nw_full": {
+   "x": 832,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_ne": {
+   "x": 896,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_nw": {
+   "x": 960,
+   "y": 128,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_ne_door": {
+   "x": 0,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_nw_door": {
+   "x": 64,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_ne_window": {
+   "x": 128,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_nw_window": {
+   "x": 192,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_corner": {
+   "x": 256,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_post": {
+   "x": 320,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_ne_low": {
+   "x": 896,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_nw_low": {
+   "x": 960,
+   "y": 512,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_ne_door_low": {
+   "x": 0,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_nw_door_low": {
+   "x": 64,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_corner_low": {
+   "x": 128,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_post_low": {
+   "x": 192,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_brick_corner_ne_full": {
+   "x": 384,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_brick_corner_nw_full": {
+   "x": 448,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_ne": {
+   "x": 512,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_nw": {
+   "x": 576,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_ne_door": {
+   "x": 640,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_nw_door": {
+   "x": 704,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_ne_window": {
+   "x": 768,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_nw_window": {
+   "x": 832,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_corner": {
+   "x": 896,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_post": {
+   "x": 960,
+   "y": 256,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_ne_low": {
+   "x": 256,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_nw_low": {
+   "x": 320,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_ne_door_low": {
+   "x": 384,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_nw_door_low": {
+   "x": 448,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_corner_low": {
+   "x": 512,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_post_low": {
+   "x": 576,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_stone_corner_ne_full": {
+   "x": 0,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_stone_corner_nw_full": {
+   "x": 64,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_ne": {
+   "x": 128,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_nw": {
+   "x": 192,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_ne_door": {
+   "x": 256,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_nw_door": {
+   "x": 320,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_ne_window": {
+   "x": 384,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_nw_window": {
+   "x": 448,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_corner": {
+   "x": 512,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_post": {
+   "x": 576,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_ne_low": {
+   "x": 640,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_nw_low": {
+   "x": 704,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_ne_door_low": {
+   "x": 768,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_nw_door_low": {
+   "x": 832,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_corner_low": {
+   "x": 896,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_post_low": {
+   "x": 960,
+   "y": 576,
+   "w": 64,
+   "h": 64
+  },
+  "wall_tiles_corner_ne_full": {
+   "x": 640,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  },
+  "wall_tiles_corner_nw_full": {
+   "x": 704,
+   "y": 384,
+   "w": 64,
+   "h": 128
+  }
+ }
+}

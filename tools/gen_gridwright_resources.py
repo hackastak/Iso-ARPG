@@ -4,6 +4,7 @@
 Reads the purchased zips directly (they stay outside the repo; never commit them):
   <assets>/isometric-tileset-pixel-art-32x32-blocks-buildings-full-pack.zip      (Gridwright Isometric Tiles v1.0)
   <assets>/isometric-characters-pixel-art-8-directions-animated-full-pack.zip    (Gridwright Isometric Characters v1.0)
+  <assets>/isometric-interiors-pixel-art-32x32-furniture-walls-full-pack.zip     (Gridwright Isometric Interiors v1.0)
 Default <assets> is ~/Developer/GODOT/assets. Only 2x files are copied (2x = our 64x32 tiles; 1x/3x/Preview are not).
 
 Writes:
@@ -16,6 +17,10 @@ Writes:
                                                 (collision); layout matches Game.Core.Tiles.GridwrightTiles
   game/resources/props/gridwright/*.tres       one PropData per map letter in PROPS / OBJECTS below
   game/resources/props/gridwright_props.tres   PropSetData listing them (LevelBuilder.Props)
+  game/art/gridwright/interiors/  Sheets/<INTERIOR_SHEETS>_2x.png + .json only, isometric.json, LICENSE.txt, README.txt
+  game/resources/props/interiors/*.tres        one PropData per letter in INTERIOR_PROPS (furniture)
+  game/resources/props/interior_props.tres     PropSetData for interiors (AreaData.Props of an interior)
+  game/resources/interiors/walls_<style>.tres  WallFinishData per style in WALL_STYLES (AreaData.Walls)
 
 Usage: python3 tools/gen_gridwright_resources.py [--assets DIR]   (from anywhere; safe to re-run)
 """
@@ -26,6 +31,40 @@ TILES_ZIP = "isometric-tileset-pixel-art-32x32-blocks-buildings-full-pack.zip"
 CHARS_ZIP = "isometric-characters-pixel-art-8-directions-animated-full-pack.zip"
 TILES_DIR = "art/gridwright/tiles"
 CHARS_DIR = "art/gridwright/characters"
+INTERIORS_ZIP = "isometric-interiors-pixel-art-32x32-furniture-walls-full-pack.zip"
+INTERIORS_DIR = "art/gridwright/interiors"
+# Only the interior sheets we use (2x): walls, furniture categories and their shadows.
+INTERIOR_SHEETS = ["walls", "bedroom", "kitchen", "living", "shop", "shadows"]
+WALL_STYLES = ["plaster", "planks", "stone"]
+# Furniture letters, only meaningful in interior maps (an interior's AreaData.Props is the interior prop set, so these
+# letters don't clash with the outdoor ones). Lower case: one cell. Upper case: fills its footprint (cols x rows).
+# Not used: w f h (walls), e (enemy), P (player). sw pieces stand against the ne (back right) wall, se pieces
+# against the nw (back left) wall.
+INTERIOR_PROPS = {
+    "b": ("barrel", "Barrel"),
+    "c": ("crate", "Crate"),
+    "s": ("stool", "Stool"),
+    "t": ("round_table", "Table"),
+    "l": ("floor_lamp", "Lamp"),
+    "m": ("nightstand_sw", "Nightstand"),
+    "k": ("kitchen_counter_sw", "Counter"),
+    "n": ("stove_sw", "Stove"),
+    "g": ("goods_shelf_sw", "Shelf"),
+    "q": ("bookshelf_se", "Bookshelf"),
+    "r": ("wardrobe_se", "Wardrobe"),
+    "a": ("armchair_sw", "Armchair"),
+    "d": ("dining_chair_se", "Chair"),
+    "x": ("fireplace_ne", "Fireplace"),
+    "y": ("fireplace_nw", "Fireplace"),
+}
+INTERIOR_OBJECTS = {
+    "B": ("bed_single_se", "Bed"),
+    "D": ("bed_double_sw", "Double bed"),
+    "T": ("dining_table_nwse", "Table"),
+    "K": ("shop_counter_sw", "Counter"),
+    "R": ("dresser_sw", "Dresser"),
+    "V": ("tavern_table_se", "Table"),
+}
 SCALE = 2
 
 # Characters to vendor (2x sheets). knight = player, skeleton = the Bandit enemy for now.
@@ -66,7 +105,7 @@ OBJECTS = {
     "M": ("market_stall_nwse", "Market stall"),
     "N": ("market_stall_nesw", "Market stall"),
 }
-ANIM_FPS = {"campfire": 8, "brazier": 8}
+ANIM_FPS = {"campfire": 8, "brazier": 8, "fireplace_ne": 8, "fireplace_nw": 8}
 
 IMPORT_TEMPLATE = """[remap]
 
@@ -189,15 +228,15 @@ def tileset(sheets):
 def sheet_of(iso_entry):
     return iso_entry["file"].split("/")[2]  # PNG/1x/<category>/<name>.png
 
-def prop_resource(glyph, sprite, title, iso, sheets, is_object):
+def prop_resource(glyph, sprite, title, iso, sheets, is_object, art_dir=TILES_DIR, out_dir="resources/props/gridwright"):
     frames = [sprite] if sprite in iso else [f"{sprite}_f{i}" for i in range(1, 5)]
     main = iso[frames[0]]
     cat = sheet_of(main)
     shadow = main.get("shadow")
     ext = [("Script", "res://src/Data/PropData.cs", "1_script"),
-           ("Texture2D", f"res://{TILES_DIR}/Sheets/{cat}_2x.png", "2_sheet")]
+           ("Texture2D", f"res://{art_dir}/Sheets/{cat}_2x.png", "2_sheet")]
     if shadow:
-        ext.append(("Texture2D", f"res://{TILES_DIR}/Sheets/shadows_2x.png", "3_shadows"))
+        ext.append(("Texture2D", f"res://{art_dir}/Sheets/shadows_2x.png", "3_shadows"))
     subs = []
     def atlas(sid, tex, sheet, name):
         r = sheets[sheet]["sprites"][name]
@@ -225,9 +264,45 @@ def prop_resource(glyph, sprite, title, iso, sheets, is_object):
     head = f'[gd_resource type="Resource" script_class="PropData" load_steps={len(ext) + len(subs) + 1} format=3]\n\n'
     head += "".join(f'[ext_resource type="{t}" path="{p}" id="{i}"]\n' for t, p, i in ext) + "\n"
     text = head + "\n".join(subs) + "\n" + "\n".join(body) + "\n"
-    rel = f"resources/props/gridwright/{sprite}.tres"
+    rel = f"{out_dir}/{sprite}.tres"
     write(rel, text)
     return rel
+
+def prop_set(rels, rel_out):
+    ext = ['[ext_resource type="Script" path="res://src/Data/PropSetData.cs" id="1_script"]',
+           '[ext_resource type="Script" path="res://src/Data/PropData.cs" id="2_propdata"]']
+    ids = []
+    for i, r in enumerate(rels):
+        rid = f"{i + 3}_{os.path.splitext(os.path.basename(r))[0]}"
+        ext.append(f'[ext_resource type="Resource" path="res://{r}" id="{rid}"]')
+        ids.append(rid)
+    text = (f'[gd_resource type="Resource" script_class="PropSetData" load_steps={len(ext) + 1} format=3]\n\n'
+            + "\n".join(ext) + "\n\n[resource]\nscript = ExtResource(\"1_script\")\n"
+            + 'Props = Array[ExtResource("2_propdata")]([' + ", ".join(f'ExtResource("{i}")' for i in ids) + "])\n")
+    write(rel_out, text)
+
+# Interior wall pieces per WallFinishData property (Game.Core.World.InteriorWallPiece names).
+WALL_PIECES = {"Ne": "ne", "Nw": "nw", "Corner": "corner", "NeLow": "ne_low", "NwLow": "nw_low",
+               "CornerLow": "corner_low", "NeDoorLow": "ne_door_low", "NwDoorLow": "nw_door_low"}
+
+def wall_finish(style, iso, sheets):
+    ext = [("Script", "res://src/Data/WallFinishData.cs", "1_script"),
+           ("Texture2D", f"res://{INTERIORS_DIR}/Sheets/walls_2x.png", "2_sheet")]
+    subs, body = [], ["[resource]", 'script = ExtResource("1_script")', f'Style = "{style}"']
+    anchors = {}
+    for prop, piece in WALL_PIECES.items():
+        name = f"wall_{style}_{piece}"
+        r, e = sheets["walls"]["sprites"][name], iso[name]
+        assert (r["w"], r["h"]) == (e["size"][0] * SCALE, e["size"][1] * SCALE), name
+        subs.append(f'[sub_resource type="AtlasTexture" id="AtlasTexture_{piece}"]\natlas = ExtResource("2_sheet")\n'
+                    f'region = Rect2({r["x"]}, {r["y"]}, {r["w"]}, {r["h"]})\n')
+        body.append(f'{prop} = SubResource("AtlasTexture_{piece}")')
+        anchors["Low" if piece.endswith("low") else "Full"] = e["anchor"]
+    for k, (ax, ay) in sorted(anchors.items()):
+        body.append(f"{k}Anchor = Vector2({ax * SCALE}, {ay * SCALE})")
+    head = f'[gd_resource type="Resource" script_class="WallFinishData" load_steps={len(ext) + len(subs) + 1} format=3]\n\n'
+    head += "".join(f'[ext_resource type="{t}" path="{p}" id="{i}"]\n' for t, p, i in ext) + "\n"
+    write(f"resources/interiors/walls_{style}.tres", head + "\n".join(subs) + "\n" + "\n".join(body) + "\n")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -256,21 +331,27 @@ def main():
         for f in ("LICENSE.txt", "README.txt"):
             total += copy_from_zip(z, pre, f, f"{CHARS_DIR}/{f}")
 
+    with zipfile.ZipFile(os.path.join(args.assets, INTERIORS_ZIP)) as z:
+        pre = zip_prefix(z, "Gridwright Isometric Interiors")
+        isheets = {}
+        for cat in INTERIOR_SHEETS:
+            for ext_ in ("png", "json"):
+                total += copy_from_zip(z, pre, f"Sheets/{cat}_2x.{ext_}", f"{INTERIORS_DIR}/Sheets/{cat}_2x.{ext_}")
+            isheets[cat] = json.loads(z.read(f"{pre}Sheets/{cat}_2x.json"))
+        for f in ("isometric.json", "LICENSE.txt", "README.txt"):
+            total += copy_from_zip(z, pre, f, f"{INTERIORS_DIR}/{f}")
+        iiso = json.loads(z.read(pre + "isometric.json"))["sprites"]
+
     tileset(sheets)
     rels = [prop_resource(g, s, t, iso, sheets, False) for g, (s, t) in PROPS.items()]
     rels += [prop_resource(g, s, t, iso, sheets, True) for g, (s, t) in OBJECTS.items()]
-    ext = ['[ext_resource type="Script" path="res://src/Data/PropSetData.cs" id="1_script"]',
-           '[ext_resource type="Script" path="res://src/Data/PropData.cs" id="2_propdata"]']
-    ids = []
-    for i, r in enumerate(rels):
-        rid = f"{i + 3}_{os.path.splitext(os.path.basename(r))[0]}"
-        ext.append(f'[ext_resource type="Resource" path="res://{r}" id="{rid}"]')
-        ids.append(rid)
-    text = (f'[gd_resource type="Resource" script_class="PropSetData" load_steps={len(ext) + 1} format=3]\n\n'
-            + "\n".join(ext) + "\n\n[resource]\nscript = ExtResource(\"1_script\")\n"
-            + 'Props = Array[ExtResource("2_propdata")]([' + ", ".join(f'ExtResource("{i}")' for i in ids) + "])\n")
-    write("resources/props/gridwright_props.tres", text)
-    print(f"Copied {total / 1024:.0f} KiB of Gridwright files; wrote the TileSet, {len(rels)} PropData and the prop set.")
+    prop_set(rels, "resources/props/gridwright_props.tres")
+    irels = [prop_resource(g, s, t, iiso, isheets, False, INTERIORS_DIR, "resources/props/interiors") for g, (s, t) in INTERIOR_PROPS.items()]
+    irels += [prop_resource(g, s, t, iiso, isheets, True, INTERIORS_DIR, "resources/props/interiors") for g, (s, t) in INTERIOR_OBJECTS.items()]
+    prop_set(irels, "resources/props/interior_props.tres")
+    for style in WALL_STYLES: wall_finish(style, iiso, isheets)
+    print(f"Copied {total / 1024:.0f} KiB of Gridwright files; wrote the TileSet, {len(rels)} + {len(irels)} PropData, "
+          f"the two prop sets and {len(WALL_STYLES)} wall finishes.")
 
 if __name__ == "__main__":
     main()

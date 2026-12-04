@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="WallFinishData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/Data/WallFinishData.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/gridwright/interiors/Sheets/walls_2x.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ne"]
+atlas = ExtResource("2_sheet")
+region = Rect2(256, 128, 64, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nw"]
+atlas = ExtResource("2_sheet")
+region = Rect2(320, 128, 64, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_corner"]
+atlas = ExtResource("2_sheet")
+region = Rect2(640, 128, 64, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ne_low"]
+atlas = ExtResource("2_sheet")
+region = Rect2(512, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nw_low"]
+atlas = ExtResource("2_sheet")
+region = Rect2(576, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_corner_low"]
+atlas = ExtResource("2_sheet")
+region = Rect2(768, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ne_door_low"]
+atlas = ExtResource("2_sheet")
+region = Rect2(640, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nw_door_low"]
+atlas = ExtResource("2_sheet")
+region = Rect2(704, 512, 64, 64)
+
+[resource]
+script = ExtResource("1_script")
+Style = "planks"
+Ne = SubResource("AtlasTexture_ne")
+Nw = SubResource("AtlasTexture_nw")
+Corner = SubResource("AtlasTexture_corner")
+NeLow = SubResource("AtlasTexture_ne_low")
+NwLow = SubResource("AtlasTexture_nw_low")
+CornerLow = SubResource("AtlasTexture_corner_low")
+NeDoorLow = SubResource("AtlasTexture_ne_door_low")
+NwDoorLow = SubResource("AtlasTexture_nw_door_low")
+FullAnchor = Vector2(32, 96)
+LowAnchor = Vector2(32, 32)

@@ -11,12 +11,19 @@ diamond, so 2x is exactly our 64x32 tiles. Never scale the art in the engine; ev
   footprint, anchor, height, shadow), the pack's `LICENSE.txt` and `README.txt`.
 - `art/gridwright/characters/<name>/<name>_<anim>.png` + `<name>.json` for `knight` and `skeleton`,
   `effects/shadow.png`, `LICENSE.txt`, `README.txt`.
+- `art/gridwright/interiors/Sheets/<category>_2x.png` + `.json` for `walls`, `bedroom`, `kitchen`, `living`, `shop`
+  and `shadows` only (Gridwright Isometric Interiors), its `isometric.json`, `LICENSE.txt`, `README.txt`.
 - `tools/gen_gridwright_resources.py` copies these out of the zips in `~/Developer/GODOT/assets/` and (re)writes:
   - `resources/tilesets/gridwright_2x.tres` (the TileSet),
   - `resources/props/gridwright/*.tres` (one `PropData` per map letter) and `resources/props/gridwright_props.tres`
     (the `PropSetData` that `LevelBuilder.Props` uses),
+  - `resources/props/interiors/*.tres` and `resources/props/interior_props.tres` (furniture for interior maps; an
+    `AreaData.Props` override),
+  - `resources/interiors/walls_<style>.tres` (`WallFinishData`: the full and cut-away wall pieces of one finish, for
+    `AreaData.Walls`; `plaster`, `planks` and `stone` are generated, see `WALL_STYLES`),
   - a `.png.import` next to each PNG (lossless, no mipmaps, same settings as the placeholder tiles).
-  To add a character or a prop letter, edit `CHARACTERS` / `PROPS` / `OBJECTS` at the top of the script and re-run it.
+  To add a character or a prop letter, edit `CHARACTERS` / `PROPS` / `OBJECTS` (interiors: `INTERIOR_PROPS` /
+  `INTERIOR_OBJECTS` / `WALL_STYLES`) at the top of the script and re-run it.
 
 ## Grid
 
@@ -48,10 +55,20 @@ painting the layers in the editor has no lasting effect; change the text map ins
 | `.` `,` `:` `;` `=` | floor: grass, dirt, cobblestone, flagstone, wooden planks |
 | `#` | stone block (wall) |
 | `w` `f` `h` | low stone wall, wooden fence, hedge (wall cells; they join to neighbouring walls) |
+| `\|` | room wall (interiors): blocks like a wall, but has no tile and no floor; the area's `WallFinishData` draws full walls on the back edges of the room cells next to it and cut-away (low) walls on the front, so the room stays visible (`Game.Core.World.InteriorWalls`) |
 | `P`, `e` | player start, enemy spawn |
-| `1`-`9` | exit marker: walkable floor; cells with the same digit are one exit to another area (see `phase5-open-world.md`). `0` is invalid |
+| `1`-`9` | exit marker: walkable floor; cells with the same digit are one exit to another area (see `phase5-open-world.md`). A door is a marker on the cell in front of a building's door, used with E. In a room's front wall (`\|` on both sides) it is a doorway and gets the low doorway piece. `0` is invalid |
 | other lower case | prop on one cell, blocks the whole cell diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest |
 | other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1 |
+
+Interior maps (areas whose `AreaData.Props` is `interior_props.tres`) read the letters as furniture instead. `_sw`
+pieces have their back to the wall at row − 1 (put them along the back-right wall); `_se` pieces to the wall at
+column − 1 (the back-left wall):
+
+| Letter | Interior meaning |
+| --- | --- |
+| lower case | `b` barrel, `c` crate, `s` stool, `t` round table, `l` floor lamp, `m` nightstand (sw), `k` kitchen counter (sw), `n` stove (sw), `g` goods shelf (sw), `q` bookshelf (se), `r` wardrobe (se), `a` armchair (sw), `d` dining chair (se), `x` fireplace on the back-right wall, `y` fireplace on the back-left wall (both animated) |
+| upper case | `B` single bed (se) 2 wide, `D` double bed (sw) 2x2, `T` dining table 2 wide, `K` shop counter (sw) 2 wide, `R` dresser (sw) 2 wide, `V` tavern table (se) 2 deep |
 
 Under props, spawns, walls and objects the floor is taken from the neighbouring floor letters (most common one).
 Large-object cells block walking, navigation and line of sight like walls (`CellKind.Object`). Two objects with the

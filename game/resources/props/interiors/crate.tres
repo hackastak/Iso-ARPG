@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="PropData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Data/PropData.cs" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/gridwright/interiors/Sheets/shop_2x.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://art/gridwright/interiors/Sheets/shadows_2x.png" id="3_shadows"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f1"]
+atlas = ExtResource("2_sheet")
+region = Rect2(512, 128, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_shadow"]
+atlas = ExtResource("3_shadows")
+region = Rect2(64, 1120, 64, 64)
+
+[resource]
+script = ExtResource("1_script")
+Glyph = "c"
+DisplayName = "Crate"
+SpriteName = "crate"
+Texture = SubResource("AtlasTexture_f1")
+Anchor = Vector2(32, 32)
+Footprint = Vector2i(1, 1)
+Shadow = SubResource("AtlasTexture_shadow")
+ShadowAnchor = Vector2(32, 32)

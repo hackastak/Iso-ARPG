@@ -8,9 +8,12 @@ namespace Game.Core;
 /// <item>Floors (walkable): '.' grass, ',' dirt, ':' cobblestone, ';' flagstone, '=' wooden planks.</item>
 /// <item>Walls (block walking and sight, one tile with collision): '#' stone block, 'w' low stone wall, 'f' wooden
 /// fence, 'h' hedge. Walls, fences and hedges join to the walls next to them.</item>
+/// <item>'|': room wall (interiors). Blocks like a wall but has no tile and no floor: the level draws the area's
+/// interior wall pieces on the edges of the room cells next to it (Game.Core.World.InteriorWalls).</item>
 /// <item>'P' player start and 'e' enemy spawn (on floor).</item>
 /// <item>'1'..'9': exit markers. Walkable floor cells; all cells with the same digit form one exit (or entrance) of
-/// the area, which the area's data connects to another area. Walking onto one leaves the area.</item>
+/// the area, which the area's data connects to another area. Walking onto one (or pressing E on a door) leaves the
+/// area.</item>
 /// <item>Props: any other lower-case letter. A prop stands in the middle of one floor cell and blocks a small diamond
 /// there (e.g. 'o' rock, 't' oak, 'x' campfire). Which art a letter gets is data (PropData resources).</item>
 /// <item>Large objects: any other upper-case letter (e.g. 'C' cottage, 'O' well). Fill the object's whole footprint
@@ -28,7 +31,9 @@ public static class MapLegend
 
     public static bool IsFloor(char c) => c is '.' or ',' or ':' or ';' or '=';
 
-    public static bool IsWall(char c) => c is '#' or 'w' or 'f' or 'h';
+    public const char RoomWall = '|';
+
+    public static bool IsWall(char c) => c is '#' or 'w' or 'f' or 'h' or RoomWall;
 
     public static bool IsProp(char c) => c is >= 'a' and <= 'z' && c != EnemySpawn && !IsWall(c);
 
