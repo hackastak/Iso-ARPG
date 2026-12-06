@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="QuestBookData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Data/QuestBookData.cs" id="1_book"]
+[ext_resource type="Script" path="res://src/Data/QuestData.cs" id="2_quest"]
+[ext_resource type="Script" path="res://src/Data/ChapterData.cs" id="3_chapter"]
+[ext_resource type="Resource" path="res://resources/quests/test_clear_harbor_bandits.tres" id="4_test_quest"]
+[ext_resource type="Resource" path="res://resources/quests/test_chapter.tres" id="5_test_chapter"]
+
+[resource]
+script = ExtResource("1_book")
+Quests = Array[ExtResource("2_quest")]([ExtResource("4_test_quest")])
+Chapters = Array[ExtResource("3_chapter")]([ExtResource("5_test_chapter")])

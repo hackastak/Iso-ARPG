@@ -7,6 +7,7 @@
 
 [resource]
 script = ExtResource("1_enemy")
+Id = "bandit"
 DisplayName = "Bandit"
 MaxHealth = 40.0
 MoveSpeed = 95.0

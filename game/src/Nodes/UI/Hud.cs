@@ -5,8 +5,8 @@ namespace Game.Nodes.UI;
 
 /// <summary>
 /// Minimal HUD (built in code, no theme): player health bar top-left, a "you died" panel with restart on R,
-/// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, a controls hint, and the
-/// <see cref="InventoryPanel"/> (I).
+/// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
+/// <see cref="Toast"/>, a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J).
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -21,6 +21,15 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Shows a short message near the bottom of the screen (no-op if there is no HUD).</summary>
     public static void Message(string text) => _instance?.ShowMessage(text);
+
+    /// <summary>Seconds a toast stays before fading.</summary>
+    [Export(PropertyHint.Range, "0.5,15,0.1")] public float ToastTime { get; set; } = 3.5f;
+    private const int MaxToasts = 4;
+
+    /// <summary>Adds a small toast top-right (quest started / progress / complete); stacks, oldest on top.</summary>
+    public static void Toast(string text) => _instance?.ShowToast(text);
+
+    private VBoxContainer? _toasts;
 
     private ColorRect? _fill;
     private Label? _text;
@@ -58,6 +67,32 @@ public partial class Hud : CanvasLayer
         _messageTween = CreateTween();
         _messageTween.TweenInterval(MessageTime);
         _messageTween.TweenProperty(_message, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), 0.4f);
+    }
+
+    public void ShowToast(string text)
+    {
+        if (_toasts == null) return;
+        while (_toasts.GetChildCount() >= MaxToasts)
+        {
+            Node old = _toasts.GetChild(0);
+            _toasts.RemoveChild(old);
+            old.QueueFree();
+        }
+        var label = new Label
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            LabelSettings = new LabelSettings
+            {
+                FontSize = 14, FontColor = new Color(1f, 0.88f, 0.6f), OutlineSize = 4, OutlineColor = Colors.Black,
+            },
+        };
+        _toasts.AddChild(label);
+        Tween t = label.CreateTween();
+        t.TweenInterval(ToastTime);
+        t.TweenProperty(label, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), 0.5f);
+        t.TweenCallback(Callable.From(label.QueueFree));
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -146,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD move   LMB/Space attack   E pick up   I inventory   F5 save   F9 load",
+                Text = "WASD move   LMB/Space attack   E pick up   I inventory   J journal   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
@@ -163,5 +198,22 @@ public partial class Hud : CanvasLayer
         center.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         root.AddChild(center);
         center.AddChild(new InventoryPanel { Player = Player ?? GetTree().GetFirstNodeInGroup("player") as Player });
+
+        // Quest toasts, top-right.
+        _toasts = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Begin };
+        _toasts.AddThemeConstantOverride("separation", 2);
+        _toasts.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        _toasts.GrowHorizontal = Control.GrowDirection.Begin;
+        _toasts.OffsetRight = -16;
+        _toasts.OffsetTop = 16;
+        root.AddChild(_toasts);
+
+        // Quest journal, docked right (can be open next to the inventory); hidden until J is pressed.
+        var journal = new JournalPanel();
+        journal.SetAnchorsPreset(Control.LayoutPreset.CenterRight);
+        journal.GrowHorizontal = Control.GrowDirection.Begin;
+        journal.GrowVertical = Control.GrowDirection.Both;
+        journal.OffsetRight = -16;
+        root.AddChild(journal);
     }
 }

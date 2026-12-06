@@ -10,7 +10,12 @@ namespace Game.Data;
 [GlobalClass]
 public partial class EnemyData : Resource
 {
+    /// <summary>Enemy type id for quests and events (e.g. "bandit"); empty = the resource file name.</summary>
+    [Export] public string Id { get; set; } = "";
     [Export] public string DisplayName { get; set; } = "Enemy";
+
+    /// <summary>The id, falling back to the resource file name when Id is empty.</summary>
+    public string ResolvedId => !string.IsNullOrWhiteSpace(Id) ? Id.Trim() : ResourcePath.GetFile().GetBaseName();
 
     [ExportGroup("Stats")]
     [Export(PropertyHint.Range, "1,10000,1,or_greater")] public float MaxHealth { get; set; } = 40f;

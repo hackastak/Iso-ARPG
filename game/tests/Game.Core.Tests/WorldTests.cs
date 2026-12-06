@@ -183,7 +183,7 @@ public class WorldTests
         save.Player.X = 33;
         save.Player.Y = 44;
         string json = SaveSerializer.ToJson(save);
-        Assert.Contains("\"version\": 2", json);
+        Assert.Contains($"\"version\": {SaveSerializer.CurrentVersion}", json);
         Assert.Contains("\"area\": \"east\"", json);
         Assert.Contains("\"defeatedEnemies\"", json);
 
@@ -227,7 +227,8 @@ public class WorldTests
         Assert.Equal((480f, 496f, 61f), (d.Player.X, d.Player.Y, d.Player.Health)); // the start area is the old map
         Assert.Single(d.Player.Inventory);
 
-        // Re-saving writes v2 and loads without further migration.
+        Assert.Empty(d.Quests);
+        // Re-saving writes the current version and loads without further migration.
         Assert.True(SaveSerializer.TryFromJson(SaveSerializer.ToJson(d), out SaveGameData? again, out _));
         Assert.Empty(SaveSerializer.Migrate(again!, "village", id => id == "village"));
     }
@@ -248,6 +249,6 @@ public class WorldTests
         Assert.True(SaveSerializer.TryFromJson("{\"version\":2, \"area\": null, \"world\": null}", out SaveGameData? d, out _));
         Assert.NotNull(d!.World);
         Assert.Equal("", d.Area);
-        Assert.False(SaveSerializer.TryFromJson("{\"version\":3}", out _, out _));
+        Assert.False(SaveSerializer.TryFromJson($"{{\"version\":{SaveSerializer.CurrentVersion + 1}}}", out _, out _));
     }
 }

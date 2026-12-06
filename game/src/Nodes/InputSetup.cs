@@ -14,6 +14,7 @@ public static class InputSetup
     public const string Interact = "interact";
     public const string QuickSave = "quick_save";
     public const string QuickLoad = "quick_load";
+    public const string Journal = "journal";
 
     public static void EnsureDefaults()
     {
@@ -32,6 +33,7 @@ public static class InputSetup
         AddKey(Interact, Key.E);
         AddKey(QuickSave, Key.F5);
         AddKey(QuickLoad, Key.F9);
+        AddKey(Journal, Key.J);
     }
 
     private static void AddKey(string action, Key key)

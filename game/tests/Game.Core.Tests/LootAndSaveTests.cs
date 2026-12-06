@@ -105,7 +105,7 @@ public class SaveSerializerTests
         save.Player.Health = 77;
 
         string json = SaveSerializer.ToJson(save);
-        Assert.Contains("\"version\": 2", json);
+        Assert.Contains($"\"version\": {SaveSerializer.CurrentVersion}", json);
         Assert.Contains("\"Body\": \"gambeson\"", json);
 
         Assert.True(SaveSerializer.TryFromJson(json, out SaveGameData? back, out string err), err);

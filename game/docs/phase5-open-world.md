@@ -186,6 +186,8 @@ and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
+Save **v3** adds quest state; see `quests-and-events.md`. v1 and v2 saves migrate to v3 with no quests started.
+
 ## Not done yet (later slices)
 
 - Travel layer 2 polish: a playable or animated boat ride, travel costs (`Cost` is there and unused), a route map
@@ -193,7 +195,7 @@ R after dying is a fresh run in the start area (run state isn't kept across a re
   vehicle with its own art (`Cart` only changes the words).
 - Animated doors (the interiors pack has door sprites), the woodcutter's shed, tower and mine interiors, dungeons and
   caves (same door mechanism: an `Interact` exit next to the entrance object and an interior map).
-- Quests, chapters and gating; NPCs; an event bus.
+- Chapter gating and NPCs (the event bus, quests and chapters are in: `quests-and-events.md`).
 - Enemy respawn rules, opened chests and other persistent world objects.
 - Several enemy types per area (every `e` is the level's Bandit for now).
 - Loading neighbours in the background: a load happens in one frame (fine at this size; a big area may hitch).

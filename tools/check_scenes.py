@@ -15,6 +15,13 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     a travel stop
   - every TravelRouteData resource: id set and unique, both stop areas exist and differ, each stop marker is in its
     map and isn't also an exit there, a stop belongs to one route, travel time 1-10 s, cost >= 0
+  - every QuestData resource: id set and unique, title set, at least one objective; each objective has a target and
+    a count >= 1 (ReachArea exactly 1), KillCount targets an EnemyData Id, ReachArea an area id, CollectItem an item
+    id; an Area filter only on KillCount/CollectItem and naming an existing area; AutoStart EnterArea needs an
+    existing StartArea, and StartArea is only set with EnterArea; rewards name an item in item_database.tres with
+    count >= 1; every quest is listed in a QuestBookData
+  - every ChapterData resource: id set and unique, title set, its quests are in the quest book and each quest is in
+    at most one chapter (Requirements are reserved and not checked)
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -212,6 +219,107 @@ for aid, (rel, mtext, exits) in areas.items():
     if mtext is not None:
         for d in sorted(set(re.findall(r"[1-9]", mtext)) - used): errors.append(f"{rel}: map marker '{d}' has no exit and is no travel stop")
 if areas: infos.append(f"world: {len(areas)} area(s): {', '.join(sorted(areas))}")
+
+# --- quests and chapters --------------------------------------------------------------------------------
+def tres_files(kind):
+    for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
+        for f in sorted(fn):
+            if not f.endswith(".tres"): continue
+            full = os.path.join(dp, f)
+            text = open(full, encoding="utf-8").read()
+            if f'script_class="{kind}"' in text:
+                yield "res://" + os.path.relpath(full, ROOT).replace(os.sep, "/"), full, text
+
+def res_id(text, path):
+    m = re.search(r'^Id = "([^"]*)"', text, re.M)
+    return m.group(1) if m and m.group(1) else os.path.splitext(os.path.basename(path))[0]
+
+def unq(v):
+    return v[1:-1] if v and len(v) >= 2 and v[0] == '"' and v[-1] == '"' else (v or "")
+
+def array_refs(v, kind):
+    v = v or ""
+    m = re.search(r"\(\[(.*)\]\)\s*$", v)  # typed array: Array[ExtResource("type")]([...items...])
+    return re.findall(kind + r'\("([^"]+)"\)', m.group(1) if m else v)
+
+item_ids = {}  # res path -> id (listed in item_database.tres only)
+db_text = open(db_path, encoding="utf-8").read() if os.path.exists(db_path) else ""
+for res, full, text in tres_files("ItemData"):
+    if f'path="{res}"' in db_text: item_ids[res] = res_id(text, full)
+enemy_ids = {res_id(text, full) for res, full, text in tres_files("EnemyData")}
+KINDS = {0: "KillCount", 1: "ReachArea", 2: "CollectItem", 3: "TalkTo"}
+
+quests = {}  # res path -> id
+quest_seen = {}
+for res, full, text in tres_files("QuestData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    qid = unq(main.get("Id"))
+    quests[res] = qid
+    if not qid: errors.append(f"{rel}: quest has no Id"); continue
+    if qid in quest_seen: errors.append(f"{rel}: duplicate quest id '{qid}' (also {quest_seen[qid]})")
+    quest_seen[qid] = rel
+    if not unq(main.get("Title")).strip(): errors.append(f"{rel}: quest {qid} has no Title")
+    objs = array_refs(main.get("Objectives"), "SubResource")
+    if not objs: errors.append(f"{rel}: quest {qid} has no objectives")
+    for n, sid in enumerate(objs, 1):
+        o = subs.get(sid, {})
+        kind = int(o.get("Kind", "0")); count = int(o.get("Count", "1"))
+        target, area = unq(o.get("Target")), unq(o.get("Area"))
+        w = f"{rel}: objective {n} ({KINDS.get(kind, kind)})"
+        if kind not in KINDS: errors.append(f"{w}: unknown Kind")
+        if not target: errors.append(f"{w}: no Target"); continue
+        if count < 1: errors.append(f"{w}: Count {count} must be >= 1")
+        if kind == 1 and count != 1: errors.append(f"{w}: Count must be 1")
+        if area and kind not in (0, 2): errors.append(f"{w}: Area only applies to KillCount/CollectItem")
+        if area and area not in areas: errors.append(f"{w}: area '{area}' doesn't exist")
+        if kind == 0 and target not in enemy_ids: errors.append(f"{w}: enemy type '{target}' doesn't exist (EnemyData Id)")
+        if kind == 1 and target not in areas: errors.append(f"{w}: area '{target}' doesn't exist")
+        if kind == 2 and target not in item_ids.values(): errors.append(f"{w}: item '{target}' is not in item_database.tres")
+    for n, sid in enumerate(array_refs(main.get("Rewards"), "SubResource"), 1):
+        r = subs.get(sid, {})
+        ref = array_refs(r.get("Item"), "ExtResource")
+        if not ref: errors.append(f"{rel}: reward {n} has no Item")
+        elif ext.get(ref[0]) not in item_ids: errors.append(f"{rel}: reward {n} item {ext.get(ref[0])} is not in item_database.tres")
+        if int(r.get("Count", "1")) < 1: errors.append(f"{rel}: reward {n} Count must be >= 1")
+    auto, start = int(main.get("AutoStart", "0")), unq(main.get("StartArea"))
+    if auto == 2 and not start: errors.append(f"{rel}: AutoStart EnterArea needs a StartArea")
+    elif auto == 2 and start not in areas: errors.append(f"{rel}: StartArea '{start}' doesn't exist")
+    elif auto != 2 and start: errors.append(f"{rel}: StartArea is set but AutoStart isn't EnterArea (2)")
+    if main.get("IsTestData") == "true": infos.append(f"quest {qid} is TEST DATA ({rel})")
+
+def ext_list(full, key):
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    return main, [ext.get(i, "") for i in array_refs(main.get(key), "ExtResource")]
+
+in_book = set()
+books = list(tres_files("QuestBookData"))
+for res, full, text in books:
+    for q in ext_list(full, "Quests")[1]:
+        if q not in quests: errors.append(f"{os.path.relpath(full, ROOT)}: {q} is not a QuestData")
+        in_book.add(q)
+for q, qid in quests.items():
+    if q not in in_book: errors.append(f"{q} (quest {qid}) is not listed in a QuestBookData")
+chapter_of, chapter_ids = {}, set()
+for res, full, text in tres_files("ChapterData"):
+    rel = os.path.relpath(full, ROOT)
+    main, qs = ext_list(full, "Quests")
+    cid = unq(main.get("Id"))
+    if not cid: errors.append(f"{rel}: chapter has no Id")
+    elif cid in chapter_ids: errors.append(f"{rel}: duplicate chapter id '{cid}'")
+    chapter_ids.add(cid)
+    if not unq(main.get("Title")).strip(): errors.append(f"{rel}: chapter has no Title")
+    if not any(res in ext_list(b[1], "Chapters")[1] for b in books): errors.append(f"{rel}: chapter is not listed in a QuestBookData")
+    for q in qs:
+        if q not in in_book: errors.append(f"{rel}: quest {q} is not in the quest book")
+        elif q in chapter_of: errors.append(f"{rel}: quest {q} is also in chapter '{chapter_of[q]}'")
+        else: chapter_of[q] = cid
+if quests: infos.append(f"quests: {len(quests)} in {len(books)} book(s), {len(chapter_ids)} chapter(s): {', '.join(sorted(quests.values()))}")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

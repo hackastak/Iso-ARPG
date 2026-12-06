@@ -13,8 +13,11 @@ namespace Game.Core.Save;
 /// </summary>
 public static class SaveSerializer
 {
-    /// <summary>2: current area and per-area world state (v1 saves load and are migrated by <see cref="Migrate"/>).</summary>
-    public const int CurrentVersion = 2;
+    /// <summary>
+    /// 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
+    /// <see cref="Migrate"/>.
+    /// </summary>
+    public const int CurrentVersion = 3;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -66,13 +69,15 @@ public static class SaveSerializer
         data.Player.Equipment ??= new Dictionary<string, string>();
         data.World ??= new Dictionary<string, AreaSaveData>();
         data.Area ??= "";
+        data.Quests ??= new List<QuestSaveData>();
         return true;
     }
 
     /// <summary>
     /// Brings a parsed save up to <see cref="CurrentVersion"/>. v1 (player only, one level) becomes a v2 save in
     /// <paramref name="startArea"/> (where the old single map now lives) with no world state, which is exactly how v1
-    /// loaded: every enemy back, nothing on the ground. Also repairs a v2 save whose area no longer exists
+    /// loaded: every enemy back, nothing on the ground. v2 becomes v3 with no quests started (quests that start on
+    /// entering an area then start the next time the player enters it). Also repairs a v2 save whose area no longer exists
     /// (<paramref name="areaExists"/>): it moves to the start area and the position is dropped (NaN) so the caller
     /// places the player at that map's start. Returns what was changed, for the log.
     /// </summary>
@@ -81,12 +86,19 @@ public static class SaveSerializer
         ArgumentNullException.ThrowIfNull(data);
         var notes = new List<string>();
         data.World ??= new Dictionary<string, AreaSaveData>();
+        data.Quests ??= new List<QuestSaveData>();
         if (data.Version < 2)
         {
             notes.Add($"Migrated a v{data.Version} save: area set to '{startArea}', no world state.");
             data.Area = startArea;
             data.World.Clear();
             data.Version = 2;
+        }
+        if (data.Version < 3)
+        {
+            notes.Add($"Migrated a v{data.Version} save to v3: no quests started.");
+            data.Quests.Clear();
+            data.Version = 3;
         }
         if (string.IsNullOrEmpty(data.Area))
         {

@@ -20,6 +20,20 @@ public sealed class SaveGameData
     public PlayerSaveData Player { get; set; } = new();
     /// <summary>Per-area state by area id (v2+): defeated enemies, items on the ground, visited.</summary>
     public Dictionary<string, AreaSaveData> World { get; set; } = new();
+    /// <summary>Started quests (v3+): active and completed, with objective progress. Empty in older saves.</summary>
+    public List<QuestSaveData> Quests { get; set; } = new();
+}
+
+public sealed class QuestSaveData
+{
+    public const string ActiveStatus = "active";
+    public const string CompletedStatus = "completed";
+
+    public string Id { get; set; } = "";
+    /// <summary><see cref="ActiveStatus"/> or <see cref="CompletedStatus"/>.</summary>
+    public string Status { get; set; } = ActiveStatus;
+    /// <summary>Progress per objective, in the quest's objective order.</summary>
+    public List<int> Progress { get; set; } = new();
 }
 
 public sealed class AreaSaveData

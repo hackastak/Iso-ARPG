@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://resources/props/gridwright_props.tres" id="12_props"]
 [ext_resource type="Resource" uid="uid://cg0mauuqsi2ym" path="res://resources/world/world.tres" id="13_world"]
 [ext_resource type="Resource" path="res://resources/harbor/dock_deck.tres" id="14_decks"]
+[ext_resource type="Script" path="res://src/Nodes/Quests/QuestTracker.cs" id="15_quests"]
+[ext_resource type="Resource" path="res://resources/quests/quest_book.tres" id="16_book"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 texture_filter = 1
@@ -70,7 +72,13 @@ Camera = NodePath("../CameraRig")
 script = ExtResource("10_hud")
 Player = NodePath("../Player")
 
-[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player", "Level")]
+[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Quests")]
 script = ExtResource("11_save")
 Player = NodePath("../Player")
 Level = NodePath("..")
+Quests = NodePath("../QuestTracker")
+
+[node name="QuestTracker" type="Node" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("15_quests")
+Book = ExtResource("16_book")
+Player = NodePath("../Player")

@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+
+namespace Game.Core.Events;
+
+/// <summary>A gameplay event. Plain records, engine-free, so quests (and later achievements, stats...) can react to
+/// what happens without the publisher knowing who listens.</summary>
+public abstract record GameEvent;
+
+/// <summary>An enemy died. <paramref name="EnemyType"/> is its <c>EnemyData</c> id (e.g. "bandit"),
+/// <paramref name="AreaId"/> the area it spawned in ("" if not spawned by the level).</summary>
+public sealed record EnemyKilled(string EnemyType, string AreaId) : GameEvent;
+
+/// <summary>The player took <paramref name="Count"/> of an item off the ground (only what fit in the bag).</summary>
+public sealed record ItemPickedUp(string ItemId, int Count) : GameEvent;
+
+/// <summary>The current area changed to <paramref name="AreaId"/> (walking across a join, a door, a trip, a load or a new game).</summary>
+public sealed record EnteredArea(string AreaId) : GameEvent;
+
+/// <summary>The player talked to an NPC. Defined for dialogue later; nothing publishes it yet.</summary>
+public sealed record TalkedTo(string NpcId) : GameEvent;
+
+/// <summary>
+/// A small synchronous publish/subscribe hub. Subscribers get every event of the type they asked for (or a base type,
+/// e.g. <see cref="GameEvent"/> for all of them), in subscription order. Publishing while handling is fine (the
+/// subscriber list is copied first), and a subscriber that unsubscribes during a publish still gets that event.
+/// Dispose the returned token to unsubscribe.
+/// </summary>
+public sealed class EventBus
+{
+    private readonly List<(Type Type, Action<GameEvent> Handler, object Token)> _subs = new();
+
+    public int SubscriberCount => _subs.Count;
+
+    public IDisposable Subscribe<T>(Action<T> handler) where T : GameEvent
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var token = new Subscription(this);
+        _subs.Add((typeof(T), e => handler((T)e), token));
+        return token;
+    }
+
+    public void Publish(GameEvent e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        Type t = e.GetType();
+        foreach ((Type type, Action<GameEvent> handler, _) in _subs.ToArray())
+            if (type.IsAssignableFrom(t)) handler(e);
+    }
+
+    /// <summary>Drops every subscriber.</summary>
+    public void Clear() => _subs.Clear();
+
+    private void Remove(object token) => _subs.RemoveAll(s => ReferenceEquals(s.Token, token));
+
+    private sealed class Subscription : IDisposable
+    {
+        private EventBus? _bus;
+        public Subscription(EventBus bus) => _bus = bus;
+        public void Dispose()
+        {
+            _bus?.Remove(this);
+            _bus = null;
+        }
+    }
+}

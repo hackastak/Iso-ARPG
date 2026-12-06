@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Animation;
 using Game.Core.Combat;
+using Game.Core.Events;
 using Game.Data;
 using Game.Nodes.Combat;
 using Game.Nodes.Items;
@@ -335,10 +336,14 @@ public partial class Enemy : CharacterBody2D
     /// <summary>Raised once when this enemy dies (LevelBuilder records it in the area's state).</summary>
     public event Action? Defeated;
 
+    /// <summary>Area id it spawned in (set by LevelBuilder); sent with the <see cref="EnemyKilled"/> event.</summary>
+    public string AreaId { get; set; } = "";
+
     private void OnDied()
     {
         _brain?.NotifyDeath();
         Defeated?.Invoke();
+        GameEvents.Publish(new EnemyKilled(Data?.ResolvedId ?? "", AreaId));
         RemoveFromGroup(Group);
         if (_hitbox != null) _hitbox.Active = false;
         _hurtbox?.SetEnabled(false);

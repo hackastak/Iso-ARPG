@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core.Combat;
+using Game.Core.Events;
 using Game.Core.Items;
 using Game.Data;
 using Game.Nodes.UI;
@@ -108,6 +109,7 @@ public partial class PlayerInventory : Node
             return false;
         }
         Hud.Message(taken > 1 ? $"Picked up {p.Item.DisplayName} x{taken}" : $"Picked up {p.Item.DisplayName}");
+        GameEvents.Publish(new ItemPickedUp(id, taken));
         if (left > 0) p.SetCount(left);
         else
         {

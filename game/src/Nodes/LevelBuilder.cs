@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Core.Events;
 using Game.Core.Tiles;
 using Game.Core.World;
 using Game.Data;
@@ -412,6 +413,7 @@ public partial class LevelBuilder : Node2D
         GD.Print($"LevelBuilder: walked into area '{areaId}'.");
         if (!string.IsNullOrEmpty(area.DisplayName)) Hud.Message(area.DisplayName);
         AreaEntered?.Invoke(areaId);
+        GameEvents.Publish(new EnteredArea(areaId));
         if (SameSet(Layout.LoadSet(areaId), _loaded) || _refreshPending) return;
         _refreshPending = true;
         Callable.From(() =>
@@ -463,6 +465,7 @@ public partial class LevelBuilder : Node2D
         GD.Print($"LevelBuilder: entered area '{area.Id}'" + (entrance != null ? $" through '{entrance}'." : "."));
         if (!string.IsNullOrEmpty(area.DisplayName)) Hud.Message(area.DisplayName);
         AreaEntered?.Invoke(area.Id);
+        GameEvents.Publish(new EnteredArea(area.Id));
         return true;
     }
 
@@ -931,6 +934,7 @@ public partial class LevelBuilder : Node2D
             enemy.Position = ToGodot(MapData.CellToWorld(wx, wy));
             enemy.Map = Map;
             if (EnemyOverride != null) enemy.Data = EnemyOverride;
+            enemy.AreaId = areaId; // for the EnemyKilled event (quests count kills per area)
             enemy.Defeated += () => State.Area(areaId).MarkDefeated(key);
             AddAreaChild(enemy, group); // direct child of the y-sorted level, like the props and the player
             count++;
