@@ -57,8 +57,7 @@ text/continue choices, more than 9 choices, unknown quest or item ids in conditi
 - The `Npc` node is a static body on the world layer (blocks the player and enemies like a prop; it can't be hit), a direct
   child of the y-sorted level with its origin at the feet, drawn idle with a `CharacterSprite`. It shows its name over its head
   and "[E] Talk to <name>" when E would talk to it, and turns to face you while you talk.
-- **Who gets E** (`InteractPriority`, Core): an item in reach first (E takes it), then the door or travel stop you are standing
-  on, then the nearest NPC in range. Every handler yields to the ones above it, so it doesn't depend on node order.
+- **Who gets E** (`InteractPriority`, Core, decided by the `InteractDirector`): an item in reach first (E takes it), then the door or travel stop you are standing on, then the nearest talkable NPC or closed chest. Every handler yields to the ones above it, so it doesn't depend on node order. See `chests.md`.
 - Talking publishes `TalkedTo(npcId)` first, then picks the entry node, so a `TalkTo` objective that completes on this
   talk is already visible to the greeting.
 
