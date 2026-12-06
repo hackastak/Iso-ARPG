@@ -1,0 +1,59 @@
+{
+ "image": "buildings_2x.png",
+ "scale": 2,
+ "grid": 32,
+ "size": [
+  1024,
+  320
+ ],
+ "sprites": {
+  "warehouse_sw": {
+   "x": 0,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "warehouse_se": {
+   "x": 192,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "warehouse_ne": {
+   "x": 384,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "warehouse_nw": {
+   "x": 576,
+   "y": 0,
+   "w": 192,
+   "h": 160
+  },
+  "tavern_front_sw": {
+   "x": 768,
+   "y": 0,
+   "w": 96,
+   "h": 160
+  },
+  "tavern_front_se": {
+   "x": 864,
+   "y": 0,
+   "w": 96,
+   "h": 160
+  },
+  "tavern_front_ne": {
+   "x": 0,
+   "y": 160,
+   "w": 96,
+   "h": 160
+  },
+  "tavern_front_nw": {
+   "x": 96,
+   "y": 160,
+   "w": 96,
+   "h": 160
+  }
+ }
+}

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropSetData" load_steps=32 format=3]
+[gd_resource type="Resource" script_class="PropSetData" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://src/Data/PropSetData.cs" id="1_script"]
 [ext_resource type="Script" path="res://src/Data/PropData.cs" id="2_propdata"]
@@ -31,7 +31,15 @@
 [ext_resource type="Resource" path="res://resources/props/gridwright/well.tres" id="29_well"]
 [ext_resource type="Resource" path="res://resources/props/gridwright/market_stall_nwse.tres" id="30_market_stall_nwse"]
 [ext_resource type="Resource" path="res://resources/props/gridwright/market_stall_nesw.tres" id="31_market_stall_nesw"]
+[ext_resource type="Resource" path="res://resources/props/harbor/rope_coil.tres" id="32_rope_coil"]
+[ext_resource type="Resource" path="res://resources/props/harbor/anchor.tres" id="33_anchor"]
+[ext_resource type="Resource" path="res://resources/props/harbor/rowboat_se.tres" id="34_rowboat_se"]
+[ext_resource type="Resource" path="res://resources/props/harbor/warehouse_sw.tres" id="35_warehouse_sw"]
+[ext_resource type="Resource" path="res://resources/props/harbor/fish_stall_sw.tres" id="36_fish_stall_sw"]
+[ext_resource type="Resource" path="res://resources/props/harbor/crane_ne.tres" id="37_crane_ne"]
+[ext_resource type="Resource" path="res://resources/props/harbor/lighthouse.tres" id="38_lighthouse"]
+[ext_resource type="Resource" path="res://resources/props/harbor/buoy.tres" id="39_buoy"]
 
 [resource]
 script = ExtResource("1_script")
-Props = Array[ExtResource("2_propdata")]([ExtResource("3_rock_large"), ExtResource("4_tree_oak_large"), ExtResource("5_tree_pine"), ExtResource("6_tree_birch"), ExtResource("7_tree_dead"), ExtResource("8_bush_green"), ExtResource("9_stump"), ExtResource("10_campfire"), ExtResource("11_brazier"), ExtResource("12_barrel"), ExtResource("13_crate"), ExtResource("14_crates_stack"), ExtResource("15_sacks"), ExtResource("16_woodpile"), ExtResource("17_lamp_post_lit"), ExtResource("18_signpost"), ExtResource("19_haystack"), ExtResource("20_tent"), ExtResource("21_anvil"), ExtResource("22_chest_closed"), ExtResource("23_cottage_left"), ExtResource("24_stone_house_left"), ExtResource("25_log_cabin_right"), ExtResource("26_woodcutter_shed_left"), ExtResource("27_tower_left"), ExtResource("28_mine_entrance_left"), ExtResource("29_well"), ExtResource("30_market_stall_nwse"), ExtResource("31_market_stall_nesw")])
+Props = Array[ExtResource("2_propdata")]([ExtResource("3_rock_large"), ExtResource("4_tree_oak_large"), ExtResource("5_tree_pine"), ExtResource("6_tree_birch"), ExtResource("7_tree_dead"), ExtResource("8_bush_green"), ExtResource("9_stump"), ExtResource("10_campfire"), ExtResource("11_brazier"), ExtResource("12_barrel"), ExtResource("13_crate"), ExtResource("14_crates_stack"), ExtResource("15_sacks"), ExtResource("16_woodpile"), ExtResource("17_lamp_post_lit"), ExtResource("18_signpost"), ExtResource("19_haystack"), ExtResource("20_tent"), ExtResource("21_anvil"), ExtResource("22_chest_closed"), ExtResource("23_cottage_left"), ExtResource("24_stone_house_left"), ExtResource("25_log_cabin_right"), ExtResource("26_woodcutter_shed_left"), ExtResource("27_tower_left"), ExtResource("28_mine_entrance_left"), ExtResource("29_well"), ExtResource("30_market_stall_nwse"), ExtResource("31_market_stall_nesw"), ExtResource("32_rope_coil"), ExtResource("33_anchor"), ExtResource("34_rowboat_se"), ExtResource("35_warehouse_sw"), ExtResource("36_fish_stall_sw"), ExtResource("37_crane_ne"), ExtResource("38_lighthouse"), ExtResource("39_buoy")])

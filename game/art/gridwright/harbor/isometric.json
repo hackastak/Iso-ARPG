@@ -1,0 +1,3570 @@
+{
+ "pack": "Gridwright Isometric Harbor",
+ "version": "1.0",
+ "grid": "ground diamond 32 x 16 px (the same grid as Gridwright Isometric Tiles); walls are 48 px tall, cut-away walls 16 px; sizes and anchors are at 1x (multiply for 2x and 3x)",
+ "placement": "a cell (col, row) has its back corner at screen x = X0 + 16 (col - row), y = Y0 + 8 (col + row); draw a sprite at (x - anchor[0], y - anchor[1])",
+ "draw_order": "1. every floor tile, 2. rugs, 3. shadows, 4. by cell, back to front (col + row): the cell's walls, then its door leaf and wall decor, then furniture whose front cell it is; furniture that covers several cells is drawn before the walls of the cells just in front of it",
+ "footprint": "cells along col (to the lower right) and row (to the lower left)",
+ "walls": "wall pieces stand on a cell's back edges: ne = the edge towards row - 1, nw = the edge towards col - 1; corner = both; post = the end of a wall that stops in the middle of a floor; _low = the cut-away version; corner_ne_full = a full ne wall meeting a low nw wall (corner_nw_full the other way round). A wall on a cell's front edge is the ne or nw piece of the cell in front of it",
+ "facing": "furniture faces sw (towards row + 1), se (col + 1), ne (row - 1) or nw (col - 1); sw and se show the front, ne and nw the back",
+ "frames": "doors: _f1 closed to _f4 open (90 degrees, into the room), about 10 fps; ships, foam, buoy, seagull and lighthouse: _f1.._f4 loops, about 6 fps",
+ "shadows": "solid shadow sprites with the same anchor as their piece; draw them on the floor at about 35% opacity, before the furniture",
+ "sprites": {
+  "floor_water_01": {
+   "file": "PNG/1x/floors/floor_water_01.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_water_02": {
+   "file": "PNG/1x/floors/floor_water_02.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_water_03": {
+   "file": "PNG/1x/floors/floor_water_03.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_deep_water_01": {
+   "file": "PNG/1x/floors/floor_deep_water_01.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_deep_water_02": {
+   "file": "PNG/1x/floors/floor_deep_water_02.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_deep_water_03": {
+   "file": "PNG/1x/floors/floor_deep_water_03.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_cobble_01": {
+   "file": "PNG/1x/floors/floor_cobble_01.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_cobble_02": {
+   "file": "PNG/1x/floors/floor_cobble_02.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_cobble_03": {
+   "file": "PNG/1x/floors/floor_cobble_03.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_sand_01": {
+   "file": "PNG/1x/floors/floor_sand_01.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_sand_02": {
+   "file": "PNG/1x/floors/floor_sand_02.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_sand_03": {
+   "file": "PNG/1x/floors/floor_sand_03.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_boards_01": {
+   "file": "PNG/1x/floors/floor_boards_01.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_boards_02": {
+   "file": "PNG/1x/floors/floor_boards_02.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "floor_boards_03": {
+   "file": "PNG/1x/floors/floor_boards_03.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0
+  },
+  "foam_ne_f1": {
+   "file": "PNG/1x/water/foam_ne_f1.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "ne",
+   "frame": 1
+  },
+  "foam_ne_f2": {
+   "file": "PNG/1x/water/foam_ne_f2.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "ne",
+   "frame": 2
+  },
+  "foam_ne_f3": {
+   "file": "PNG/1x/water/foam_ne_f3.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "ne",
+   "frame": 3
+  },
+  "foam_ne_f4": {
+   "file": "PNG/1x/water/foam_ne_f4.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "ne",
+   "frame": 4
+  },
+  "foam_nw_f1": {
+   "file": "PNG/1x/water/foam_nw_f1.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "nw",
+   "frame": 1
+  },
+  "foam_nw_f2": {
+   "file": "PNG/1x/water/foam_nw_f2.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "nw",
+   "frame": 2
+  },
+  "foam_nw_f3": {
+   "file": "PNG/1x/water/foam_nw_f3.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "nw",
+   "frame": 3
+  },
+  "foam_nw_f4": {
+   "file": "PNG/1x/water/foam_nw_f4.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "nw",
+   "frame": 4
+  },
+  "foam_se_f1": {
+   "file": "PNG/1x/water/foam_se_f1.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "se",
+   "frame": 1
+  },
+  "foam_se_f2": {
+   "file": "PNG/1x/water/foam_se_f2.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "se",
+   "frame": 2
+  },
+  "foam_se_f3": {
+   "file": "PNG/1x/water/foam_se_f3.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "se",
+   "frame": 3
+  },
+  "foam_se_f4": {
+   "file": "PNG/1x/water/foam_se_f4.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "se",
+   "frame": 4
+  },
+  "foam_sw_f1": {
+   "file": "PNG/1x/water/foam_sw_f1.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "sw",
+   "frame": 1
+  },
+  "foam_sw_f2": {
+   "file": "PNG/1x/water/foam_sw_f2.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "sw",
+   "frame": 2
+  },
+  "foam_sw_f3": {
+   "file": "PNG/1x/water/foam_sw_f3.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "sw",
+   "frame": 3
+  },
+  "foam_sw_f4": {
+   "file": "PNG/1x/water/foam_sw_f4.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 0,
+   "overlay": true,
+   "edge": "sw",
+   "frame": 4
+  },
+  "buoy_f1": {
+   "file": "PNG/1x/water/buoy_f1.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 15,
+   "frame": 1
+  },
+  "buoy_f2": {
+   "file": "PNG/1x/water/buoy_f2.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 15,
+   "frame": 2
+  },
+  "buoy_f3": {
+   "file": "PNG/1x/water/buoy_f3.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 15,
+   "frame": 3
+  },
+  "buoy_f4": {
+   "file": "PNG/1x/water/buoy_f4.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 15,
+   "frame": 4
+  },
+  "wall_quay_ne": {
+   "file": "PNG/1x/walls/wall_quay_ne.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne",
+   "opening": null,
+   "height": 48
+  },
+  "wall_quay_nw": {
+   "file": "PNG/1x/walls/wall_quay_nw.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "nw",
+   "opening": null,
+   "height": 48
+  },
+  "wall_quay_ne_door": {
+   "file": "PNG/1x/walls/wall_quay_ne_door.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne",
+   "opening": "door",
+   "height": 48
+  },
+  "wall_quay_nw_door": {
+   "file": "PNG/1x/walls/wall_quay_nw_door.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "nw",
+   "opening": "door",
+   "height": 48
+  },
+  "wall_quay_ne_window": {
+   "file": "PNG/1x/walls/wall_quay_ne_window.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne",
+   "opening": "window",
+   "height": 48
+  },
+  "wall_quay_nw_window": {
+   "file": "PNG/1x/walls/wall_quay_nw_window.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "nw",
+   "opening": "window",
+   "height": 48
+  },
+  "wall_quay_corner": {
+   "file": "PNG/1x/walls/wall_quay_corner.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": 48
+  },
+  "wall_quay_post": {
+   "file": "PNG/1x/walls/wall_quay_post.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "post",
+   "opening": null,
+   "height": 48
+  },
+  "wall_quay_ne_low": {
+   "file": "PNG/1x/walls/wall_quay_ne_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "ne",
+   "opening": null,
+   "height": 16
+  },
+  "wall_quay_nw_low": {
+   "file": "PNG/1x/walls/wall_quay_nw_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "nw",
+   "opening": null,
+   "height": 16
+  },
+  "wall_quay_ne_door_low": {
+   "file": "PNG/1x/walls/wall_quay_ne_door_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "ne",
+   "opening": "door",
+   "height": 16
+  },
+  "wall_quay_nw_door_low": {
+   "file": "PNG/1x/walls/wall_quay_nw_door_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "nw",
+   "opening": "door",
+   "height": 16
+  },
+  "wall_quay_corner_low": {
+   "file": "PNG/1x/walls/wall_quay_corner_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": 16
+  },
+  "wall_quay_post_low": {
+   "file": "PNG/1x/walls/wall_quay_post_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "quay",
+   "wall": "post",
+   "opening": null,
+   "height": 16
+  },
+  "wall_quay_corner_ne_full": {
+   "file": "PNG/1x/walls/wall_quay_corner_ne_full.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": [
+    48,
+    16
+   ]
+  },
+  "wall_quay_corner_nw_full": {
+   "file": "PNG/1x/walls/wall_quay_corner_nw_full.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "quay",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": [
+    16,
+    48
+   ]
+  },
+  "wall_timber_ne": {
+   "file": "PNG/1x/walls/wall_timber_ne.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne",
+   "opening": null,
+   "height": 48
+  },
+  "wall_timber_nw": {
+   "file": "PNG/1x/walls/wall_timber_nw.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "nw",
+   "opening": null,
+   "height": 48
+  },
+  "wall_timber_ne_door": {
+   "file": "PNG/1x/walls/wall_timber_ne_door.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne",
+   "opening": "door",
+   "height": 48
+  },
+  "wall_timber_nw_door": {
+   "file": "PNG/1x/walls/wall_timber_nw_door.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "nw",
+   "opening": "door",
+   "height": 48
+  },
+  "wall_timber_ne_window": {
+   "file": "PNG/1x/walls/wall_timber_ne_window.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne",
+   "opening": "window",
+   "height": 48
+  },
+  "wall_timber_nw_window": {
+   "file": "PNG/1x/walls/wall_timber_nw_window.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "nw",
+   "opening": "window",
+   "height": 48
+  },
+  "wall_timber_corner": {
+   "file": "PNG/1x/walls/wall_timber_corner.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": 48
+  },
+  "wall_timber_post": {
+   "file": "PNG/1x/walls/wall_timber_post.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "post",
+   "opening": null,
+   "height": 48
+  },
+  "wall_timber_ne_low": {
+   "file": "PNG/1x/walls/wall_timber_ne_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "ne",
+   "opening": null,
+   "height": 16
+  },
+  "wall_timber_nw_low": {
+   "file": "PNG/1x/walls/wall_timber_nw_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "nw",
+   "opening": null,
+   "height": 16
+  },
+  "wall_timber_ne_door_low": {
+   "file": "PNG/1x/walls/wall_timber_ne_door_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "ne",
+   "opening": "door",
+   "height": 16
+  },
+  "wall_timber_nw_door_low": {
+   "file": "PNG/1x/walls/wall_timber_nw_door_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "nw",
+   "opening": "door",
+   "height": 16
+  },
+  "wall_timber_corner_low": {
+   "file": "PNG/1x/walls/wall_timber_corner_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": 16
+  },
+  "wall_timber_post_low": {
+   "file": "PNG/1x/walls/wall_timber_post_low.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "style": "timber",
+   "wall": "post",
+   "opening": null,
+   "height": 16
+  },
+  "wall_timber_corner_ne_full": {
+   "file": "PNG/1x/walls/wall_timber_corner_ne_full.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": [
+    48,
+    16
+   ]
+  },
+  "wall_timber_corner_nw_full": {
+   "file": "PNG/1x/walls/wall_timber_corner_nw_full.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "style": "timber",
+   "wall": "ne+nw",
+   "opening": null,
+   "height": [
+    16,
+    48
+   ]
+  },
+  "door_harbor_ne_f1": {
+   "file": "PNG/1x/doors/door_harbor_ne_f1.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "ne",
+   "frame": 1,
+   "open_degrees": 0
+  },
+  "door_harbor_ne_f2": {
+   "file": "PNG/1x/doors/door_harbor_ne_f2.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "ne",
+   "frame": 2,
+   "open_degrees": 28
+  },
+  "door_harbor_ne_f3": {
+   "file": "PNG/1x/doors/door_harbor_ne_f3.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "ne",
+   "frame": 3,
+   "open_degrees": 60
+  },
+  "door_harbor_ne_f4": {
+   "file": "PNG/1x/doors/door_harbor_ne_f4.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "ne",
+   "frame": 4,
+   "open_degrees": 90
+  },
+  "door_harbor_nw_f1": {
+   "file": "PNG/1x/doors/door_harbor_nw_f1.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "nw",
+   "frame": 1,
+   "open_degrees": 0
+  },
+  "door_harbor_nw_f2": {
+   "file": "PNG/1x/doors/door_harbor_nw_f2.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "nw",
+   "frame": 2,
+   "open_degrees": 28
+  },
+  "door_harbor_nw_f3": {
+   "file": "PNG/1x/doors/door_harbor_nw_f3.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "nw",
+   "frame": 3,
+   "open_degrees": 60
+  },
+  "door_harbor_nw_f4": {
+   "file": "PNG/1x/doors/door_harbor_nw_f4.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "nw",
+   "frame": 4,
+   "open_degrees": 90
+  },
+  "warehouse_sw": {
+   "file": "PNG/1x/buildings/warehouse_sw.png",
+   "size": [
+    96,
+    80
+   ],
+   "footprint": [
+    2,
+    2
+   ],
+   "anchor": [
+    48,
+    48
+   ],
+   "facing": "sw",
+   "height": 47,
+   "shadow": "warehouse_sw_shadow"
+  },
+  "warehouse_se": {
+   "file": "PNG/1x/buildings/warehouse_se.png",
+   "size": [
+    96,
+    80
+   ],
+   "footprint": [
+    2,
+    2
+   ],
+   "anchor": [
+    48,
+    48
+   ],
+   "facing": "se",
+   "height": 47,
+   "shadow": "warehouse_sw_shadow"
+  },
+  "warehouse_ne": {
+   "file": "PNG/1x/buildings/warehouse_ne.png",
+   "size": [
+    96,
+    80
+   ],
+   "footprint": [
+    2,
+    2
+   ],
+   "anchor": [
+    48,
+    48
+   ],
+   "facing": "ne",
+   "height": 47,
+   "shadow": "warehouse_sw_shadow"
+  },
+  "warehouse_nw": {
+   "file": "PNG/1x/buildings/warehouse_nw.png",
+   "size": [
+    96,
+    80
+   ],
+   "footprint": [
+    2,
+    2
+   ],
+   "anchor": [
+    48,
+    48
+   ],
+   "facing": "nw",
+   "height": 47,
+   "shadow": "warehouse_sw_shadow"
+  },
+  "tavern_front_sw": {
+   "file": "PNG/1x/buildings/tavern_front_sw.png",
+   "size": [
+    48,
+    80
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    56
+   ],
+   "facing": "sw",
+   "height": 43,
+   "shadow": "tavern_front_sw_shadow"
+  },
+  "tavern_front_se": {
+   "file": "PNG/1x/buildings/tavern_front_se.png",
+   "size": [
+    48,
+    80
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    56
+   ],
+   "facing": "se",
+   "height": 43,
+   "shadow": "tavern_front_se_shadow"
+  },
+  "tavern_front_ne": {
+   "file": "PNG/1x/buildings/tavern_front_ne.png",
+   "size": [
+    48,
+    80
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    56
+   ],
+   "facing": "ne",
+   "height": 43,
+   "shadow": "tavern_front_ne_shadow"
+  },
+  "tavern_front_nw": {
+   "file": "PNG/1x/buildings/tavern_front_nw.png",
+   "size": [
+    48,
+    80
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    56
+   ],
+   "facing": "nw",
+   "height": 43,
+   "shadow": "tavern_front_nw_shadow"
+  },
+  "fish_stall_sw": {
+   "file": "PNG/1x/market/fish_stall_sw.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    40
+   ],
+   "facing": "sw",
+   "height": 32,
+   "shadow": "fish_stall_sw_shadow"
+  },
+  "fish_stall_se": {
+   "file": "PNG/1x/market/fish_stall_se.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    40
+   ],
+   "facing": "se",
+   "height": 32,
+   "shadow": "fish_stall_se_shadow"
+  },
+  "fish_stall_ne": {
+   "file": "PNG/1x/market/fish_stall_ne.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    40
+   ],
+   "facing": "ne",
+   "height": 32,
+   "shadow": "fish_stall_ne_shadow"
+  },
+  "fish_stall_nw": {
+   "file": "PNG/1x/market/fish_stall_nw.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    40
+   ],
+   "facing": "nw",
+   "height": 32,
+   "shadow": "fish_stall_nw_shadow"
+  },
+  "net_pile": {
+   "file": "PNG/1x/market/net_pile.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ],
+   "height": 6,
+   "shadow": "net_pile_shadow"
+  },
+  "crane_sw": {
+   "file": "PNG/1x/docks/crane_sw.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "facing": "sw",
+   "height": 47,
+   "shadow": "crane_sw_shadow"
+  },
+  "crane_se": {
+   "file": "PNG/1x/docks/crane_se.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "facing": "se",
+   "height": 47,
+   "shadow": "crane_se_shadow"
+  },
+  "crane_ne": {
+   "file": "PNG/1x/docks/crane_ne.png",
+   "size": [
+    32,
+    80
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "ne",
+   "height": 47,
+   "shadow": "crane_ne_shadow"
+  },
+  "crane_nw": {
+   "file": "PNG/1x/docks/crane_nw.png",
+   "size": [
+    32,
+    80
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "nw",
+   "height": 47,
+   "shadow": "crane_nw_shadow"
+  },
+  "dock_end_sw": {
+   "file": "PNG/1x/docks/dock_end_sw.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "facing": "sw",
+   "height": 16,
+   "shadow": "dock_end_sw_shadow"
+  },
+  "dock_end_se": {
+   "file": "PNG/1x/docks/dock_end_se.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "facing": "se",
+   "height": 16,
+   "shadow": "dock_end_se_shadow"
+  },
+  "dock_end_ne": {
+   "file": "PNG/1x/docks/dock_end_ne.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "facing": "ne",
+   "height": 16,
+   "shadow": "dock_end_se_shadow"
+  },
+  "dock_end_nw": {
+   "file": "PNG/1x/docks/dock_end_nw.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "facing": "nw",
+   "height": 16,
+   "shadow": "dock_end_nw_shadow"
+  },
+  "dock_nwse": {
+   "file": "PNG/1x/docks/dock_nwse.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "height": 11,
+   "planks": "nwse",
+   "shadow": "dock_end_se_shadow"
+  },
+  "dock_nesw": {
+   "file": "PNG/1x/docks/dock_nesw.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ],
+   "height": 11,
+   "planks": "nesw",
+   "shadow": "dock_end_se_shadow"
+  },
+  "bollard": {
+   "file": "PNG/1x/docks/bollard.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 9,
+   "shadow": "bollard_shadow"
+  },
+  "rowboat_sw_f1": {
+   "file": "PNG/1x/ships/rowboat_sw_f1.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "sw",
+   "height": 8,
+   "frame": 1,
+   "floats": true
+  },
+  "rowboat_se_f1": {
+   "file": "PNG/1x/ships/rowboat_se_f1.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "se",
+   "height": 8,
+   "frame": 1,
+   "floats": true
+  },
+  "rowboat_ne_f1": {
+   "file": "PNG/1x/ships/rowboat_ne_f1.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "ne",
+   "height": 8,
+   "frame": 1,
+   "floats": true
+  },
+  "rowboat_nw_f1": {
+   "file": "PNG/1x/ships/rowboat_nw_f1.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "nw",
+   "height": 8,
+   "frame": 1,
+   "floats": true
+  },
+  "rowboat_sw_f2": {
+   "file": "PNG/1x/ships/rowboat_sw_f2.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "sw",
+   "height": 8,
+   "frame": 2,
+   "floats": true
+  },
+  "rowboat_se_f2": {
+   "file": "PNG/1x/ships/rowboat_se_f2.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "se",
+   "height": 8,
+   "frame": 2,
+   "floats": true
+  },
+  "rowboat_ne_f2": {
+   "file": "PNG/1x/ships/rowboat_ne_f2.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "ne",
+   "height": 8,
+   "frame": 2,
+   "floats": true
+  },
+  "rowboat_nw_f2": {
+   "file": "PNG/1x/ships/rowboat_nw_f2.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "nw",
+   "height": 8,
+   "frame": 2,
+   "floats": true
+  },
+  "rowboat_sw_f3": {
+   "file": "PNG/1x/ships/rowboat_sw_f3.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "sw",
+   "height": 8,
+   "frame": 3,
+   "floats": true
+  },
+  "rowboat_se_f3": {
+   "file": "PNG/1x/ships/rowboat_se_f3.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "se",
+   "height": 8,
+   "frame": 3,
+   "floats": true
+  },
+  "rowboat_ne_f3": {
+   "file": "PNG/1x/ships/rowboat_ne_f3.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "ne",
+   "height": 8,
+   "frame": 3,
+   "floats": true
+  },
+  "rowboat_nw_f3": {
+   "file": "PNG/1x/ships/rowboat_nw_f3.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "nw",
+   "height": 8,
+   "frame": 3,
+   "floats": true
+  },
+  "rowboat_sw_f4": {
+   "file": "PNG/1x/ships/rowboat_sw_f4.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "sw",
+   "height": 8,
+   "frame": 4,
+   "floats": true
+  },
+  "rowboat_se_f4": {
+   "file": "PNG/1x/ships/rowboat_se_f4.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "se",
+   "height": 8,
+   "frame": 4,
+   "floats": true
+  },
+  "rowboat_ne_f4": {
+   "file": "PNG/1x/ships/rowboat_ne_f4.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    8
+   ],
+   "facing": "ne",
+   "height": 8,
+   "frame": 4,
+   "floats": true
+  },
+  "rowboat_nw_f4": {
+   "file": "PNG/1x/ships/rowboat_nw_f4.png",
+   "size": [
+    48,
+    32
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    8
+   ],
+   "facing": "nw",
+   "height": 8,
+   "frame": 4,
+   "floats": true
+  },
+  "sloop_sw_f1": {
+   "file": "PNG/1x/ships/sloop_sw_f1.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "sw",
+   "height": 68,
+   "frame": 1,
+   "floats": true
+  },
+  "sloop_se_f1": {
+   "file": "PNG/1x/ships/sloop_se_f1.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "se",
+   "height": 68,
+   "frame": 1,
+   "floats": true
+  },
+  "sloop_ne_f1": {
+   "file": "PNG/1x/ships/sloop_ne_f1.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "ne",
+   "height": 68,
+   "frame": 1,
+   "floats": true
+  },
+  "sloop_nw_f1": {
+   "file": "PNG/1x/ships/sloop_nw_f1.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "nw",
+   "height": 68,
+   "frame": 1,
+   "floats": true
+  },
+  "sloop_sw_f2": {
+   "file": "PNG/1x/ships/sloop_sw_f2.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "sw",
+   "height": 68,
+   "frame": 2,
+   "floats": true
+  },
+  "sloop_se_f2": {
+   "file": "PNG/1x/ships/sloop_se_f2.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "se",
+   "height": 68,
+   "frame": 2,
+   "floats": true
+  },
+  "sloop_ne_f2": {
+   "file": "PNG/1x/ships/sloop_ne_f2.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "ne",
+   "height": 68,
+   "frame": 2,
+   "floats": true
+  },
+  "sloop_nw_f2": {
+   "file": "PNG/1x/ships/sloop_nw_f2.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "nw",
+   "height": 68,
+   "frame": 2,
+   "floats": true
+  },
+  "sloop_sw_f3": {
+   "file": "PNG/1x/ships/sloop_sw_f3.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "sw",
+   "height": 68,
+   "frame": 3,
+   "floats": true
+  },
+  "sloop_se_f3": {
+   "file": "PNG/1x/ships/sloop_se_f3.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "se",
+   "height": 68,
+   "frame": 3,
+   "floats": true
+  },
+  "sloop_ne_f3": {
+   "file": "PNG/1x/ships/sloop_ne_f3.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "ne",
+   "height": 68,
+   "frame": 3,
+   "floats": true
+  },
+  "sloop_nw_f3": {
+   "file": "PNG/1x/ships/sloop_nw_f3.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "nw",
+   "height": 68,
+   "frame": 3,
+   "floats": true
+  },
+  "sloop_sw_f4": {
+   "file": "PNG/1x/ships/sloop_sw_f4.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "sw",
+   "height": 68,
+   "frame": 4,
+   "floats": true
+  },
+  "sloop_se_f4": {
+   "file": "PNG/1x/ships/sloop_se_f4.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "se",
+   "height": 68,
+   "frame": 4,
+   "floats": true
+  },
+  "sloop_ne_f4": {
+   "file": "PNG/1x/ships/sloop_ne_f4.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    3
+   ],
+   "anchor": [
+    48,
+    64
+   ],
+   "facing": "ne",
+   "height": 68,
+   "frame": 4,
+   "floats": true
+  },
+  "sloop_nw_f4": {
+   "file": "PNG/1x/ships/sloop_nw_f4.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    3,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ],
+   "facing": "nw",
+   "height": 68,
+   "frame": 4,
+   "floats": true
+  },
+  "merchant_ship_sw_f1": {
+   "file": "PNG/1x/ships/merchant_ship_sw_f1.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    80
+   ],
+   "facing": "sw",
+   "height": 86,
+   "frame": 1,
+   "floats": true
+  },
+  "merchant_ship_se_f1": {
+   "file": "PNG/1x/ships/merchant_ship_se_f1.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "facing": "se",
+   "height": 86,
+   "frame": 1,
+   "floats": true
+  },
+  "merchant_ship_ne_f1": {
+   "file": "PNG/1x/ships/merchant_ship_ne_f1.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    64
+   ],
+   "facing": "ne",
+   "height": 86,
+   "frame": 1,
+   "floats": true
+  },
+  "merchant_ship_nw_f1": {
+   "file": "PNG/1x/ships/merchant_ship_nw_f1.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    64
+   ],
+   "facing": "nw",
+   "height": 86,
+   "frame": 1,
+   "floats": true
+  },
+  "merchant_ship_sw_f2": {
+   "file": "PNG/1x/ships/merchant_ship_sw_f2.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    80
+   ],
+   "facing": "sw",
+   "height": 86,
+   "frame": 2,
+   "floats": true
+  },
+  "merchant_ship_se_f2": {
+   "file": "PNG/1x/ships/merchant_ship_se_f2.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "facing": "se",
+   "height": 86,
+   "frame": 2,
+   "floats": true
+  },
+  "merchant_ship_ne_f2": {
+   "file": "PNG/1x/ships/merchant_ship_ne_f2.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    64
+   ],
+   "facing": "ne",
+   "height": 86,
+   "frame": 2,
+   "floats": true
+  },
+  "merchant_ship_nw_f2": {
+   "file": "PNG/1x/ships/merchant_ship_nw_f2.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    64
+   ],
+   "facing": "nw",
+   "height": 86,
+   "frame": 2,
+   "floats": true
+  },
+  "merchant_ship_sw_f3": {
+   "file": "PNG/1x/ships/merchant_ship_sw_f3.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    80
+   ],
+   "facing": "sw",
+   "height": 86,
+   "frame": 3,
+   "floats": true
+  },
+  "merchant_ship_se_f3": {
+   "file": "PNG/1x/ships/merchant_ship_se_f3.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "facing": "se",
+   "height": 86,
+   "frame": 3,
+   "floats": true
+  },
+  "merchant_ship_ne_f3": {
+   "file": "PNG/1x/ships/merchant_ship_ne_f3.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    64
+   ],
+   "facing": "ne",
+   "height": 86,
+   "frame": 3,
+   "floats": true
+  },
+  "merchant_ship_nw_f3": {
+   "file": "PNG/1x/ships/merchant_ship_nw_f3.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    64
+   ],
+   "facing": "nw",
+   "height": 86,
+   "frame": 3,
+   "floats": true
+  },
+  "merchant_ship_sw_f4": {
+   "file": "PNG/1x/ships/merchant_ship_sw_f4.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    80
+   ],
+   "facing": "sw",
+   "height": 86,
+   "frame": 4,
+   "floats": true
+  },
+  "merchant_ship_se_f4": {
+   "file": "PNG/1x/ships/merchant_ship_se_f4.png",
+   "size": [
+    96,
+    128
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "facing": "se",
+   "height": 86,
+   "frame": 4,
+   "floats": true
+  },
+  "merchant_ship_ne_f4": {
+   "file": "PNG/1x/ships/merchant_ship_ne_f4.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    2,
+    4
+   ],
+   "anchor": [
+    64,
+    64
+   ],
+   "facing": "ne",
+   "height": 86,
+   "frame": 4,
+   "floats": true
+  },
+  "merchant_ship_nw_f4": {
+   "file": "PNG/1x/ships/merchant_ship_nw_f4.png",
+   "size": [
+    96,
+    112
+   ],
+   "footprint": [
+    4,
+    2
+   ],
+   "anchor": [
+    32,
+    64
+   ],
+   "facing": "nw",
+   "height": 86,
+   "frame": 4,
+   "floats": true
+  },
+  "barrel": {
+   "file": "PNG/1x/cargo/barrel.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 13,
+   "shadow": "barrel_shadow"
+  },
+  "cargo_crates": {
+   "file": "PNG/1x/cargo/cargo_crates.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 26,
+   "shadow": "cargo_crates_shadow"
+  },
+  "anchor": {
+   "file": "PNG/1x/cargo/anchor.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 21,
+   "shadow": "anchor_shadow"
+  },
+  "rope_coil": {
+   "file": "PNG/1x/cargo/rope_coil.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "height": 7,
+   "shadow": "rope_coil_shadow"
+  },
+  "cannon_sw": {
+   "file": "PNG/1x/defence/cannon_sw.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "facing": "sw",
+   "height": 12,
+   "shadow": "cannon_sw_shadow"
+  },
+  "cannon_se": {
+   "file": "PNG/1x/defence/cannon_se.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "facing": "se",
+   "height": 12,
+   "shadow": "cannon_se_shadow"
+  },
+  "cannon_ne": {
+   "file": "PNG/1x/defence/cannon_ne.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "facing": "ne",
+   "height": 12,
+   "shadow": "cannon_ne_shadow"
+  },
+  "cannon_nw": {
+   "file": "PNG/1x/defence/cannon_nw.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ],
+   "facing": "nw",
+   "height": 12,
+   "shadow": "cannon_nw_shadow"
+  },
+  "lamp_post": {
+   "file": "PNG/1x/lights/lamp_post.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "height": 43,
+   "shadow": "lamp_post_shadow"
+  },
+  "lighthouse_f1": {
+   "file": "PNG/1x/lights/lighthouse_f1.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "height": 87,
+   "frame": 1,
+   "shadow": "lighthouse_shadow"
+  },
+  "lighthouse_f2": {
+   "file": "PNG/1x/lights/lighthouse_f2.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "height": 87,
+   "frame": 2,
+   "shadow": "lighthouse_shadow"
+  },
+  "lighthouse_f3": {
+   "file": "PNG/1x/lights/lighthouse_f3.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "height": 87,
+   "frame": 3,
+   "shadow": "lighthouse_shadow"
+  },
+  "lighthouse_f4": {
+   "file": "PNG/1x/lights/lighthouse_f4.png",
+   "size": [
+    64,
+    96
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    80
+   ],
+   "height": 87,
+   "frame": 4,
+   "shadow": "lighthouse_shadow"
+  },
+  "seagull_f1": {
+   "file": "PNG/1x/birds/seagull_f1.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "height": 34,
+   "frame": 1,
+   "shadow": "seagull_shadow"
+  },
+  "seagull_f2": {
+   "file": "PNG/1x/birds/seagull_f2.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "height": 34,
+   "frame": 2,
+   "shadow": "seagull_shadow"
+  },
+  "seagull_f3": {
+   "file": "PNG/1x/birds/seagull_f3.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "height": 34,
+   "frame": 3,
+   "shadow": "seagull_shadow"
+  },
+  "seagull_f4": {
+   "file": "PNG/1x/birds/seagull_f4.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "height": 34,
+   "frame": 4,
+   "shadow": "seagull_shadow"
+  },
+  "life_ring_ne": {
+   "file": "PNG/1x/decor/life_ring_ne.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "wall": "ne",
+   "on_wall": true
+  },
+  "life_ring_nw": {
+   "file": "PNG/1x/decor/life_ring_nw.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "wall": "nw",
+   "on_wall": true
+  },
+  "ship_wheel_ne": {
+   "file": "PNG/1x/decor/ship_wheel_ne.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "wall": "ne",
+   "on_wall": true
+  },
+  "ship_wheel_nw": {
+   "file": "PNG/1x/decor/ship_wheel_nw.png",
+   "size": [
+    32,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ],
+   "wall": "nw",
+   "on_wall": true
+  },
+  "hanging_net_ne": {
+   "file": "PNG/1x/decor/hanging_net_ne.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "ne",
+   "on_wall": true
+  },
+  "hanging_net_nw": {
+   "file": "PNG/1x/decor/hanging_net_nw.png",
+   "size": [
+    32,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ],
+   "wall": "nw",
+   "on_wall": true
+  },
+  "warehouse_sw_shadow": {
+   "file": "PNG/1x/shadows/warehouse_sw_shadow.png",
+   "size": [
+    112,
+    80
+   ],
+   "footprint": [
+    2,
+    2
+   ],
+   "anchor": [
+    48,
+    48
+   ]
+  },
+  "tavern_front_sw_shadow": {
+   "file": "PNG/1x/shadows/tavern_front_sw_shadow.png",
+   "size": [
+    80,
+    80
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    56
+   ]
+  },
+  "tavern_front_se_shadow": {
+   "file": "PNG/1x/shadows/tavern_front_se_shadow.png",
+   "size": [
+    64,
+    80
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    56
+   ]
+  },
+  "tavern_front_ne_shadow": {
+   "file": "PNG/1x/shadows/tavern_front_ne_shadow.png",
+   "size": [
+    64,
+    80
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    56
+   ]
+  },
+  "tavern_front_nw_shadow": {
+   "file": "PNG/1x/shadows/tavern_front_nw_shadow.png",
+   "size": [
+    80,
+    80
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    56
+   ]
+  },
+  "fish_stall_sw_shadow": {
+   "file": "PNG/1x/shadows/fish_stall_sw_shadow.png",
+   "size": [
+    64,
+    64
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    40
+   ]
+  },
+  "fish_stall_se_shadow": {
+   "file": "PNG/1x/shadows/fish_stall_se_shadow.png",
+   "size": [
+    64,
+    64
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    40
+   ]
+  },
+  "fish_stall_ne_shadow": {
+   "file": "PNG/1x/shadows/fish_stall_ne_shadow.png",
+   "size": [
+    64,
+    64
+   ],
+   "footprint": [
+    2,
+    1
+   ],
+   "anchor": [
+    16,
+    40
+   ]
+  },
+  "fish_stall_nw_shadow": {
+   "file": "PNG/1x/shadows/fish_stall_nw_shadow.png",
+   "size": [
+    64,
+    64
+   ],
+   "footprint": [
+    1,
+    2
+   ],
+   "anchor": [
+    32,
+    40
+   ]
+  },
+  "crane_sw_shadow": {
+   "file": "PNG/1x/shadows/crane_sw_shadow.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ]
+  },
+  "crane_se_shadow": {
+   "file": "PNG/1x/shadows/crane_se_shadow.png",
+   "size": [
+    64,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ]
+  },
+  "crane_ne_shadow": {
+   "file": "PNG/1x/shadows/crane_ne_shadow.png",
+   "size": [
+    64,
+    80
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ]
+  },
+  "crane_nw_shadow": {
+   "file": "PNG/1x/shadows/crane_nw_shadow.png",
+   "size": [
+    48,
+    80
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    64
+   ]
+  },
+  "cannon_sw_shadow": {
+   "file": "PNG/1x/shadows/cannon_sw_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "cannon_se_shadow": {
+   "file": "PNG/1x/shadows/cannon_se_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "cannon_ne_shadow": {
+   "file": "PNG/1x/shadows/cannon_ne_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "cannon_nw_shadow": {
+   "file": "PNG/1x/shadows/cannon_nw_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "dock_end_sw_shadow": {
+   "file": "PNG/1x/shadows/dock_end_sw_shadow.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  "dock_end_se_shadow": {
+   "file": "PNG/1x/shadows/dock_end_se_shadow.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  "dock_end_nw_shadow": {
+   "file": "PNG/1x/shadows/dock_end_nw_shadow.png",
+   "size": [
+    64,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    16
+   ]
+  },
+  "barrel_shadow": {
+   "file": "PNG/1x/shadows/barrel_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "cargo_crates_shadow": {
+   "file": "PNG/1x/shadows/cargo_crates_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "anchor_shadow": {
+   "file": "PNG/1x/shadows/anchor_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "rope_coil_shadow": {
+   "file": "PNG/1x/shadows/rope_coil_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "net_pile_shadow": {
+   "file": "PNG/1x/shadows/net_pile_shadow.png",
+   "size": [
+    32,
+    16
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    0
+   ]
+  },
+  "bollard_shadow": {
+   "file": "PNG/1x/shadows/bollard_shadow.png",
+   "size": [
+    32,
+    32
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    16
+   ]
+  },
+  "lamp_post_shadow": {
+   "file": "PNG/1x/shadows/lamp_post_shadow.png",
+   "size": [
+    48,
+    64
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    48
+   ]
+  },
+  "lighthouse_shadow": {
+   "file": "PNG/1x/shadows/lighthouse_shadow.png",
+   "size": [
+    80,
+    96
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    32,
+    80
+   ]
+  },
+  "seagull_shadow": {
+   "file": "PNG/1x/shadows/seagull_shadow.png",
+   "size": [
+    48,
+    48
+   ],
+   "footprint": [
+    1,
+    1
+   ],
+   "anchor": [
+    16,
+    32
+   ]
+  }
+ }
+}

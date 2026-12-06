@@ -5,6 +5,7 @@ Reads the purchased zips directly (they stay outside the repo; never commit them
   <assets>/isometric-tileset-pixel-art-32x32-blocks-buildings-full-pack.zip      (Gridwright Isometric Tiles v1.0)
   <assets>/isometric-characters-pixel-art-8-directions-animated-full-pack.zip    (Gridwright Isometric Characters v1.0)
   <assets>/isometric-interiors-pixel-art-32x32-furniture-walls-full-pack.zip     (Gridwright Isometric Interiors v1.0)
+  <assets>/isometric-harbor-pixel-art-port-ships-docks-lighthouse-full-pack.zip  (Gridwright Isometric Harbor v1.0)
 Default <assets> is ~/Developer/GODOT/assets. Only 2x files are copied (2x = our 64x32 tiles; 1x/3x/Preview are not).
 
 Writes:
@@ -21,6 +22,11 @@ Writes:
   game/resources/props/interiors/*.tres        one PropData per letter in INTERIOR_PROPS (furniture)
   game/resources/props/interior_props.tres     PropSetData for interiors (AreaData.Props of an interior)
   game/resources/interiors/walls_<style>.tres  WallFinishData per style in WALL_STYLES (AreaData.Walls)
+  game/art/gridwright/harbor/     Sheets/<HARBOR_SHEETS>_2x.png + .json only, isometric.json, LICENSE.txt, README.txt
+  game/resources/props/harbor/*.tres           one PropData per letter in HARBOR_PROPS / HARBOR_OBJECTS (listed in the
+                                                outdoor set gridwright_props.tres, after the Tiles letters)
+  game/resources/harbor/dock_deck.tres         DeckFinishData: the dock deck pieces drawn on '+' cells
+  The TileSet also gets source 3: the harbor floors (water for '~').
 
 Usage: python3 tools/gen_gridwright_resources.py [--assets DIR]   (from anywhere; safe to re-run)
 """
@@ -65,6 +71,27 @@ INTERIOR_OBJECTS = {
     "R": ("dresser_sw", "Dresser"),
     "V": ("tavern_table_se", "Table"),
 }
+HARBOR_ZIP = "isometric-harbor-pixel-art-port-ships-docks-lighthouse-full-pack.zip"
+HARBOR_DIR = "art/gridwright/harbor"
+# Only the harbor sheets we use (2x): floors (water), docks (deck pieces), the props below and their shadows.
+HARBOR_SHEETS = ["floors", "docks", "ships", "buildings", "market", "lights", "water", "cargo", "shadows"]
+# Harbor letters. Outdoor maps share one letter set (gridwright_props.tres), so these take letters the Tiles props
+# leave free. Ships and buoys float: put them on water ('~') cells, one cell off the shore.
+HARBOR_PROPS = {
+    "q": ("rope_coil", "Rope coil"),
+    "y": ("anchor", "Anchor"),
+}
+HARBOR_OBJECTS = {
+    "B": ("rowboat_se", "Rowboat"),
+    "W": ("warehouse_sw", "Warehouse"),
+    "F": ("fish_stall_sw", "Fish stall"),
+    "K": ("crane_ne", "Crane"),
+    "H": ("lighthouse", "Lighthouse"),
+    "U": ("buoy", "Buoy"),
+}
+# DeckFinishData property -> harbor sprite (Game.Core.World.DeckPiece names).
+DECK_PIECES = {"Nesw": "dock_nesw", "Nwse": "dock_nwse", "EndNe": "dock_end_ne", "EndNw": "dock_end_nw",
+               "EndSe": "dock_end_se", "EndSw": "dock_end_sw"}
 SCALE = 2
 
 # Characters to vendor (2x sheets). knight = player, skeleton = the Bandit enemy for now.
@@ -193,18 +220,19 @@ def zip_prefix(z, folder_name):
     sys.exit(f"{folder_name}/ not found in zip")
 
 # --- TileSet -------------------------------------------------------------------------------------------------------
-def tileset(sheets):
-    def cells(sheet, rh):
+def tileset(sheets, hsheets):
+    def cells(sheet, rh, src=None):
         out = []
-        for name, r in sheets[sheet]["sprites"].items():
+        for name, r in (src or sheets)[sheet]["sprites"].items():
             assert r["w"] == 64 and r["h"] == rh and r["x"] % 64 == 0 and r["y"] % rh == 0, (sheet, name, r)
             out.append((r["x"] // 64, r["y"] // rh, name))
         return out
     diamond = "PackedVector2Array(0, -16, 32, 0, 0, 16, -32, 0)"
-    lines = ['[gd_resource type="TileSet" load_steps=7 format=3]', "",
+    lines = ['[gd_resource type="TileSet" load_steps=9 format=3]', "",
              f'[ext_resource type="Texture2D" path="res://{TILES_DIR}/Sheets/floors_2x.png" id="1_floors"]',
              f'[ext_resource type="Texture2D" path="res://{TILES_DIR}/Sheets/blocks_2x.png" id="2_blocks"]',
-             f'[ext_resource type="Texture2D" path="res://{TILES_DIR}/Sheets/fences_2x.png" id="3_fences"]', ""]
+             f'[ext_resource type="Texture2D" path="res://{TILES_DIR}/Sheets/fences_2x.png" id="3_fences"]',
+             f'[ext_resource type="Texture2D" path="res://{HARBOR_DIR}/Sheets/floors_2x.png" id="4_harbor_floors"]', ""]
     lines += ['[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_floors"]',
               'resource_name = "floors"', 'texture = ExtResource("1_floors")', "texture_region_size = Vector2i(64, 32)"]
     for x, y, _ in cells("floors", 32):
@@ -217,11 +245,18 @@ def tileset(sheets):
             # cell blocks (world layer), like the placeholder walls. Y-sort at the cell centre (y_sort_origin 0).
             lines += [f"{x}:{y}/0 = 0", f"{x}:{y}/0/texture_origin = Vector2i(0, 16)",
                       f"{x}:{y}/0/physics_layer_0/polygon_0/points = {diamond}"]
+    # Harbor floors (water, deep water, cobble, sand, wharf boards; 3 variants each), flat like source 0, no collision
+    # (water cells are blocked by a body the level builds, like room walls).
+    lines += ["", '[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_harbor_floors"]',
+              'resource_name = "harbor_floors"', 'texture = ExtResource("4_harbor_floors")', "texture_region_size = Vector2i(64, 32)"]
+    for x, y, _ in cells("floors", 32, hsheets):
+        lines.append(f"{x}:{y}/0 = 0")
     lines += ["", "[resource]", "tile_shape = 1", "tile_layout = 5", "tile_size = Vector2i(64, 32)",
               "physics_layer_0/collision_layer = 1", "physics_layer_0/collision_mask = 0",
               'sources/0 = SubResource("TileSetAtlasSource_floors")',
               'sources/1 = SubResource("TileSetAtlasSource_blocks")',
-              'sources/2 = SubResource("TileSetAtlasSource_fences")', ""]
+              'sources/2 = SubResource("TileSetAtlasSource_fences")',
+              'sources/3 = SubResource("TileSetAtlasSource_harbor_floors")', ""]
     write("resources/tilesets/gridwright_2x.tres", "\n".join(lines))
 
 # --- Props ---------------------------------------------------------------------------------------------------------
@@ -304,6 +339,25 @@ def wall_finish(style, iso, sheets):
     head += "".join(f'[ext_resource type="{t}" path="{p}" id="{i}"]\n' for t, p, i in ext) + "\n"
     write(f"resources/interiors/walls_{style}.tres", head + "\n".join(subs) + "\n" + "\n".join(body) + "\n")
 
+def deck_finish(iso, sheets):
+    ext = [("Script", "res://src/Data/DeckFinishData.cs", "1_script"),
+           ("Texture2D", f"res://{HARBOR_DIR}/Sheets/docks_2x.png", "2_sheet")]
+    subs, body = [], ["[resource]", 'script = ExtResource("1_script")']
+    for prop, name in DECK_PIECES.items():
+        r, e = sheets["docks"]["sprites"][name], iso[name]
+        assert (r["w"], r["h"]) == (e["size"][0] * SCALE, e["size"][1] * SCALE), name
+        assert e["anchor"] == iso["dock_nesw"]["anchor"], name
+        subs.append(f'[sub_resource type="AtlasTexture" id="AtlasTexture_{name}"]\natlas = ExtResource("2_sheet")\n'
+                    f'region = Rect2({r["x"]}, {r["y"]}, {r["w"]}, {r["h"]})\n')
+        body.append(f'{prop} = SubResource("AtlasTexture_{name}")')
+    ax, ay = iso["dock_nesw"]["anchor"]
+    body.append(f"Anchor = Vector2({ax * SCALE}, {ay * SCALE})")
+    # The plank deck stands this high on its posts; the level draws it that much lower so the deck is at ground level.
+    body.append(f"Lift = {float(iso['dock_nesw']['height'] * SCALE)}")
+    head = f'[gd_resource type="Resource" script_class="DeckFinishData" load_steps={len(ext) + len(subs) + 1} format=3]\n\n'
+    head += "".join(f'[ext_resource type="{t}" path="{p}" id="{i}"]\n' for t, p, i in ext) + "\n"
+    write("resources/harbor/dock_deck.tres", head + "\n".join(subs) + "\n" + "\n".join(body) + "\n")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--assets", default=os.path.expanduser("~/Developer/GODOT/assets"))
@@ -342,16 +396,31 @@ def main():
             total += copy_from_zip(z, pre, f, f"{INTERIORS_DIR}/{f}")
         iiso = json.loads(z.read(pre + "isometric.json"))["sprites"]
 
-    tileset(sheets)
+    with zipfile.ZipFile(os.path.join(args.assets, HARBOR_ZIP)) as z:
+        pre = zip_prefix(z, "Gridwright Isometric Harbor")
+        hsheets = {}
+        for cat in HARBOR_SHEETS:
+            for ext_ in ("png", "json"):
+                total += copy_from_zip(z, pre, f"Sheets/{cat}_2x.{ext_}", f"{HARBOR_DIR}/Sheets/{cat}_2x.{ext_}")
+            hsheets[cat] = json.loads(z.read(f"{pre}Sheets/{cat}_2x.json"))
+        for f in ("isometric.json", "LICENSE.txt", "README.txt"):
+            total += copy_from_zip(z, pre, f, f"{HARBOR_DIR}/{f}")
+        hiso = json.loads(z.read(pre + "isometric.json"))["sprites"]
+
+    tileset(sheets, hsheets)
     rels = [prop_resource(g, s, t, iso, sheets, False) for g, (s, t) in PROPS.items()]
     rels += [prop_resource(g, s, t, iso, sheets, True) for g, (s, t) in OBJECTS.items()]
+    hdir = (HARBOR_DIR, "resources/props/harbor")
+    rels += [prop_resource(g, s, t, hiso, hsheets, False, *hdir) for g, (s, t) in HARBOR_PROPS.items()]
+    rels += [prop_resource(g, s, t, hiso, hsheets, True, *hdir) for g, (s, t) in HARBOR_OBJECTS.items()]
     prop_set(rels, "resources/props/gridwright_props.tres")
     irels = [prop_resource(g, s, t, iiso, isheets, False, INTERIORS_DIR, "resources/props/interiors") for g, (s, t) in INTERIOR_PROPS.items()]
     irels += [prop_resource(g, s, t, iiso, isheets, True, INTERIORS_DIR, "resources/props/interiors") for g, (s, t) in INTERIOR_OBJECTS.items()]
     prop_set(irels, "resources/props/interior_props.tres")
     for style in WALL_STYLES: wall_finish(style, iiso, isheets)
+    deck_finish(hiso, hsheets)
     print(f"Copied {total / 1024:.0f} KiB of Gridwright files; wrote the TileSet, {len(rels)} + {len(irels)} PropData, "
-          f"the two prop sets and {len(WALL_STYLES)} wall finishes.")
+          f"the two prop sets, {len(WALL_STYLES)} wall finishes and the dock deck.")
 
 if __name__ == "__main__":
     main()
