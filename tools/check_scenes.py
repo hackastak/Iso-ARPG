@@ -22,6 +22,13 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     count >= 1; every quest is listed in a QuestBookData
   - every ChapterData resource: id set and unique, title set, its quests are in the quest book and each quest is in
     at most one chapter (Requirements are reserved and not checked)
+  - every DialogueData resource: id set and unique; node ids set and unique, each node has text and is reachable
+    (an Entry node, or the target of a choice); choice targets exist; at least one Entry and the last Entry has no
+    conditions; at most 9 choices, and a node's choices are all text or all "continue" (empty text); conditions and
+    actions name existing quests and items (HasItem / GiveItem / TakeItem counts >= 1) and valid flag names
+  - every NpcData resource: id set and unique, display name, a Sprite and a DialogueData; every NpcPlacementData (in an
+    AreaData's Npcs): the NPC exists, the cell is plain floor in the area's map, no two NPCs share a cell, facing 0-7;
+    TalkTo quest objectives name an existing NPC id
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -247,6 +254,7 @@ db_text = open(db_path, encoding="utf-8").read() if os.path.exists(db_path) else
 for res, full, text in tres_files("ItemData"):
     if f'path="{res}"' in db_text: item_ids[res] = res_id(text, full)
 enemy_ids = {res_id(text, full) for res, full, text in tres_files("EnemyData")}
+npc_ids = {(re.search(r'^Id = "([^"]*)"', text, re.M) or [None, ""])[1] for res, full, text in tres_files("NpcData")}
 KINDS = {0: "KillCount", 1: "ReachArea", 2: "CollectItem", 3: "TalkTo"}
 
 quests = {}  # res path -> id
@@ -279,6 +287,7 @@ for res, full, text in tres_files("QuestData"):
         if kind == 0 and target not in enemy_ids: errors.append(f"{w}: enemy type '{target}' doesn't exist (EnemyData Id)")
         if kind == 1 and target not in areas: errors.append(f"{w}: area '{target}' doesn't exist")
         if kind == 2 and target not in item_ids.values(): errors.append(f"{w}: item '{target}' is not in item_database.tres")
+        if kind == 3 and target not in npc_ids: errors.append(f"{w}: NPC '{target}' doesn't exist (NpcData Id)")
     for n, sid in enumerate(array_refs(main.get("Rewards"), "SubResource"), 1):
         r = subs.get(sid, {})
         ref = array_refs(r.get("Item"), "ExtResource")
@@ -320,6 +329,130 @@ for res, full, text in tres_files("ChapterData"):
         elif q in chapter_of: errors.append(f"{rel}: quest {q} is also in chapter '{chapter_of[q]}'")
         else: chapter_of[q] = cid
 if quests: infos.append(f"quests: {len(quests)} in {len(books)} book(s), {len(chapter_ids)} chapter(s): {', '.join(sorted(quests.values()))}")
+
+# --- dialogues, NPCs and where they stand ---------------------------------------------------------------
+COND_KINDS = {0: "QuestNotStarted", 1: "QuestActive", 2: "QuestComplete", 3: "HasItem", 4: "FlagSet", 5: "FlagNotSet"}
+ACT_KINDS = {0: "StartQuest", 1: "GiveItem", 2: "TakeItem", 3: "SetFlag", 4: "ClearFlag"}
+FLAG = re.compile(r"[A-Za-z0-9_]+")
+all_quest_ids = set(quest_seen)
+all_item_ids = set(item_ids.values())
+
+def check_effects(rel, where, subs, ids, is_cond):
+    kinds = COND_KINDS if is_cond else ACT_KINDS
+    what = "condition" if is_cond else "action"
+    for sid in ids:
+        c = subs.get(sid, {})
+        k = int(c.get("Kind", "1" if is_cond else "3"))
+        t, n = unq(c.get("Target")), int(c.get("Count", "1"))
+        w = f"{rel}: {where}: {what} {kinds.get(k, k)}"
+        if k not in kinds: errors.append(f"{w}: unknown Kind"); continue
+        if not t: errors.append(f"{w}: no Target"); continue
+        quest_kind = (k in (0, 1, 2)) if is_cond else (k == 0)
+        item_kind = (k == 3) if is_cond else (k in (1, 2))
+        flag_kind = (k in (4, 5)) if is_cond else (k in (3, 4))
+        if quest_kind and t not in all_quest_ids: errors.append(f"{w}: quest '{t}' doesn't exist")
+        if item_kind:
+            if n < 1: errors.append(f"{w}: Count {n} must be >= 1")
+            if t not in all_item_ids: errors.append(f"{w}: item '{t}' is not in item_database.tres")
+        if flag_kind and not FLAG.fullmatch(t): errors.append(f"{w}: flag name '{t}' must be letters, digits and underscores")
+
+dialogue_ids = {}  # res path -> id
+dialogue_seen = {}
+for res, full, text in tres_files("DialogueData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    did = unq(main.get("Id"))
+    dialogue_ids[res] = did
+    if not did: errors.append(f"{rel}: dialogue has no Id"); continue
+    if did in dialogue_seen: errors.append(f"{rel}: duplicate dialogue id '{did}' (also {dialogue_seen[did]})")
+    dialogue_seen[did] = rel
+    if main.get("IsTestData") == "true": infos.append(f"dialogue {did} is TEST DATA ({rel})")
+    nodes = {}
+    order = []
+    for sid in array_refs(main.get("Nodes"), "SubResource"):
+        n = subs.get(sid, {})
+        nid = unq(n.get("Id"))
+        if not nid: errors.append(f"{rel}: a node has no Id"); continue
+        if nid in nodes: errors.append(f"{rel}: duplicate node id '{nid}'")
+        nodes[nid] = n
+        order.append(nid)
+    if not nodes: errors.append(f"{rel}: dialogue {did} has no nodes"); continue
+    entries = [i for i in order if nodes[i].get("Entry") == "true"]
+    if not entries: errors.append(f"{rel}: dialogue {did} has no Entry node")
+    elif array_refs(nodes[entries[-1]].get("Conditions"), "SubResource"):
+        errors.append(f"{rel}: the last Entry node '{entries[-1]}' has conditions, so the conversation might not start")
+    reach, todo = set(entries), list(entries)
+    while todo:
+        for cid in array_refs(nodes[todo.pop()].get("Choices"), "SubResource"):
+            nxt = unq(subs.get(cid, {}).get("Next"))
+            if nxt in nodes and nxt not in reach: reach.add(nxt); todo.append(nxt)
+    for nid in order:
+        n, w = nodes[nid], f"node '{nid}'"
+        if not unq(n.get("Text")).strip(): errors.append(f"{rel}: {w} has no Text")
+        if nid not in reach: errors.append(f"{rel}: {w} is unreachable (not an Entry and no choice leads to it)")
+        check_effects(rel, w, subs, array_refs(n.get("Conditions"), "SubResource"), True)
+        check_effects(rel, w, subs, array_refs(n.get("Actions"), "SubResource"), False)
+        choices = array_refs(n.get("Choices"), "SubResource")
+        if len(choices) > 9: errors.append(f"{rel}: {w} has {len(choices)} choices (at most 9)")
+        blank = [not unq(subs.get(c, {}).get("Text")).strip() for c in choices]
+        if any(blank) and not all(blank): errors.append(f"{rel}: {w} mixes continue links (empty Text) and text choices")
+        for i, cid in enumerate(choices, 1):
+            c = subs.get(cid, {})
+            nxt = unq(c.get("Next"))
+            if nxt and nxt not in nodes: errors.append(f"{rel}: {w} choice {i} leads to unknown node '{nxt}'")
+            check_effects(rel, f"{w} choice {i}", subs, array_refs(c.get("Conditions"), "SubResource"), True)
+            check_effects(rel, f"{w} choice {i}", subs, array_refs(c.get("Actions"), "SubResource"), False)
+
+npcs = {}  # res path -> id
+npc_seen = {}
+used_dialogues = set()
+for res, full, text in tres_files("NpcData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    nid = unq(main.get("Id"))
+    npcs[res] = nid
+    if not nid: errors.append(f"{rel}: NPC has no Id"); continue
+    if nid in npc_seen: errors.append(f"{rel}: duplicate NPC id '{nid}' (also {npc_seen[nid]})")
+    npc_seen[nid] = rel
+    if not unq(main.get("DisplayName")).strip(): errors.append(f"{rel}: NPC {nid} has no DisplayName")
+    if not array_refs(main.get("Sprite"), "ExtResource"): errors.append(f"{rel}: NPC {nid} has no Sprite")
+    d = array_refs(main.get("Dialogue"), "ExtResource")
+    if not d: errors.append(f"{rel}: NPC {nid} has no Dialogue")
+    elif ext.get(d[0]) not in dialogue_ids: errors.append(f"{rel}: NPC {nid} dialogue {ext.get(d[0])} is not a DialogueData")
+    else: used_dialogues.add(ext[d[0]])
+    if main.get("IsTestData") == "true": infos.append(f"npc {nid} is TEST DATA ({rel})")
+for res, did in dialogue_ids.items():
+    if res not in used_dialogues: infos.append(f"dialogue {did} ({res}) is not used by any NPC")
+
+FLOORS = set(".,:;='+")
+placed = 0
+for res, full, text in tres_files("AreaData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    aid = unq(main.get("Id"))
+    rows = (areas.get(aid, (None, None, None))[1] or "").replace("\r\n", "\n").split("\n")
+    cells = set()
+    for n, sid in enumerate(array_refs(main.get("Npcs"), "SubResource"), 1):
+        p = subs.get(sid, {})
+        ref = array_refs(p.get("Npc"), "ExtResource")
+        x, y, f = int(p.get("CellX", "0")), int(p.get("CellY", "0")), int(p.get("Facing", "3"))
+        w = f"{rel}: NPC placement {n}"
+        if not ref or ext.get(ref[0]) not in npcs: errors.append(f"{w}: no NpcData"); continue
+        w += f" ({npcs[ext[ref[0]]]} at {x},{y})"
+        placed += 1
+        if (x, y) in cells: errors.append(f"{w}: another NPC stands on the same cell")
+        cells.add((x, y))
+        if not 0 <= f <= 7: errors.append(f"{w}: Facing {f} must be 0-7")
+        if not (0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] in FLOORS):
+            errors.append(f"{w}: the cell is not plain floor in the map (a wall, prop, marker, spawn, water or void is there)")
+if npcs: infos.append(f"npcs: {len(npcs)} ({', '.join(sorted(npcs.values()))}), {placed} placed; dialogues: {len(dialogue_ids)}")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

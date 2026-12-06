@@ -22,6 +22,8 @@ public sealed class SaveGameData
     public Dictionary<string, AreaSaveData> World { get; set; } = new();
     /// <summary>Started quests (v3+): active and completed, with objective progress. Empty in older saves.</summary>
     public List<QuestSaveData> Quests { get; set; } = new();
+    /// <summary>Names of the dialogue flags that are set (v4+).</summary>
+    public List<string> Flags { get; set; } = new();
 }
 
 public sealed class QuestSaveData

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core.Events;
 using Game.Core.Quests;
 using Game.Core.Save;
@@ -124,7 +125,10 @@ public partial class QuestTracker : Node
         LevelBuilder? level = GetParent() as LevelBuilder ?? GetTree().CurrentScene as LevelBuilder;
         Func<string, bool>? items = inv != null ? id => inv.Catalog.TryGet(id, out _) : null;
         Func<string, bool>? areas = level?.World != null ? id => level.World.Find(id) != null : null;
-        foreach (string e in QuestValidation.Validate(Log.Quests, Chapters, items, areas))
+        Func<string, bool>? npcs = level?.World != null
+            ? id => level.World.Areas.Any(a => a != null && a.Npcs.Any(p => p?.Npc != null && p.Npc.Id == id))
+            : null;
+        foreach (string e in QuestValidation.Validate(Log.Quests, Chapters, items, areas, npcExists: npcs))
             GD.PushError($"QuestTracker: {e}");
     }
 }

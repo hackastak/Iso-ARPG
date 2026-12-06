@@ -1,0 +1,153 @@
+[gd_resource type="Resource" script_class="DialogueData" load_steps=33 format=3]
+
+[ext_resource type="Script" path="res://src/Data/DialogueData.cs" id="1_dialogue"]
+[ext_resource type="Script" path="res://src/Data/DialogueConditionData.cs" id="2_cond"]
+[ext_resource type="Script" path="res://src/Data/DialogueActionData.cs" id="3_act"]
+[ext_resource type="Script" path="res://src/Data/DialogueChoiceData.cs" id="4_choice"]
+[ext_resource type="Script" path="res://src/Data/DialogueNodeData.cs" id="5_node"]
+
+[sub_resource type="Resource" id="Choice_1"]
+script = ExtResource("4_choice")
+Next = "menu"
+
+[sub_resource type="Resource" id="Cond_2"]
+script = ExtResource("2_cond")
+Kind = 2
+Target = "test_clear_harbor_bandits"
+
+[sub_resource type="Resource" id="Node_3"]
+script = ExtResource("5_node")
+Id = "greet_done"
+Text = "(Test) The Harbor bandit quest is complete."
+Entry = true
+Conditions = Array[ExtResource("2_cond")]([SubResource("Cond_2")])
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_1")])
+
+[sub_resource type="Resource" id="Choice_4"]
+script = ExtResource("4_choice")
+Next = "menu"
+
+[sub_resource type="Resource" id="Cond_5"]
+script = ExtResource("2_cond")
+Kind = 1
+Target = "test_clear_harbor_bandits"
+
+[sub_resource type="Resource" id="Node_6"]
+script = ExtResource("5_node")
+Id = "greet_active"
+Text = "(Test) The Harbor bandit quest is in progress."
+Entry = true
+Conditions = Array[ExtResource("2_cond")]([SubResource("Cond_5")])
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_4")])
+
+[sub_resource type="Resource" id="Choice_7"]
+script = ExtResource("4_choice")
+Next = "menu"
+
+[sub_resource type="Resource" id="Node_8"]
+script = ExtResource("5_node")
+Id = "greet_default"
+Text = "(Test) Placeholder dialogue. The Harbor bandit quest has not started."
+Entry = true
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_7")])
+
+[sub_resource type="Resource" id="Cond_9"]
+script = ExtResource("2_cond")
+Kind = 0
+Target = "test_talk_to_dockhand"
+
+[sub_resource type="Resource" id="Act_10"]
+script = ExtResource("3_act")
+Kind = 0
+Target = "test_talk_to_dockhand"
+
+[sub_resource type="Resource" id="Choice_11"]
+script = ExtResource("4_choice")
+Text = "Start the test errand."
+Next = "errand_started"
+Conditions = Array[ExtResource("2_cond")]([SubResource("Cond_9")])
+Actions = Array[ExtResource("3_act")]([SubResource("Act_10")])
+
+[sub_resource type="Resource" id="Cond_12"]
+script = ExtResource("2_cond")
+Kind = 5
+Target = "test_dockhand_gift"
+
+[sub_resource type="Resource" id="Act_13"]
+script = ExtResource("3_act")
+Kind = 1
+Target = "bread"
+
+[sub_resource type="Resource" id="Act_14"]
+script = ExtResource("3_act")
+Kind = 3
+Target = "test_dockhand_gift"
+
+[sub_resource type="Resource" id="Choice_15"]
+script = ExtResource("4_choice")
+Text = "Ask for a test item."
+Next = "gift"
+Conditions = Array[ExtResource("2_cond")]([SubResource("Cond_12")])
+Actions = Array[ExtResource("3_act")]([SubResource("Act_13"), SubResource("Act_14")])
+
+[sub_resource type="Resource" id="Cond_16"]
+script = ExtResource("2_cond")
+Kind = 3
+Target = "bread"
+
+[sub_resource type="Resource" id="Act_17"]
+script = ExtResource("3_act")
+Kind = 2
+Target = "bread"
+
+[sub_resource type="Resource" id="Choice_18"]
+script = ExtResource("4_choice")
+Text = "Hand back a bread."
+Next = "thanks"
+Conditions = Array[ExtResource("2_cond")]([SubResource("Cond_16")])
+Actions = Array[ExtResource("3_act")]([SubResource("Act_17")])
+
+[sub_resource type="Resource" id="Choice_19"]
+script = ExtResource("4_choice")
+Text = "Goodbye."
+
+[sub_resource type="Resource" id="Node_20"]
+script = ExtResource("5_node")
+Id = "menu"
+Text = "(Test) Pick something to test."
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_11"), SubResource("Choice_15"), SubResource("Choice_18"), SubResource("Choice_19")])
+
+[sub_resource type="Resource" id="Choice_21"]
+script = ExtResource("4_choice")
+
+[sub_resource type="Resource" id="Node_22"]
+script = ExtResource("5_node")
+Id = "errand_started"
+Text = "(Test) Errand started. Talk to me again to finish it."
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_21")])
+
+[sub_resource type="Resource" id="Choice_23"]
+script = ExtResource("4_choice")
+Next = "menu"
+
+[sub_resource type="Resource" id="Node_24"]
+script = ExtResource("5_node")
+Id = "gift"
+Text = "(Test) Here is a test item. The flag test_dockhand_gift is now set."
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_23")])
+
+[sub_resource type="Resource" id="Choice_25"]
+script = ExtResource("4_choice")
+Next = "menu"
+
+[sub_resource type="Resource" id="Node_26"]
+script = ExtResource("5_node")
+Id = "thanks"
+Text = "(Test) Thanks. One bread was taken."
+Choices = Array[ExtResource("4_choice")]([SubResource("Choice_25")])
+
+[resource]
+script = ExtResource("1_dialogue")
+Id = "test_dockhand_dialogue"
+Nodes = Array[ExtResource("5_node")]([SubResource("Node_3"), SubResource("Node_6"), SubResource("Node_8"), SubResource("Node_20"), SubResource("Node_22"), SubResource("Node_24"), SubResource("Node_26")])
+IsTestData = true

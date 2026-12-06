@@ -1,7 +1,16 @@
-[gd_resource type="Resource" script_class="AreaData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="AreaData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
 [ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
+[ext_resource type="Script" path="res://src/Data/NpcPlacementData.cs" id="2_placement"]
+[ext_resource type="Resource" path="res://resources/npcs/test_dockhand.tres" id="3_dockhand"]
+
+[sub_resource type="Resource" id="Resource_dockhand"]
+script = ExtResource("2_placement")
+Npc = ExtResource("3_dockhand")
+CellX = 11
+CellY = 3
+Facing = 3
 
 [resource]
 script = ExtResource("1_area")
@@ -9,3 +18,4 @@ Id = "harbor"
 DisplayName = "The Harbor"
 MapPath = "res://data/maps/harbor.txt"
 Exits = Array[ExtResource("1_exit")]([])
+Npcs = Array[ExtResource("2_placement")]([SubResource("Resource_dockhand")])

@@ -21,6 +21,8 @@ public partial class AreaData : Resource
     [Export] public PropSetData? Props { get; set; }
     /// <summary>Interior wall sprites for the map's room walls ('|'); empty = they only block (no art).</summary>
     [Export] public WallFinishData? Walls { get; set; }
+    /// <summary>NPCs standing in this area (each on a plain floor cell of the map). See docs/dialogue.md.</summary>
+    [Export] public Godot.Collections.Array<NpcPlacementData> Npcs { get; set; } = new();
 
     public AreaDef ToCore()
     {

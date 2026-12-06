@@ -6,7 +6,7 @@ namespace Game.Nodes.UI;
 /// <summary>
 /// Minimal HUD (built in code, no theme): player health bar top-left, a "you died" panel with restart on R,
 /// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
-/// <see cref="Toast"/>, a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J).
+/// <see cref="Toast"/>, a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD move   LMB/Space attack   E pick up   I inventory   J journal   F5 save   F9 load",
+                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
@@ -215,5 +215,8 @@ public partial class Hud : CanvasLayer
         journal.GrowVertical = Control.GrowDirection.Both;
         journal.OffsetRight = -16;
         root.AddChild(journal);
+
+        // Conversation box along the bottom; hidden unless a conversation is open (DialogueController).
+        root.AddChild(new DialoguePanel());
     }
 }

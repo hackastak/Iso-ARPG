@@ -8,6 +8,7 @@ using Game.Core.World;
 using Game.Data;
 using Game.Nodes.Enemies;
 using Game.Nodes.Items;
+using Game.Nodes.Npcs;
 using Game.Nodes.UI;
 using Game.Nodes.Visual;
 using Godot;
@@ -75,6 +76,8 @@ public partial class LevelBuilder : Node2D
 
     /// <summary>Scene instanced for each 'e' in the map (scenes/enemies/Enemy.tscn).</summary>
     [Export] public PackedScene? EnemyScene { get; set; }
+    /// <summary>Scene instanced for each NPC an area lists (scenes/npcs/Npc.tscn).</summary>
+    [Export] public PackedScene? NpcScene { get; set; }
 
     /// <summary>Optional: overrides the EnemyData of every spawned enemy (leave empty to use the scene's own).</summary>
     [Export] public EnemyData? EnemyOverride { get; set; }
@@ -113,6 +116,9 @@ public partial class LevelBuilder : Node2D
 
     /// <summary>True during a swap, a door or a trip (input is locked; saving waits until it's over).</summary>
     public bool IsTravelling => _travelling;
+
+    /// <summary>True if the player stands on a door or travel stop, i.e. E would use it (NPCs yield to it; see Game.Core.Interaction.InteractPriority).</summary>
+    public bool HasInteractTarget => !_travelling && (DoorHere() != null || StopHere() != null);
 
     /// <summary>z_index of dock decks: above the floor layer (-10), below shadows (-5) and everything standing.</summary>
     public const int DeckZ = -7;
@@ -554,6 +560,7 @@ public partial class LevelBuilder : Node2D
         SpawnWater(m, ox, oy, group);
         SpawnDecks(m, ox, oy, group);
         SpawnEnemies(areaId, m, ox, oy, group, st.DefeatedSpawns);
+        SpawnNpcs(areaId, area, ox, oy, group);
         if (!firstVisit) SpawnGroundItems(areaId, st.GroundItems);
     }
 
@@ -940,6 +947,25 @@ public partial class LevelBuilder : Node2D
             count++;
         }
         GD.Print($"LevelBuilder: spawned {count} of {map.EnemySpawns.Count} enemies in '{areaId}'.");
+    }
+
+    /// <summary>Stands the area's NPCs on their cells. They have no run state: they are always there when the area loads.</summary>
+    private void SpawnNpcs(string areaId, AreaData? area, int ox, int oy, string group)
+    {
+        if (area == null || area.Npcs.Count == 0) return;
+        if (NpcScene == null)
+        {
+            GD.PushWarning("LevelBuilder: area lists NPCs but NpcScene is not set.");
+            return;
+        }
+        foreach (NpcPlacementData? p in area.Npcs)
+        {
+            if (p?.Npc == null || NpcScene.Instantiate() is not Npc npc) continue;
+            npc.Name = $"Npc_{p.Npc.Id}";
+            npc.Configure(p.Npc, areaId, p.Facing);
+            npc.Position = ToGodot(MapData.CellToWorld(p.CellX + ox, p.CellY + oy));
+            AddAreaChild(npc, group); // direct child of the y-sorted level, like the props, enemies and the player
+        }
     }
 
     /// <summary>Puts the player at <paramref name="local"/> in the area if the feet fit there, else at its start.</summary>

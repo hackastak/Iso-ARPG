@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NpcData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Data/NpcData.cs" id="1_npc"]
+[ext_resource type="Resource" path="res://resources/characters/knight.tres" id="2_sprite"]
+[ext_resource type="Resource" path="res://resources/dialogue/test_dockhand_dialogue.tres" id="3_dialogue"]
+
+[resource]
+script = ExtResource("1_npc")
+Id = "test_dockhand"
+DisplayName = "Test Dockhand"
+Sprite = ExtResource("2_sprite")
+Tint = Color(0.7, 0.85, 1, 1)
+Dialogue = ExtResource("3_dialogue")
+IsTestData = true

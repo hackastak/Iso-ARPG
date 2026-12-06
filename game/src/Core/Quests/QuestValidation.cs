@@ -8,10 +8,10 @@ public static class QuestValidation
 {
     /// <summary>
     /// Errors in the quest book. The optional lookups check ids against the game's data: item ids (CollectItem targets,
-    /// rewards), area ids (ReachArea targets, Area filters, StartArea), enemy type ids (KillCount targets).
+    /// rewards), area ids (ReachArea targets, Area filters, StartArea), enemy type ids (KillCount targets), NPC ids (TalkTo targets).
     /// </summary>
     public static List<string> Validate(IReadOnlyList<QuestDef> quests, IReadOnlyList<ChapterDef> chapters,
-        Func<string, bool>? itemExists = null, Func<string, bool>? areaExists = null, Func<string, bool>? enemyExists = null)
+        Func<string, bool>? itemExists = null, Func<string, bool>? areaExists = null, Func<string, bool>? enemyExists = null, Func<string, bool>? npcExists = null)
     {
         var errors = new List<string>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -41,6 +41,8 @@ public static class QuestValidation
                         errors.Add($"{ow}: area '{o.Target}' doesn't exist."); break;
                     case ObjectiveKind.CollectItem when itemExists != null && !itemExists(o.Target):
                         errors.Add($"{ow}: item '{o.Target}' doesn't exist."); break;
+                    case ObjectiveKind.TalkTo when npcExists != null && !npcExists(o.Target):
+                        errors.Add($"{ow}: NPC '{o.Target}' doesn't exist."); break;
                 }
             }
             foreach (RewardDef r in q.Rewards)

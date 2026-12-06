@@ -186,7 +186,7 @@ and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
-Save **v3** adds quest state; see `quests-and-events.md`. v1 and v2 saves migrate to v3 with no quests started.
+Save **v3** adds quest state (`quests-and-events.md`) and **v4** the dialogue flags (`dialogue.md`). v1 and v2 saves migrate with no quests started, and anything older than v4 with no flags set.
 
 ## Not done yet (later slices)
 
@@ -195,7 +195,7 @@ Save **v3** adds quest state; see `quests-and-events.md`. v1 and v2 saves migrat
   vehicle with its own art (`Cart` only changes the words).
 - Animated doors (the interiors pack has door sprites), the woodcutter's shed, tower and mine interiors, dungeons and
   caves (same door mechanism: an `Interact` exit next to the entrance object and an interior map).
-- Chapter gating and NPCs (the event bus, quests and chapters are in: `quests-and-events.md`).
+- Chapter gating and real NPC content (the event bus, quests and chapters are in `quests-and-events.md`; NPCs and dialogue in `dialogue.md`).
 - Enemy respawn rules, opened chests and other persistent world objects.
 - Several enemy types per area (every `e` is the level's Bandit for now).
 - Loading neighbours in the background: a load happens in one frame (fine at this size; a big area may hitch).

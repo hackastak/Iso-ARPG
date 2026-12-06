@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Data/QuestData.cs" id="1_quest"]
+[ext_resource type="Script" path="res://src/Data/QuestObjectiveData.cs" id="2_objective"]
+
+[sub_resource type="Resource" id="Resource_talk"]
+script = ExtResource("2_objective")
+Kind = 3
+Target = "test_dockhand"
+Text = "Talk to the Test Dockhand"
+
+[resource]
+script = ExtResource("1_quest")
+Id = "test_talk_to_dockhand"
+Title = "Talk to the Test Dockhand"
+Description = "TEST DATA: placeholder quest that proves the TalkTo objective. Start the test errand when talking to the Test Dockhand, then talk to them again."
+Objectives = Array[ExtResource("2_objective")]([SubResource("Resource_talk")])
+IsTestData = true

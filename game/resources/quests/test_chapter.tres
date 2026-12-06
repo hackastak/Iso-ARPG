@@ -1,12 +1,13 @@
-[gd_resource type="Resource" script_class="ChapterData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="ChapterData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://src/Data/ChapterData.cs" id="1_chapter"]
 [ext_resource type="Script" path="res://src/Data/QuestData.cs" id="2_quest"]
 [ext_resource type="Resource" path="res://resources/quests/test_clear_harbor_bandits.tres" id="3_test_quest"]
+[ext_resource type="Resource" path="res://resources/quests/test_talk_to_dockhand.tres" id="4_test_talk"]
 
 [resource]
 script = ExtResource("1_chapter")
 Id = "test_chapter"
 Title = "Test chapter (placeholder)"
-Quests = Array[ExtResource("2_quest")]([ExtResource("3_test_quest")])
+Quests = Array[ExtResource("2_quest")]([ExtResource("3_test_quest"), ExtResource("4_test_talk")])
 Requirements = Array[String]([])

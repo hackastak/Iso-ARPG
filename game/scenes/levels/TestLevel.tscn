@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -16,6 +16,8 @@
 [ext_resource type="Resource" path="res://resources/harbor/dock_deck.tres" id="14_decks"]
 [ext_resource type="Script" path="res://src/Nodes/Quests/QuestTracker.cs" id="15_quests"]
 [ext_resource type="Resource" path="res://resources/quests/quest_book.tres" id="16_book"]
+[ext_resource type="PackedScene" path="res://scenes/npcs/Npc.tscn" id="17_npc"]
+[ext_resource type="Script" path="res://src/Nodes/Dialogues/DialogueController.cs" id="18_dialogue"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 texture_filter = 1
@@ -31,6 +33,7 @@ Props = ExtResource("12_props")
 Decks = ExtResource("14_decks")
 PillarScene = ExtResource("3_pillar")
 EnemyScene = ExtResource("8_enemy")
+NpcScene = ExtResource("17_npc")
 
 [node name="Floor" type="TileMapLayer" parent="."]
 z_index = -10
@@ -72,13 +75,20 @@ Camera = NodePath("../CameraRig")
 script = ExtResource("10_hud")
 Player = NodePath("../Player")
 
-[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Quests")]
+[node name="SaveGame" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Quests", "Dialogue")]
 script = ExtResource("11_save")
 Player = NodePath("../Player")
 Level = NodePath("..")
 Quests = NodePath("../QuestTracker")
+Dialogue = NodePath("../DialogueController")
 
 [node name="QuestTracker" type="Node" parent="." node_paths=PackedStringArray("Player")]
 script = ExtResource("15_quests")
 Book = ExtResource("16_book")
 Player = NodePath("../Player")
+
+[node name="DialogueController" type="Node" parent="." node_paths=PackedStringArray("Player", "Quests", "Level")]
+script = ExtResource("18_dialogue")
+Player = NodePath("../Player")
+Quests = NodePath("../QuestTracker")
+Level = NodePath("..")

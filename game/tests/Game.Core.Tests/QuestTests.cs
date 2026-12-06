@@ -222,10 +222,10 @@ public class QuestTests
         Assert.Empty(d!.Quests);
         List<string> notes = SaveSerializer.Migrate(d, "village", id => id is "village" or "harbor");
         Assert.Contains(notes, n => n.Contains("v3"));
-        Assert.Equal(3, d.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d.Version);
         Assert.Equal("harbor", d.Area);
         Assert.True(d.World["harbor"].Visited);
-        Assert.True(SaveSerializer.TryFromJson("{\"version\":3, \"area\": \"village\", \"quests\": null}", out SaveGameData? n3, out _));
+        Assert.True(SaveSerializer.TryFromJson($"{{\"version\":{SaveSerializer.CurrentVersion}, \"area\": \"village\", \"quests\": null}}", out SaveGameData? n3, out _));
         Assert.NotNull(n3!.Quests);
         Assert.Empty(SaveSerializer.Migrate(n3, "village"));
     }
@@ -253,7 +253,7 @@ public class QuestTests
     {
         var chapters = new[] { new ChapterDef("c1", "One", new[] { "bandits", "errand" }, new string[0]) };
         Assert.Empty(QuestValidation.Validate(new[] { Bandits, Errand, Opening }, chapters,
-            id => id is "bread" or "flint", id => id is "harbor" or "east_meadow" or "village", id => id == "bandit"));
+            id => id is "bread" or "flint", id => id is "harbor" or "east_meadow" or "village", id => id == "bandit", id => id == "smith"));
     }
 
     [Fact]
@@ -272,6 +272,7 @@ public class QuestTests
                 new ObjectiveDef(ObjectiveKind.ReachArea, "moon", 2),
                 new ObjectiveDef(ObjectiveKind.TalkTo, "smith", 1, Area: "harbor"),
                 new ObjectiveDef(ObjectiveKind.CollectItem, "gold_bar", 1, Area: "atlantis"),
+                new ObjectiveDef(ObjectiveKind.TalkTo, "ghost"),
             }, new[] { new RewardDef("", 1), new RewardDef("cake", 0) }),
             new QuestDef("start1", "S1", "", Opening.Objectives, new RewardDef[0], QuestAutoStart.EnterArea, ""),
             new QuestDef("start2", "S2", "", Opening.Objectives, new RewardDef[0], QuestAutoStart.EnterArea, "moon"),
@@ -285,12 +286,12 @@ public class QuestTests
             new ChapterDef("", "None", new string[0], new string[0]),
         };
         List<string> e = QuestValidation.Validate(bad, chapters,
-            id => id == "bread", id => id is "harbor" or "village", id => id == "bandit");
+            id => id == "bread", id => id is "harbor" or "village", id => id == "bandit", id => id == "smith");
         string all = string.Join("\n", e);
         foreach (string expected in new[]
         {
             "A quest has no id.", "Duplicate quest id 'bandits'.", "quest bandits: no title.", "quest empty: no objectives.",
-            "objective 1 (KillCount): no target.", "count 0 must be at least 1.", "enemy type 'dragon' doesn't exist.",
+            "objective 1 (KillCount): no target.", "NPC 'ghost' doesn't exist.", "count 0 must be at least 1.", "enemy type 'dragon' doesn't exist.",
             "objective 3 (ReachArea): count must be 1.", "area 'moon' doesn't exist.", "only applies to KillCount and CollectItem.",
             "area 'atlantis' doesn't exist.", "item 'gold_bar' doesn't exist.", "a reward has no item.",
             "reward item 'cake' doesn't exist.", "reward 'cake' count 0", "quest start1: starts on entering an area but StartArea is empty.",
@@ -312,7 +313,9 @@ public class QuestTests
             .Select(m => Regex.Match(RepoFiles.Read($"resources/items/{m.Groups[1].Value}.tres"), "\\nId = \"([^\"]*)\"").Groups[1].Value));
         var enemies = new HashSet<string>(System.IO.Directory.GetFiles(RepoFiles.GamePath("resources/enemies"), "*.tres")
             .Select(f => Regex.Match(System.IO.File.ReadAllText(f), "\\nId = \"([^\"]*)\"").Groups[1].Value));
-        Assert.Empty(QuestValidation.Validate(quests, chapters, items.Contains, id => areas.Any(a => a.Id == id), enemies.Contains));
+        var npcs = new HashSet<string>(System.IO.Directory.GetFiles(RepoFiles.GamePath("resources/npcs"), "*.tres")
+            .Select(f => Regex.Match(System.IO.File.ReadAllText(f), "\\nId = \"([^\"]*)\"").Groups[1].Value));
+        Assert.Empty(QuestValidation.Validate(quests, chapters, items.Contains, id => areas.Any(a => a.Id == id), enemies.Contains, npcs.Contains));
 
         QuestDef q = Assert.Single(quests, x => x.Id == "test_clear_harbor_bandits");
         Assert.True(q.IsTestData);
@@ -324,6 +327,11 @@ public class QuestTests
         Assert.Equal(new[] { new RewardDef("bread", 2) }, q.Rewards);
         ChapterDef c = Assert.Single(chapters);
         Assert.Contains(q.Id, c.QuestIds);
+        QuestDef talk = Assert.Single(quests, x => x.Id == "test_talk_to_dockhand");
+        Assert.True(talk.IsTestData);
+        Assert.Equal(QuestAutoStart.None, talk.AutoStart);
+        Assert.Equal((ObjectiveKind.TalkTo, "test_dockhand"), (talk.Objectives[0].Kind, talk.Objectives[0].Target));
+        Assert.Contains(talk.Id, c.QuestIds);
         Assert.Empty(c.Requirements); // gating is undecided
     }
 
