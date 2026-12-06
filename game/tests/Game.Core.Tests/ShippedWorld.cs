@@ -29,6 +29,25 @@ internal static class ShippedWorld
                 .ToList();
             areas.Add(new AreaDef(id, name, exits));
         }
-        return (new WorldDef(start, areas), areas, maps, paths);
+        return (new WorldDef(start, areas, Routes(world)), areas, maps, paths);
+    }
+
+    /// <summary>The travel routes listed in world.tres (resources/world/routes/*.tres); missing properties take the defaults.</summary>
+    public static List<TravelRouteDef> Routes(string worldText)
+    {
+        var routes = new List<TravelRouteDef>();
+        foreach (Match m in Regex.Matches(worldText, "path=\"res://(resources/world/routes/[^\"]+\\.tres)\""))
+        {
+            string text = RepoFiles.Read(m.Groups[1].Value);
+            string Str(string key) => Regex.Match(text, $"\\n{key} = \"([^\"]*)\"").Groups[1].Value;
+            string? Num(string key) => Regex.Match(text, $"\\n{key} = ([-0-9.]+)") is { Success: true } n ? n.Groups[1].Value : null;
+            char Marker(string key) => Str(key) is { Length: > 0 } v ? v[0] : '\0';
+            routes.Add(new TravelRouteDef(Str("Id"), new TravelStop(Str("FromArea"), Marker("FromMarker")),
+                new TravelStop(Str("ToArea"), Marker("ToMarker")),
+                Num("Vehicle") is { } vh ? (TravelVehicle)int.Parse(vh) : TravelVehicle.Boat,
+                Num("TravelTime") is { } t ? float.Parse(t, System.Globalization.CultureInfo.InvariantCulture) : TravelRoutes.DefaultTime,
+                Num("Cost") is { } c ? int.Parse(c) : 0));
+        }
+        return routes;
     }
 }

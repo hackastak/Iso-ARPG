@@ -5,7 +5,11 @@ namespace Game.Core;
 /// the level builder decides how it looks.
 /// <list type="bullet">
 /// <item>' ' or '_': void (outside the playable area).</item>
-/// <item>Floors (walkable): '.' grass, ',' dirt, ':' cobblestone, ';' flagstone, '=' wooden planks.</item>
+/// <item>Floors (walkable): '.' grass, ',' dirt, ':' cobblestone, ';' flagstone, '=' wooden planks, '\'' sand.</item>
+/// <item>'~': water. Not walkable (blocks walking, navigation and sight like a wall) but has a floor tile (water) and no
+/// wall tile; the level blocks it with a collision body. Boats and buoys (large objects) float on it.</item>
+/// <item>'+': dock deck, a walkable floor over water: the floor tile under it is water and the level draws a deck piece
+/// on it (Game.Core.World.DockDecks). Markers, spawns and props on a pier are decks too (their floor is water).</item>
 /// <item>Walls (block walking and sight, one tile with collision): '#' stone block, 'w' low stone wall, 'f' wooden
 /// fence, 'h' hedge. Walls, fences and hedges join to the walls next to them.</item>
 /// <item>'|': room wall (interiors). Blocks like a wall but has no tile and no floor: the level draws the area's
@@ -29,7 +33,20 @@ public static class MapLegend
 
     public static bool IsVoid(char c) => c is ' ' or '_';
 
-    public static bool IsFloor(char c) => c is '.' or ',' or ':' or ';' or '=';
+    public const char Water = '~';
+    public const char Deck = '+';
+    public const char Sand = '\'';
+
+    /// <summary>Walkable floor letters (dock decks included).</summary>
+    public static bool IsFloor(char c) => c is '.' or ',' or ':' or ';' or '=' or Sand or Deck;
+
+    public static bool IsWater(char c) => c == Water;
+
+    /// <summary>
+    /// The floor tile a ground letter stands for: water under a dock deck, the letter itself for other floors and
+    /// water, '\0' for anything else (walls, props, objects, markers, void).
+    /// </summary>
+    public static char GroundOf(char c) => c == Deck ? Water : IsFloor(c) || IsWater(c) ? c : '\0';
 
     public const char RoomWall = '|';
 

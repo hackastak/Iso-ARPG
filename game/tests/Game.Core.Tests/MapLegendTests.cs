@@ -120,7 +120,7 @@ public class MapLegendTests
         AssertClosedAndConnected(m, m.PlayerStart!.Value);
 
         // Large objects have the footprints of their Gridwright sprites.
-        var sizes = new Dictionary<char, (int, int)> { ['C'] = (2, 2), ['S'] = (2, 2), ['L'] = (2, 2), ['M'] = (2, 1), ['O'] = (1, 1) };
+        var sizes = new Dictionary<char, (int, int)> { ['C'] = (2, 2), ['S'] = (2, 2), ['L'] = (2, 2), ['M'] = (2, 1), ['O'] = (1, 1), ['B'] = (2, 1), ['U'] = (1, 1) };
         Assert.NotEmpty(m.Objects);
         foreach (MapObject o in m.Objects) Assert.Equal(sizes[o.Kind], (o.Width, o.Height));
     }
@@ -136,14 +136,14 @@ public class MapLegendTests
         foreach (MapObject o in m.Objects) Assert.Equal(('D', 2, 2), (o.Kind, o.Width, o.Height));
     }
 
-    /// <summary>The border is wall except exit markers, and from <paramref name="start"/> every enemy and exit is reachable.</summary>
+    /// <summary>The border is wall or water except exit markers, and from <paramref name="start"/> every enemy and exit is reachable.</summary>
     private static void AssertClosedAndConnected(MapData m, (int X, int Y) start)
     {
         for (int x = 0; x < m.Width; x++)
         for (int y = 0; y < m.Height; y++)
         {
             if (x != 0 && y != 0 && x != m.Width - 1 && y != m.Height - 1) continue;
-            Assert.True(m.GetCell(x, y) == CellKind.Wall || m.ExitAt(x, y) != null, $"border ({x},{y}) is open");
+            Assert.True(m.GetCell(x, y) is CellKind.Wall or CellKind.Water || m.ExitAt(x, y) != null, $"border ({x},{y}) is open");
         }
         var seen = new bool[m.Width, m.Height];
         var q = new Queue<(int, int)>();

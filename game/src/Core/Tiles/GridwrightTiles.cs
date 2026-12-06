@@ -27,6 +27,8 @@ public static class GridwrightTiles
     public const int FloorSource = 0;
     public const int BlockSource = 1;
     public const int FenceSource = 2;
+    /// <summary>Gridwright Isometric Harbor floors_2x (64x32): water, deep water, cobble, sand, wharf boards, 3 variants each.</summary>
+    public const int HarborFloorSource = 3;
 
     public const int SheetColumns = 16;
     public const int FloorVariants = 3;
@@ -39,6 +41,7 @@ public static class GridwrightTiles
         ':' => TileMaterial.Cobble,
         ';' => TileMaterial.Stone,
         '=' => TileMaterial.Planks,
+        MapLegend.Sand => TileMaterial.Sand,
         _ => TileMaterial.Grass,
     };
 
@@ -48,6 +51,9 @@ public static class GridwrightTiles
         int i = (int)material * FloorVariants + Clamp(variant, FloorVariants);
         return new TileRef(FloorSource, i % SheetColumns, i / SheetColumns);
     }
+
+    /// <summary>Harbor water tile (floor_water_01..03), variant 0..2. Also the floor under a dock deck.</summary>
+    public static TileRef Water(int variant) => new(HarborFloorSource, Clamp(variant, FloorVariants), 0);
 
     /// <summary>Full block (one block, 16 px tall at 1x / 32 px at 2x), variant 0..2.</summary>
     public static TileRef Block(TileMaterial material, int variant)
@@ -79,13 +85,14 @@ public static class GridwrightTiles
         _ => null,
     };
 
-    /// <summary>The floor tile for a cell of <paramref name="map"/> (null for void).</summary>
+    /// <summary>The floor tile for a cell of <paramref name="map"/> (null for void): water for water and dock decks.</summary>
     public static TileRef? FloorAt(MapData map, int x, int y)
     {
         if (map.GlyphAt(x, y) == MapLegend.RoomWall) return null; // outside the room: no floor
         char g = map.FloorGlyphAt(x, y);
         if (g == '\0') return null;
-        return Floor(FloorMaterial(g), MapData.FloorVariant(x, y, FloorVariants));
+        int variant = MapData.FloorVariant(x, y, FloorVariants);
+        return g == MapLegend.Water ? Water(variant) : Floor(FloorMaterial(g), variant);
     }
 
     /// <summary>The wall tile for a cell of <paramref name="map"/> (null if it isn't a wall).</summary>

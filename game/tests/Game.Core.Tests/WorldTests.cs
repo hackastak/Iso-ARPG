@@ -138,8 +138,9 @@ public class WorldTests
         string start = def.StartArea;
         Assert.Equal("village", start);
         Assert.True(areas.Count >= 2, "at least two areas");
-        Assert.All(areas, a => Assert.NotEmpty(a.Exits));
-        Assert.Empty(WorldDef.Validate(start, areas, a => maps0[a.Id]));
+        // Every area can be reached: through an exit, or by a travel route (the harbor only by boat).
+        Assert.All(areas, a => Assert.True(a.Exits.Count > 0 || def.Routes.Any(r => r.A.Area == a.Id || r.B.Area == a.Id), a.Id));
+        Assert.Empty(WorldDef.Validate(start, areas, a => maps0[a.Id], def.Routes));
 
         // The old test map is the start area, still with its player start.
         Assert.Equal("data/maps/test_map.txt", maps["village"]);

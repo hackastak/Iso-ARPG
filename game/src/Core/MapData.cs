@@ -13,6 +13,8 @@ public enum CellKind : byte
     Wall = 2,
     /// <summary>Covered by a large object (a building, a well): blocks walking and sight like a wall, but has no wall tile.</summary>
     Object = 3,
+    /// <summary>Water ('~'): blocks walking, navigation and sight like a wall, but has a floor tile (water) and no wall tile.</summary>
+    Water = 4,
 }
 
 /// <summary>A prop placed on a floor cell (e.g. a pillar). <see cref="Kind"/> is the legend character.</summary>
@@ -99,6 +101,8 @@ public sealed class MapData
             map._glyphs[i] = c;
             if (MapLegend.IsFloor(c))
                 map._cells[i] = CellKind.Floor;
+            else if (MapLegend.IsWater(c))
+                map._cells[i] = CellKind.Water;
             else if (MapLegend.IsWall(c))
                 map._cells[i] = CellKind.Wall;
             else if (c == MapLegend.PlayerStart)
@@ -160,34 +164,51 @@ public sealed class MapData
     public char GlyphAt(int x, int y) => InBounds(x, y) ? _glyphs[y * Width + x] : ' ';
 
     /// <summary>
-    /// The floor character to draw under a cell: the cell's own for floor cells; for anything else that isn't void
-    /// (walls, props, spawns, objects) the most common floor character among its four neighbours, ties going to the
-    /// first in N, E, S, W order (grid y-1, x+1, y+1, x-1); with no floor neighbour at all (not a wall), the nearest floor
-    /// reached through the neighbouring props/objects; else <see cref="MapLegend.DefaultFloor"/>. Void: '\0'.
+    /// The ground letter whose floor tile goes under a cell (see <see cref="MapLegend.GroundOf"/>): the cell's own for
+    /// floors and water, water ('~') for a dock deck. For anything else that isn't void (walls, props, spawns, markers,
+    /// objects) it is taken from the four neighbours' ground (a deck counts as water), most common first, ties going to
+    /// the first in N, E, S, W order (grid y-1, x+1, y+1, x-1): for an object (a boat, a building) any ground counts; for
+    /// everything else land beats water, so a tree or a marker on the shore stands on the land, and only cells with
+    /// nothing but water/decks around them (a marker or a prop on a pier) get water. With no ground neighbour at all (not a
+    /// wall), the nearest ground reached through the neighbouring props/objects; else <see cref="MapLegend.DefaultFloor"/>.
+    /// Void: '\0'.
     /// </summary>
     public char FloorGlyphAt(int x, int y)
     {
         char own = GlyphAt(x, y);
         if (MapLegend.IsVoid(own)) return '\0';
-        if (MapLegend.IsFloor(own)) return own;
-        Span<char> n = stackalloc char[4] { GlyphAt(x, y - 1), GlyphAt(x + 1, y), GlyphAt(x, y + 1), GlyphAt(x - 1, y) };
-        char best = MapLegend.DefaultFloor;
-        int bestCount = 0;
-        for (int i = 0; i < 4; i++)
+        char ground = MapLegend.GroundOf(own);
+        if (ground != '\0') return ground;
+        Span<char> n = stackalloc char[4]
         {
-            if (!MapLegend.IsFloor(n[i])) continue;
-            int count = 0;
-            for (int j = 0; j < 4; j++) if (n[j] == n[i]) count++;
-            if (count > bestCount) { best = n[i]; bestCount = count; }
+            MapLegend.GroundOf(GlyphAt(x, y - 1)), MapLegend.GroundOf(GlyphAt(x + 1, y)),
+            MapLegend.GroundOf(GlyphAt(x, y + 1)), MapLegend.GroundOf(GlyphAt(x - 1, y)),
+        };
+        char best = '\0';
+        if (GetCell(x, y) != CellKind.Object) best = MostCommon(n, landOnly: true);
+        if (best == '\0') best = MostCommon(n, landOnly: false);
+        if (best == '\0' && !IsWall(x, y)) best = NearestFloorThroughObjects(x, y) ?? '\0';
+        return best == '\0' ? MapLegend.DefaultFloor : best;
+
+        static char MostCommon(ReadOnlySpan<char> n, bool landOnly)
+        {
+            char best = '\0';
+            int bestCount = 0;
+            for (int i = 0; i < n.Length; i++)
+            {
+                if (n[i] == '\0' || (landOnly && n[i] == MapLegend.Water)) continue;
+                int count = 0;
+                for (int j = 0; j < n.Length; j++) if (n[j] == n[i]) count++;
+                if (count > bestCount) { best = n[i]; bestCount = count; }
+            }
+            return best;
         }
-        if (bestCount == 0 && !IsWall(x, y)) best = NearestFloorThroughObjects(x, y) ?? best;
-        return best;
     }
 
     /// <summary>
-    /// For a prop/object cell with no floor next to it (the middle of a bed, a table ringed by walls): the floor
-    /// character found by spreading outwards over neighbouring non-wall, non-floor cells, nearest first, in N, E, S, W order.
-    /// Null if the cluster touches no floor.
+    /// For a prop/object cell with no ground next to it (the middle of a bed, a table ringed by walls): the ground
+    /// letter found by spreading outwards over neighbouring non-wall, non-ground cells, nearest first, in N, E, S, W order.
+    /// Null if the cluster touches no ground.
     /// </summary>
     private char? NearestFloorThroughObjects(int x0, int y0)
     {
@@ -203,12 +224,22 @@ public sealed class MapData
                 int nx = cx + dx, ny = cy + dy;
                 char g = GlyphAt(nx, ny);
                 if (!InBounds(nx, ny) || MapLegend.IsVoid(g) || MapLegend.IsWall(g) || !seen.Add(ny * Width + nx)) continue;
-                if (MapLegend.IsFloor(g)) return g;
+                char ground = MapLegend.GroundOf(g);
+                if (ground != '\0') return ground;
                 queue.Enqueue((nx, ny));
             }
         }
         return null;
     }
+
+    /// <summary>
+    /// True for a dock deck: a walkable cell (or a prop's cell) whose ground is water, i.e. a '+' or a marker, spawn or
+    /// prop out on a pier. The level draws a deck piece there (see Game.Core.World.DockDecks).
+    /// </summary>
+    public bool IsDeck(int x, int y) => GetCell(x, y) == CellKind.Floor && FloorGlyphAt(x, y) == MapLegend.Water;
+
+    /// <summary>True for a water cell ('~').</summary>
+    public bool IsWater(int x, int y) => GetCell(x, y) == CellKind.Water;
 
     /// <summary>
     /// Which neighbours of a wall cell are walls too, as a bit mask in the Gridwright convention:
@@ -392,7 +423,7 @@ public sealed class MapData
         return false;
     }
 
-    /// <summary>True if a world point is inside a wall/object/void cell or a prop footprint.</summary>
+    /// <summary>True if a world point is inside a wall/object/water/void cell or a prop footprint.</summary>
     public bool PointBlocked(Vector2 p)
     {
         (int cx, int cy) = WorldToCell(p);

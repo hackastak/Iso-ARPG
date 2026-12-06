@@ -41,32 +41,43 @@ public sealed record AreaDef(string Id, string DisplayName, IReadOnlyList<AreaEx
 }
 
 /// <summary>
-/// The areas of the world and where a new game starts. Chapters (story) are separate and not modelled yet; nothing
-/// here locks an area.
+/// The areas of the world, the travel routes between them (boats, later carts) and where a new game starts. Chapters
+/// (story) are separate and not modelled yet; nothing here locks an area or a route.
 /// </summary>
 public sealed class WorldDef
 {
     private readonly Dictionary<string, AreaDef> _areas = new();
+    private readonly List<TravelRouteDef> _routes = new();
 
     public string StartArea { get; }
     public IReadOnlyCollection<AreaDef> Areas => _areas.Values;
+    public IReadOnlyList<TravelRouteDef> Routes => _routes;
 
-    public WorldDef(string startArea, IEnumerable<AreaDef> areas)
+    public WorldDef(string startArea, IEnumerable<AreaDef> areas, IEnumerable<TravelRouteDef>? routes = null)
     {
         StartArea = startArea ?? "";
         foreach (AreaDef a in areas)
             if (a != null && !string.IsNullOrEmpty(a.Id)) _areas.TryAdd(a.Id, a);
+        if (routes != null)
+            foreach (TravelRouteDef r in routes)
+                if (r != null) _routes.Add(r);
     }
+
+    /// <summary>The route with a stop at <paramref name="marker"/> in <paramref name="area"/>, or null.</summary>
+    public TravelRouteDef? RouteAt(string area, char marker) => TravelRoutes.RouteAt(_routes, area, marker);
 
     public AreaDef? Find(string? id) => id != null && _areas.TryGetValue(id, out AreaDef? a) ? a : null;
 
     /// <summary>
     /// Problems with the world data: unknown start area, duplicate ids/exit names/markers, exits to unknown areas or
-    /// exits, markers missing from the map, and one-way connections (the target exit doesn't lead back).
-    /// <paramref name="mapOf"/> returns an area's parsed map (or null if it can't be loaded).
+    /// exits, markers missing from the map, one-way connections (the target exit doesn't lead back), map markers that
+    /// are neither an exit nor a stop of one of <paramref name="routes"/>, and the routes' own problems
+    /// (<see cref="TravelRoutes.Validate"/>). <paramref name="mapOf"/> returns an area's parsed map (or null if it can't be loaded).
     /// </summary>
-    public static List<string> Validate(string startArea, IReadOnlyList<AreaDef> areas, Func<AreaDef, MapData?> mapOf)
+    public static List<string> Validate(string startArea, IReadOnlyList<AreaDef> areas, Func<AreaDef, MapData?> mapOf,
+        IReadOnlyList<TravelRouteDef>? routes = null)
     {
+        routes ??= Array.Empty<TravelRouteDef>();
         var errors = new List<string>();
         var byId = new Dictionary<string, AreaDef>();
         foreach (AreaDef a in areas)
@@ -107,8 +118,10 @@ public sealed class WorldDef
             }
             if (map != null)
                 foreach (char m in map.ExitMarkers)
-                    if (!markers.Contains(m)) errors.Add($"{a.Id}: map marker '{m}' has no exit in the area data.");
+                    if (!markers.Contains(m) && TravelRoutes.RouteAt(routes, a.Id, m) == null)
+                        errors.Add($"{a.Id}: map marker '{m}' has no exit in the area data and is not a travel stop.");
         }
+        errors.AddRange(TravelRoutes.Validate(routes, areas, mapOf));
         return errors;
     }
 }

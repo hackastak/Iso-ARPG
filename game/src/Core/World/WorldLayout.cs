@@ -149,9 +149,13 @@ public sealed class WorldLayout
     {
         MapData m = _maps[areaId];
         char g = m.GlyphAt(x, y);
-        if (g == MapLegend.PlayerStart) return m.FloorGlyphAt(x, y);
-        if (MapLegend.IsExit(g) && World.Find(areaId)?.ExitByMarker(g) is { Seamless: true }) return m.FloorGlyphAt(x, y);
+        if (g == MapLegend.PlayerStart) return WalkableFloor(m, x, y);
+        if (MapLegend.IsExit(g) && World.Find(areaId)?.ExitByMarker(g) is { Seamless: true }) return WalkableFloor(m, x, y);
         return g;
+
+        // The floor letter the cell becomes: its ground, but a deck where that is water (it stays walkable).
+        static char WalkableFloor(MapData m, int x, int y)
+            => m.FloorGlyphAt(x, y) is var f && f == MapLegend.Water ? MapLegend.Deck : f;
     }
 
     public bool Contains(string? areaId) => areaId != null && _offset.ContainsKey(areaId);

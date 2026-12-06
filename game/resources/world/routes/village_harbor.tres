@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TravelRouteData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/TravelRouteData.cs" id="1_route"]
+
+[resource]
+script = ExtResource("1_route")
+Id = "village_harbor"
+FromArea = "village"
+FromMarker = "5"
+ToArea = "harbor"
+ToMarker = "1"
+Vehicle = 0
+TravelTime = 2.5
+Cost = 0

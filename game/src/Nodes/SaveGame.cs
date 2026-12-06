@@ -63,6 +63,11 @@ public partial class SaveGame : Node
             Hud.Message("Can't save while dead");
             return false;
         }
+        if (Level?.IsTravelling == true)
+        {
+            Hud.Message("Can't save while travelling"); // a door, a swap or a trip is mid-fade
+            return false;
+        }
         var data = new SaveGameData
         {
             SavedAtUtc = DateTime.UtcNow.ToString("o"),

@@ -1,7 +1,7 @@
 # Gridwright art (tiles, props, characters)
 
-The world and characters use two purchased packs, **Gridwright Isometric Tiles** and **Gridwright Isometric
-Characters** (licence and links in `CREDITS.md`). Only the **2x** files are used: Gridwright draws on a 32x16 ground
+The world and characters use the purchased packs **Gridwright Isometric Tiles**, **Interiors**, **Harbor** and
+**Characters** (licence and links in `CREDITS.md`; the Harbor pack requires a credit, "Art by Gridwright"). Only the **2x** files are used: Gridwright draws on a 32x16 ground
 diamond, so 2x is exactly our 64x32 tiles. Never scale the art in the engine; every sprite and tile uses nearest
 (point) filtering (`texture_filter = Nearest` on `TestLevel`, the characters' `Visual` and the props).
 
@@ -13,6 +13,9 @@ diamond, so 2x is exactly our 64x32 tiles. Never scale the art in the engine; ev
   `effects/shadow.png`, `LICENSE.txt`, `README.txt`.
 - `art/gridwright/interiors/Sheets/<category>_2x.png` + `.json` for `walls`, `bedroom`, `kitchen`, `living`, `shop`
   and `shadows` only (Gridwright Isometric Interiors), its `isometric.json`, `LICENSE.txt`, `README.txt`.
+- `art/gridwright/harbor/Sheets/<category>_2x.png` + `.json` for `floors`, `docks`, `ships`, `buildings`, `market`,
+  `lights`, `water`, `cargo` and `shadows` (Gridwright Isometric Harbor), its `isometric.json`, `LICENSE.txt`,
+  `README.txt`.
 - `tools/gen_gridwright_resources.py` copies these out of the zips in `~/Developer/GODOT/assets/` and (re)writes:
   - `resources/tilesets/gridwright_2x.tres` (the TileSet),
   - `resources/props/gridwright/*.tres` (one `PropData` per map letter) and `resources/props/gridwright_props.tres`
@@ -21,9 +24,11 @@ diamond, so 2x is exactly our 64x32 tiles. Never scale the art in the engine; ev
     `AreaData.Props` override),
   - `resources/interiors/walls_<style>.tres` (`WallFinishData`: the full and cut-away wall pieces of one finish, for
     `AreaData.Walls`; `plaster`, `planks` and `stone` are generated, see `WALL_STYLES`),
+  - `resources/props/harbor/*.tres` (harbor letters, listed in `gridwright_props.tres` with the outdoor ones) and
+    `resources/harbor/dock_deck.tres` (`DeckFinishData`: the six dock deck pieces, see `DECK_PIECES`),
   - a `.png.import` next to each PNG (lossless, no mipmaps, same settings as the placeholder tiles).
   To add a character or a prop letter, edit `CHARACTERS` / `PROPS` / `OBJECTS` (interiors: `INTERIOR_PROPS` /
-  `INTERIOR_OBJECTS` / `WALL_STYLES`) at the top of the script and re-run it.
+  `INTERIOR_OBJECTS` / `WALL_STYLES`; harbor: `HARBOR_PROPS` / `HARBOR_OBJECTS` / `DECK_PIECES`) at the top of the script and re-run it.
 
 ## Grid
 
@@ -34,7 +39,7 @@ Gridwright's `col` runs to the lower right and `row` to the lower left, the same
 
 ## TileSet (`gridwright_2x.tres`)
 
-Isometric, diamond-down, 64x32 (as before). Three atlas sources, laid out by `Game.Core.Tiles.GridwrightTiles`
+Isometric, diamond-down, 64x32 (as before). Four atlas sources, laid out by `Game.Core.Tiles.GridwrightTiles`
 (unit-tested against the sheets' JSON):
 
 | Source | Sheet | Region | Tiles | Collision |
@@ -42,6 +47,7 @@ Isometric, diamond-down, 64x32 (as before). Three atlas sources, laid out by `Ga
 | 0 | `floors_2x.png` | 64x32 | 11 materials x 3 variants | none |
 | 1 | `blocks_2x.png` | 64x64, `texture_origin (0, 16)` | 11 materials x (3 blocks + half block) | full cell diamond, world layer |
 | 2 | `fences_2x.png` | 64x64, `texture_origin (0, 16)` | wooden fence, low stone wall, hedge (16 joins each), 4 gates | full cell diamond, world layer |
+| 3 | harbor `floors_2x.png` | 64x32 | water, deep water, cobble, sand, wharf boards x 3 variants (only water is used, for `~` and under decks) | none (`LevelBuilder.SpawnWater` adds the water's collision body) |
 
 The block/fence tiles use the same origin and collision as the old placeholder walls, and sort at the cell centre
 (`Walls` is a Y-sorted layer of the Y-sorted level). The level builder paints the tiles at runtime from the map, so
@@ -52,14 +58,16 @@ painting the layers in the editor has no lasting effect; change the text map ins
 | Letter | Meaning |
 | --- | --- |
 | space, `_` | void |
-| `.` `,` `:` `;` `=` | floor: grass, dirt, cobblestone, flagstone, wooden planks |
+| `.` `,` `:` `;` `=` `'` | floor: grass, dirt, cobblestone, flagstone, wooden planks, sand |
+| `~` | water (`CellKind.Water`): harbor water tile; blocks walking, navigation and line of sight; no wall tile |
+| `+` | dock deck: walkable floor over water; drawn with the `DeckFinishData` piece `Game.Core.World.DockDecks` picks (straight run or end), at `z_index -7`. A marker on a pier also gets a deck (see `phase5-open-world.md`, Boat commute) |
 | `#` | stone block (wall) |
 | `w` `f` `h` | low stone wall, wooden fence, hedge (wall cells; they join to neighbouring walls) |
 | `\|` | room wall (interiors): blocks like a wall, but has no tile and no floor; the area's `WallFinishData` draws full walls on the back edges of the room cells next to it and cut-away (low) walls on the front, so the room stays visible (`Game.Core.World.InteriorWalls`) |
 | `P`, `e` | player start, enemy spawn |
-| `1`-`9` | exit marker: walkable floor; cells with the same digit are one exit to another area (see `phase5-open-world.md`). A door is a marker on the cell in front of a building's door, used with E. In a room's front wall (`\|` on both sides) it is a doorway and gets the low doorway piece. `0` is invalid |
-| other lower case | prop on one cell, blocks the whole cell diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest |
-| other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1 |
+| `1`-`9` | exit marker or travel stop: walkable floor; cells with the same digit are one exit to another area, or one stop of a travel route (see `phase5-open-world.md`). A door is a marker on the cell in front of a building's door, used with E. In a room's front wall (`\|` on both sides) it is a doorway and gets the low doorway piece. `0` is invalid |
+| other lower case | prop on one cell, blocks the whole cell diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest; harbor: `q` rope coil, `y` anchor |
+| other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1; harbor: `W` warehouse 2x2, `F` fish stall 2 wide, `K` crane 1x1, `H` lighthouse 1x1 (animated), `B` rowboat 2 wide (floats), `U` buoy 1x1 (animated, floats) |
 
 Interior maps (areas whose `AreaData.Props` is `interior_props.tres`) read the letters as furniture instead. `_sw`
 pieces have their back to the wall at row − 1 (put them along the back-right wall); `_se` pieces to the wall at
@@ -70,7 +78,9 @@ column − 1 (the back-left wall):
 | lower case | `b` barrel, `c` crate, `s` stool, `t` round table, `l` floor lamp, `m` nightstand (sw), `k` kitchen counter (sw), `n` stove (sw), `g` goods shelf (sw), `q` bookshelf (se), `r` wardrobe (se), `a` armchair (sw), `d` dining chair (se), `x` fireplace on the back-right wall, `y` fireplace on the back-left wall (both animated) |
 | upper case | `B` single bed (se) 2 wide, `D` double bed (sw) 2x2, `T` dining table 2 wide, `K` shop counter (sw) 2 wide, `R` dresser (sw) 2 wide, `V` tavern table (se) 2 deep |
 
-Under props, spawns, walls and objects the floor is taken from the neighbouring floor letters (most common one).
+Under props, spawns, walls and objects the floor is taken from the neighbouring floor letters (most common one;
+land beats water for everything but large objects, so shore props stand on land and floating `B`/`U` on water; keep
+those one cell off the shore).
 Large-object cells block walking, navigation and line of sight like walls (`CellKind.Object`). Two objects with the
 same letter must not touch, or they merge into one rectangle (the builder warns if a rectangle doesn't match the
 sprite's footprint). A letter without a `PropData` falls back to the grey `Pillar.tscn` (props) or an invisible

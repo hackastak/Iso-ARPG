@@ -33,8 +33,10 @@ public enum TileStyle
 /// unloaded (their ground items saved to <see cref="State"/> first) and new neighbours are built, with no pop and no
 /// camera snap. A <b>swap</b> exit (non-seamless) unloads everything and builds the target area with the player at the
 /// matching entrance, behind a short fade. Building doors are swap exits used with Interact (E) on the cell in front of
-/// the door; interiors are ordinary areas with room walls ('|') and their own prop set and wall finish. The player, HUD
-/// and run state are kept throughout. All the map/world logic lives in Game.Core;
+/// the door; interiors are ordinary areas with room walls ('|') and their own prop set and wall finish. Travel routes
+/// (boats between docks, <see cref="TravelRouteData"/>) are E on a stop marker: a longer fade with a "Sailing to ..."
+/// card that hides the swap. Water ('~') is blocked by a collision body and dock decks ('+') get deck sprites. The
+/// player, HUD and run state are kept throughout. All the map/world logic lives in Game.Core;
 /// this node only talks to the engine.
 /// </para>
 /// </summary>
@@ -63,6 +65,9 @@ public partial class LevelBuilder : Node2D
 
     /// <summary>Art for map letters (props and large objects). Default: resources/props/gridwright_props.tres.</summary>
     [Export] public PropSetData? Props { get; set; }
+
+    /// <summary>Dock deck sprites for '+' cells (resources/harbor/dock_deck.tres). Empty: decks are walkable but not drawn.</summary>
+    [Export] public DeckFinishData? Decks { get; set; }
 
     /// <summary>Fallback scene for a prop letter that has no entry in <see cref="Props"/> (the old grey pillar).</summary>
     [Export] public PackedScene? PillarScene { get; set; }
@@ -105,6 +110,12 @@ public partial class LevelBuilder : Node2D
     /// <summary>Run state of every area. Replaced by <see cref="LoadWorld"/>; a fresh scene (R restart) starts empty.</summary>
     public WorldState State { get; private set; } = new();
 
+    /// <summary>True during a swap, a door or a trip (input is locked; saving waits until it's over).</summary>
+    public bool IsTravelling => _travelling;
+
+    /// <summary>z_index of dock decks: above the floor layer (-10), below shadows (-5) and everything standing.</summary>
+    public const int DeckZ = -7;
+
     /// <summary>Raised when the current area changes (argument: its id), by walking across a join or by a swap/load.</summary>
     public event Action<string>? AreaEntered;
 
@@ -117,6 +128,8 @@ public partial class LevelBuilder : Node2D
     private Tween? _fadeTween;
     private Node2D? _prompt;
     private Label? _promptLabel;
+    private Label? _card;
+    private List<TravelRouteDef> _routes = new();
 
     public static string GroupOf(string areaId) => "area:" + areaId;
 
@@ -131,6 +144,7 @@ public partial class LevelBuilder : Node2D
             World.Areas.Add(only);
         }
         Layout = BuildLayout(World);
+        _routes = World.ToCore().Routes.ToList();
         if (Layout == null || !EnterArea(World.StartArea, entrance: null, localPosition: null, keepCurrentState: false))
             GD.PushError($"LevelBuilder: cannot build the start area '{World.StartArea}'.");
     }
@@ -142,7 +156,7 @@ public partial class LevelBuilder : Node2D
             if (a != null && !string.IsNullOrEmpty(a.Id) && LoadMap(a.MapPath) is { } m) maps[a.Id] = m;
         if (maps.Count == 0) return null;
         WorldDef def = world.ToCore();
-        var problems = WorldDef.Validate(def.StartArea, def.Areas.ToList(), a => maps.GetValueOrDefault(a.Id));
+        var problems = WorldDef.Validate(def.StartArea, def.Areas.ToList(), a => maps.GetValueOrDefault(a.Id), def.Routes);
         WorldLayout layout = WorldLayout.Build(def, maps, out List<string> layoutErrors);
         problems.AddRange(layoutErrors);
         foreach (string p in problems) GD.PushError($"LevelBuilder: world data: {p}");
@@ -169,6 +183,7 @@ public partial class LevelBuilder : Node2D
         AreaExitDef? exit = World.Find(areaId)?.ToCore().ExitByMarker(marker);
         if (exit == null)
         {
+            if (TravelRoutes.RouteAt(_routes, areaId, marker) != null) return; // a stop: waits for E
             GD.PushWarning($"LevelBuilder: exit marker '{marker}' in area '{areaId}' has no exit in its AreaData.");
             return;
         }
@@ -177,17 +192,95 @@ public partial class LevelBuilder : Node2D
     }
 
     /// <summary>
-    /// Interact (E) on a door marker goes through the door. Pickups win: if E would take an item (the inventory
-    /// handles E too, in either order), the door waits for the next press.
+    /// Interact (E) on a door marker goes through the door; on a travel stop it starts the trip. Pickups win: if E
+    /// would take an item (the inventory handles E too, in either order), the door or stop waits for the next press.
     /// </summary>
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!@event.IsActionPressed(InputSetup.Interact) || _travelling) return;
-        if (DoorHere() is not { } exit) return;
+        AreaExitDef? door = DoorHere();
+        (string Area, char Marker)? stop = door == null ? StopHere() : null;
+        if (door == null && stop == null) return;
         if (Player is Player { Inventory: { HasPickupInReach: true } }) return;
         GetViewport().SetInputAsHandled();
-        BeginTravel(exit);
+        if (door != null) BeginTravel(door);
+        else if (stop is { } s) BeginTrip(s.Area, s.Marker);
     }
+
+    /// <summary>The travel stop (area, marker) the player is standing on, if any.</summary>
+    private (string Area, char Marker)? StopHere()
+    {
+        if (Map == null || CurrentArea == null || Layout == null || Player == null || _routes.Count == 0) return null;
+        if (Player is Player { IsDead: true }) return null;
+        var feet = new System.Numerics.Vector2(Player.Position.X, Player.Position.Y);
+        if (Map.ExitAt(feet) is not { } marker) return null;
+        string areaId = Layout.AreaAt(feet, _loaded, CurrentArea.Id) ?? CurrentArea.Id;
+        if (World?.Find(areaId)?.ToCore().ExitByMarker(marker) != null) return null; // an exit, not a stop
+        return TravelRoutes.RouteAt(_routes, areaId, marker) != null ? (areaId, marker) : null;
+    }
+
+    /// <summary>
+    /// A trip along a travel route: fade to black, the "Sailing to ..." card (the area swap happens behind it), fade
+    /// back in, all within the route's travel time. Input is locked meanwhile; the trip lands like any swap (run state
+    /// kept, so it saves and loads like any area change).
+    /// </summary>
+    private void BeginTrip(string fromArea, char marker)
+    {
+        if (Layout == null) return;
+        WorldLayout layout = Layout;
+        var trip = TravelRoutes.Resolve(_routes, id => layout.Contains(id) ? layout.MapOf(id) : null, fromArea, marker);
+        if (trip is not { } t)
+        {
+            GD.PushWarning($"LevelBuilder: travel stop '{marker}' in '{fromArea}' leads nowhere usable (see the world data errors).");
+            Hud.Message("The way is blocked");
+            return;
+        }
+        string destination = NameOf(t.To.Area);
+        Vector2 arrival = ToGodot(MapData.CellToWorld(t.Arrival.X, t.Arrival.Y)); // the stop's cell, area-local pixels
+        GD.Print($"LevelBuilder: {t.Route.Vehicle} '{t.Route.Id}' from {fromArea}/{marker} to {t.To}.");
+        _travelling = true;
+        HidePrompt();
+        if (Player is Player p) p.InputLocked = true;
+        _fadeTween?.Kill();
+        if (_fade == null || _card == null)
+        {
+            Callable.From(() => { Trip(t.To.Area, arrival); EndTravel(); }).CallDeferred();
+            return;
+        }
+        (float fadeOut, float hold, float fadeIn) = TravelRoutes.Timing(t.Route);
+        float cardFade = Mathf.Min(0.15f, hold / 4f);
+        _card.Text = TravelRoutes.CardText(t.Route.Vehicle, destination);
+        _card.Modulate = new Color(1, 1, 1, 0);
+        _card.Visible = true;
+        _fadeTween = CreateTween().SetIgnoreTimeScale(true);
+        _fadeTween.TweenProperty(_fade, "color:a", 1f, fadeOut);
+        _fadeTween.TweenCallback(Callable.From(() => Trip(t.To.Area, arrival))); // behind black: the load can hitch
+        _fadeTween.TweenProperty(_card, "modulate:a", 1f, cardFade);
+        _fadeTween.TweenInterval(Mathf.Max(0f, hold - 2f * cardFade));
+        _fadeTween.TweenProperty(_card, "modulate:a", 0f, cardFade);
+        _fadeTween.TweenProperty(_fade, "color:a", 0f, fadeIn);
+        _fadeTween.TweenCallback(Callable.From(() =>
+        {
+            HideCard();
+            EndTravel();
+            Hud.Message(destination); // the one EnterArea showed was under the card
+        }));
+    }
+
+    private void Trip(string areaId, Vector2 arrival)
+    {
+        if (!EnterArea(areaId, entrance: null, localPosition: arrival, keepCurrentState: true))
+            Hud.Message("The way is blocked"); // bad data; the error is in the Output panel
+    }
+
+    private void HideCard()
+    {
+        if (_card == null) return;
+        _card.Visible = false;
+        _card.Modulate = new Color(1, 1, 1, 0);
+    }
+
+    private string NameOf(string areaId) => World?.Find(areaId)?.DisplayName is { Length: > 0 } d ? d : areaId;
 
     /// <summary>The door (Interact exit) the player is standing on, if any.</summary>
     private AreaExitDef? DoorHere()
@@ -232,6 +325,7 @@ public partial class LevelBuilder : Node2D
         _fadeTween?.Kill();
         _fadeTween = null;
         if (_fade != null) _fade.Color = new Color(0, 0, 0, 0);
+        HideCard();
         EndTravel();
     }
 
@@ -241,13 +335,25 @@ public partial class LevelBuilder : Node2D
             Hud.Message("The way is blocked"); // bad data; the error is in the Output panel
     }
 
-    /// <summary>The black full-screen fade and the "[E] Enter ..." prompt shown over door markers.</summary>
+    /// <summary>The black full-screen fade, the travel card over it, and the "[E] ..." prompt shown over doors and stops.</summary>
     private void BuildOverlays()
     {
         var layer = new CanvasLayer { Name = "FadeLayer", Layer = 100 };
         _fade = new ColorRect { Name = "Fade", Color = new Color(0, 0, 0, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
         _fade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         layer.AddChild(_fade);
+        _card = new Label
+        {
+            Name = "TravelCard",
+            Visible = false,
+            Modulate = new Color(1, 1, 1, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            LabelSettings = new LabelSettings { FontSize = 30, OutlineSize = 6, OutlineColor = new Color(0, 0, 0, 0.9f) },
+        };
+        _card.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        layer.AddChild(_card);
         AddChild(layer);
 
         _prompt = new Node2D { Name = "DoorPrompt", ZIndex = 100, Visible = false };
@@ -266,16 +372,23 @@ public partial class LevelBuilder : Node2D
     private void UpdatePrompt(string areaId, char? marker)
     {
         if (_prompt == null || _promptLabel == null || Map == null || Layout == null || World == null) return;
-        AreaExitDef? exit = marker is { } m ? World.Find(areaId)?.ToCore().ExitByMarker(m) : null;
-        if (exit is not { Use: ExitUse.Interact, Seamless: false })
+        string? text = null;
+        if (marker is { } m)
+        {
+            AreaExitDef? exit = World.Find(areaId)?.ToCore().ExitByMarker(m);
+            if (exit is { Use: ExitUse.Interact, Seamless: false })
+                text = $"[E] Enter {NameOf(exit.TargetArea)}";
+            else if (exit == null && TravelRoutes.RouteAt(_routes, areaId, m) is { } route && route.Destination(areaId, m) is { } to)
+                text = TravelRoutes.PromptText(route.Vehicle, NameOf(to.Area));
+        }
+        if (text == null || marker is not { } at)
         {
             HidePrompt();
             return;
         }
-        string name = World.Find(exit.TargetArea)?.DisplayName is { Length: > 0 } d ? d : exit.TargetArea;
-        _promptLabel.Text = $"[E] Enter {name}";
-        // Over the door marker's middle cell, so it doesn't follow the player around.
-        IReadOnlyList<(int X, int Y)> cells = Layout.MapOf(areaId).ExitCells(exit.Marker);
+        _promptLabel.Text = text;
+        // Over the marker's middle cell, so it doesn't follow the player around.
+        IReadOnlyList<(int X, int Y)> cells = Layout.MapOf(areaId).ExitCells(at);
         (int ox, int oy) = Layout.Offset(areaId);
         (int cx, int cy) = cells[(cells.Count - 1) / 2];
         _prompt.Position = ToGodot(MapData.CellToWorld(cx + ox, cy + oy));
@@ -433,6 +546,8 @@ public partial class LevelBuilder : Node2D
         SpawnProps(m, ox, oy, group, props);
         SpawnObjects(m, ox, oy, group, props);
         SpawnRoomWalls(m, ox, oy, group, area?.Walls);
+        SpawnWater(m, ox, oy, group);
+        SpawnDecks(m, ox, oy, group);
         SpawnEnemies(areaId, m, ox, oy, group, st.DefeatedSpawns);
         if (!firstVisit) SpawnGroundItems(areaId, st.GroundItems);
     }
@@ -674,6 +789,59 @@ public partial class LevelBuilder : Node2D
             count++;
         }
         GD.Print($"LevelBuilder: placed {count} {finish.Style} wall piece(s).");
+    }
+
+    /// <summary>
+    /// Water ('~'): one body blocking every water cell (its tile is a floor tile, with no collision). Navigation and
+    /// line of sight already treat water as blocked (CellKind.Water).
+    /// </summary>
+    private void SpawnWater(MapData map, int ox, int oy, string group)
+    {
+        StaticBody2D? body = null;
+        for (int y = 0; y < map.Height; y++)
+        for (int x = 0; x < map.Width; x++)
+        {
+            if (!map.IsWater(x, y)) continue;
+            if (body == null)
+            {
+                body = new StaticBody2D { Name = $"Water_{ox}_{oy}", CollisionLayer = CollisionLayers.World, CollisionMask = 0 };
+                AddAreaChild(body, group);
+            }
+            body.AddChild(new CollisionPolygon2D { Polygon = ToGodot(MapData.CellDiamond(x + ox, y + oy)) });
+        }
+    }
+
+    /// <summary>
+    /// Dock decks: a deck sprite on every deck cell (<see cref="DockDecks"/>), drawn <see cref="DeckFinishData.Lift"/> px
+    /// lower than the pack's (so the planks are at ground level and the posts reach into the water), at
+    /// <see cref="DeckZ"/>: on the water tiles, under shadows and everything standing. The cells are plain walkable floor.
+    /// </summary>
+    private void SpawnDecks(MapData map, int ox, int oy, string group)
+    {
+        List<DeckPieceAt> pieces = DockDecks.Pieces(map);
+        if (pieces.Count == 0) return;
+        if (Decks == null)
+        {
+            GD.PushWarning("LevelBuilder: map has dock decks ('+') but no Decks finish is set; they are walkable water.");
+            return;
+        }
+        foreach (DeckPieceAt local in pieces)
+        {
+            if (Decks.Get(local.Piece) is not { } tex) continue;
+            int wx = local.X + ox, wy = local.Y + oy;
+            Vector2 at = ToGodot(MapData.CellToWorld(wx, wy));
+            var node = new Node2D { Name = $"Deck_{local.Piece}_{wx}_{wy}", Position = at, ZIndex = DeckZ };
+            node.AddChild(new Sprite2D
+            {
+                Texture = tex,
+                Centered = false,
+                // Anchor on the cell's back corner (centre - half a tile height), then down by the deck's height.
+                Offset = new Vector2(0, -IsoMath.TileHeight * 0.5f + Decks.Lift) - Decks.Anchor,
+                TextureFilter = TextureFilterEnum.Nearest,
+            });
+            AddAreaChild(node, group);
+        }
+        GD.Print($"LevelBuilder: placed {pieces.Count} dock deck piece(s).");
     }
 
     /// <summary>

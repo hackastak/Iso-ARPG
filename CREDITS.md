@@ -16,17 +16,20 @@ polygons. They carry no setting or theme. They are no longer used by `TestLevel`
 
 ## Gridwright (paid, purchased 2026-12-03)
 
-All three packs were purchased as part of the Gridwright Megabundle, $20 for 123 packs: https://itch.io/s/207198
+All four packs were purchased as part of the Gridwright Megabundle, $20 for 123 packs: https://itch.io/s/207198
 (the individual packs list at $9.99 each on itch.io). Author: Gridwright, https://gridwrightstudio.itch.io
 
-License (same text for all three packs; full text in each pack's `LICENSE.txt`, copied next to the art):
+License (same text for all four packs except attribution, see below; full text in each pack's `LICENSE.txt`, copied next to the art):
 
 - Allowed: use in any number of personal and commercial projects; modify to fit the project; ship inside the
   finished game (that is normal use, not redistribution).
 - Not allowed: resell, redistribute or repackage the assets, modified or not, as assets (asset packs, templates,
   tilesets, engine marketplace content...); claim them as your own work; use them to train AI / machine-learning
   models or in NFTs.
-- Attribution: appreciated, not required. Suggested credit: "Art by Gridwright".
+- Attribution: appreciated, not required, for Tiles, Interiors and Characters. Suggested credit: "Art by Gridwright".
+- **Harbor: credit is REQUIRED.** Write "Art by Gridwright" with a link to https://gridwrightstudio.itch.io in the
+  game's credits or on its store page. The game has no credits screen yet, so add one (or put it on the store page)
+  before anything ships.
 - How it was made (from the packs): every sprite is drawn by code; no third-party art, fonts or textures.
 
 Because redistribution as assets is not allowed, keep this repository private (or strip `game/art/gridwright/`
@@ -36,10 +39,11 @@ before publishing the source). Never commit the downloaded zips (`~/Developer/GO
 | --- | --- | --- |
 | Gridwright Isometric Tiles v1.0 | https://gridwrightstudio.itch.io/isometric-tileset-pixel-art-32x32-blocks-buildings | `game/art/gridwright/tiles/`: all 12 `Sheets/*_2x.png` + `.json` (floors, blocks, fences/walls/hedges, nature, props, buildings, shadows; also paths, ramps, liquids, foam, crops for later), `isometric.json`, `LICENSE.txt`, `README.txt` |
 | Gridwright Isometric Interiors v1.0 | https://gridwrightstudio.itch.io/isometric-interiors-pixel-art-32x32-furniture-walls | `game/art/gridwright/interiors/`: 6 `Sheets/*_2x.png` + `.json` (walls, bedroom, kitchen, living, shop, shadows), `isometric.json`, `LICENSE.txt`, `README.txt` |
+| Gridwright Isometric Harbor v1.0 (credit required) | https://gridwrightstudio.itch.io/isometric-harbor-pixel-art-port-ships-docks-lighthouse | `game/art/gridwright/harbor/`: 9 `Sheets/*_2x.png` + `.json` (floors, docks, ships, buildings, market, lights, water, cargo, shadows), `isometric.json`, `LICENSE.txt`, `README.txt` |
 | Gridwright Isometric Characters v1.0 | https://gridwrightstudio.itch.io/isometric-characters-pixel-art-8-directions-animated | `game/art/gridwright/characters/`: `knight/` (player) and `skeleton/` (the Bandit for now), each `<name>_<anim>.png` + `<name>.json`; `effects/shadow.png`; `LICENSE.txt`, `README.txt` |
 
 The files are copied out of the zips by `tools/gen_gridwright_resources.py` (only 2x; no 1x, 3x, Preview or
-per-frame PNGs). About 0.9 MB in total (the interiors part is about 0.3 MB).
+per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about 0.3 MB each).
 
 ## Candidates (not downloaded, not used)
 

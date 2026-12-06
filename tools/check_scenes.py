@@ -11,7 +11,10 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - every ItemData resource under resources/items/ is listed in resources/items/item_database.tres
     (saves store item ids and look them up there)
   - every AreaData resource: its map exists, each exit's marker is in the map, and each exit leads to an existing
-    area/exit that leads back (two-way, both seamless or both swap); every marker digit in the map has an exit
+    area/exit that leads back (two-way, both seamless or both swap); every marker digit in the map has an exit or is
+    a travel stop
+  - every TravelRouteData resource: id set and unique, both stop areas exist and differ, each stop marker is in its
+    map and isn't also an exit there, a stop belongs to one route, travel time 1-10 s, cost >= 0
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -163,8 +166,39 @@ for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
         exits = re.findall(r'Name = "([^"]*)"\nMarker = "([^"]*)"\nTargetArea = "([^"]*)"\nTargetExit = "([^"]*)"\n(Seamless = true\n)?(?:Use = (\d+)\n)?', text)
         if aid in areas: errors.append(f"{rel}: duplicate area id '{aid}'")
         areas[aid] = (rel, mtext, exits)
+routes = []  # (rel, id, [(area, marker), (area, marker)], time, cost)
+for dp, dn, fn in os.walk(os.path.join(ROOT, "resources")):
+    for f in fn:
+        if not f.endswith(".tres"): continue
+        full = os.path.join(dp, f)
+        text = open(full, encoding="utf-8").read()
+        if 'script_class="TravelRouteData"' not in text: continue
+        rel = os.path.relpath(full, ROOT)
+        val = lambda k, d="": (re.search(rf'^{k} = "?([^"\n]*)"?$', text, re.M) or [None, d])[1]
+        routes.append((rel, val("Id"), [(val("FromArea"), val("FromMarker")), (val("ToArea"), val("ToMarker"))],
+                       float(val("TravelTime", "2.5")), int(val("Cost", "0"))))
+stops = {}  # (area, marker) -> route id
+route_ids = set()
+for rel, rid, ends, time, cost in routes:
+    if not rid: errors.append(f"{rel}: route has no Id")
+    elif rid in route_ids: errors.append(f"{rel}: duplicate route id '{rid}'")
+    route_ids.add(rid)
+    if ends[0][0] == ends[1][0]: errors.append(f"{rel}: both stops are in '{ends[0][0]}'")
+    if not 1.0 <= time <= 10.0: errors.append(f"{rel}: TravelTime {time} is not 1-10 s")
+    if cost < 0: errors.append(f"{rel}: Cost {cost} is negative")
+    for area, marker in ends:
+        if (area, marker) in stops and stops[(area, marker)] != rid:
+            errors.append(f"{rel}: stop {area}/{marker} is also a stop of route '{stops[(area, marker)]}'")
+        stops[(area, marker)] = rid
+        if area not in areas: errors.append(f"{rel}: stop area '{area}' doesn't exist"); continue
+        if not re.fullmatch(r"[1-9]", marker): errors.append(f"{rel}: stop marker '{marker}' is not 1-9"); continue
+        arel, mtext, exits = areas[area]
+        if mtext is not None and marker not in mtext: errors.append(f"{rel}: stop marker '{marker}' is not in {area}'s map")
+        if any(e[1] == marker for e in exits): errors.append(f"{rel}: stop marker '{marker}' is also an exit of {area}")
+if routes: infos.append(f"routes: {len(routes)}: {', '.join(sorted(r[1] for r in routes))}")
+
 for aid, (rel, mtext, exits) in areas.items():
-    used = set()
+    used = {m for (a, m) in stops if a == aid}
     for name, marker, ta, te, seamless, use in exits:
         used.add(marker)
         if use not in ("", "0", "1"): errors.append(f"{rel}: exit {name} has unknown Use = {use}")
@@ -176,7 +210,7 @@ for aid, (rel, mtext, exits) in areas.items():
         elif (back[0][2], back[0][3]) != (aid, name): errors.append(f"{rel}: exit {name} -> {ta}/{te} is one-way")
         elif bool(back[0][4]) != bool(seamless): errors.append(f"{rel}: exit {name} is seamless on one side only")
     if mtext is not None:
-        for d in sorted(set(re.findall(r"[1-9]", mtext)) - used): errors.append(f"{rel}: map marker '{d}' has no exit")
+        for d in sorted(set(re.findall(r"[1-9]", mtext)) - used): errors.append(f"{rel}: map marker '{d}' has no exit and is no travel stop")
 if areas: infos.append(f"world: {len(areas)} area(s): {', '.join(sorted(areas))}")
 
 for i in infos: print("INFO ", i)

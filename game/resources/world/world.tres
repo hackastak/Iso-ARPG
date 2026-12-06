@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WorldData" load_steps=8 format=3 uid="uid://cg0mauuqsi2ym"]
+[gd_resource type="Resource" script_class="WorldData" load_steps=11 format=3 uid="uid://cg0mauuqsi2ym"]
 
 [ext_resource type="Script" path="res://src/Data/WorldData.cs" id="1_world"]
 [ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
@@ -7,8 +7,12 @@
 [ext_resource type="Resource" uid="uid://cpxkf0wcbs2lq" path="res://resources/world/areas/cottage.tres" id="4_cottage"]
 [ext_resource type="Resource" uid="uid://cid7m2o5n16he" path="res://resources/world/areas/stone_house.tres" id="5_stone_house"]
 [ext_resource type="Resource" uid="uid://cfgxwc3syhoxg" path="res://resources/world/areas/log_cabin.tres" id="6_log_cabin"]
+[ext_resource type="Resource" path="res://resources/world/areas/harbor.tres" id="7_harbor"]
+[ext_resource type="Script" path="res://src/Data/TravelRouteData.cs" id="8_route"]
+[ext_resource type="Resource" path="res://resources/world/routes/village_harbor.tres" id="9_village_harbor"]
 
 [resource]
 script = ExtResource("1_world")
 StartArea = "village"
-Areas = Array[ExtResource("1_area")]([ExtResource("2_village"), ExtResource("3_meadow"), ExtResource("4_cottage"), ExtResource("5_stone_house"), ExtResource("6_log_cabin")])
+Areas = Array[ExtResource("1_area")]([ExtResource("2_village"), ExtResource("3_meadow"), ExtResource("4_cottage"), ExtResource("5_stone_house"), ExtResource("6_log_cabin"), ExtResource("7_harbor")])
+Routes = Array[ExtResource("8_route")]([ExtResource("9_village_harbor")])

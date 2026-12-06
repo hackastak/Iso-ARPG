@@ -1,26 +1,33 @@
 # Phase 5: open world
 
 The world is a set of **areas** joined by named **exits**. Chapters are story structure, not levels: nothing here
-locks an area, and areas don't know about chapters. Of the three decided travel layers, layer 1 (seamless outdoor
-joins between neighbouring areas) and layer 3 (building doors into interiors, with a short fade) are in; layer 2
-(commute/boat between regions) and quests, chapters and gating are not done yet. Links that aren't seamless are
+locks an area, and areas don't know about chapters. All three decided travel layers are in: layer 1 (seamless outdoor
+joins between neighbouring areas), layer 2 (a boat commute between regions, behind a fade with a travel card) and
+layer 3 (building doors into interiors, with a short fade). Quests, chapters and gating are not done yet. Links that aren't seamless are
 swaps behind a short fade.
 
 ## Data
 
 | Resource | File | What |
 | --- | --- | --- |
-| `WorldData` | `resources/world/world.tres` | `StartArea` (id) and the list of `Areas`. Set on the level root (`TestLevel` → `World`). |
+| `WorldData` | `resources/world/world.tres` | `StartArea` (id), the list of `Areas` and the list of travel `Routes`. Set on the level root (`TestLevel` → `World`). |
 | `AreaData` | `resources/world/areas/*.tres` | `Id` (stable, used by saves), `DisplayName` (shown on entry), `MapPath` (text map), `Exits`; for interiors also `Props` (furniture set instead of the level's) and `Walls` (`WallFinishData` for room walls `\|`). |
 | `AreaExitData` | sub-resources of an area | `Name` (unique in the area), `Marker` (map digit 1-9), `TargetArea`, `TargetExit`, `Seamless` (outdoor join vs swap; both ends must agree), `Use` (`Walk`: stepping on the marker leaves; `Interact`: E on the marker leaves, for building doors). |
+| `TravelRouteData` | `resources/world/routes/*.tres` | A two-way commute: `Id`, `FromArea`/`FromMarker` and `ToArea`/`ToMarker` (the two stops; a stop is a map digit that is not an exit), `Vehicle` (`Boat`, `Cart`; only changes the words for now), `TravelTime` (seconds of travel card, 1-10, default 2.5), `Cost` (reserved, unused: travel is free). |
 
-The engine-free versions (`AreaDef`, `AreaExitDef`, `WorldDef` with `WorldDef.Validate`, and `WorldLayout`) are in
+The engine-free versions (`AreaDef`, `AreaExitDef`, `WorldDef` with `WorldDef.Validate`, `WorldLayout`, and
+`TravelRouteDef`/`TravelRoutes`) are in
 `src/Core/World/`. Nothing is setting-specific: an area's look is its map letters plus the level's prop set.
 
 Shipped areas: `village` ("The Village", `data/maps/test_map.txt`, the old test map) and `east_meadow`
 ("East Meadow", `data/maps/east_meadow.txt`, 22x18, a woodcutter's shed and two Bandits). The Village's east road
 (`east_road`, marker `1`) is joined seamlessly to the meadow's `west_road` (marker `1`). The meadow's west column is
 the Village's east wall (stone `w`, with the road through it), so the two maps overlap by that column.
+
+Region: `harbor` ("The Harbor", `data/maps/harbor.txt`, 24x18, Gridwright Isometric Harbor art): a quay with a
+pier (stop marker `1`) out into the water, a warehouse, a fish stall, a crane, a lighthouse, moored boats and buoys,
+and three Bandits on the grass behind. It has no exits; the only way in or out is the boat (route `village_harbor`
+to the Village dock, marker `5`, on the south shore).
 
 Interiors: `cottage` ("Cottage", plaster walls), `stone_house` ("Stone House", stone walls) and `log_cabin`
 ("Log Cabin", plank walls), small rooms in `data/maps/interiors/`, each with one exit `door` (marker `1`, a doorway
@@ -108,6 +115,47 @@ the doorway too). Outdoor areas have no `|` walls and get no mask. Not masked: t
 The woodcutter's shed (`D`) is an open shed with no door, so it has no interior; the stall, well and tent are not
 enterable either.
 
+## Boat commute (travel layer 2)
+
+**Stops.** A travel stop is a map digit that no exit uses, named by a `TravelRouteData` in `WorldData.Routes`. Like
+a door it is `Interact`: standing on it shows "[E] Sail to <destination>" and E starts the trip (E still picks items up
+first). You arrive on the other stop's marker (`AreaTransitions.ArrivalCell` with `Interact`, the middle cell), so
+nothing fires until E and there is no bounce. Routes are two-way; a stop belongs to one route.
+
+**Trip.** `LevelBuilder.BeginTrip`: input is locked, the screen fades to black (0.4 s) with the card "Sailing to
+<destination>…" over it, the destination area is built behind the black at the start of the card (so the load hitch
+is hidden), the card holds, then fades back and the HUD shows the area name. `TravelRoutes.Timing` splits the
+route's `TravelTime` (2.5 s) into fade in, hold and fade out (fades shrink to a third each for short trips). There
+is no playable ride. Saving is refused during the trip ("Can't save while travelling", `LevelBuilder.IsTravelling`);
+after it the save is an ordinary v2 save of the destination area, so F5/F9 work as for any area change. R after dying
+cancels a trip (card hidden).
+
+**Water and docks.** Three glyphs came with it (legend in `art-gridwright.md`):
+
+- `~` water (`CellKind.Water`): a water floor tile (TileSet source 3, harbor floors), not walkable, no navigation,
+  and it blocks line of sight like a wall (enemies don't aggro across a bay; sight uses `MapData.IsBlocked`, change it there if that
+  feels wrong). `LevelBuilder.SpawnWater` adds a collision body over it.
+- `+` dock deck: walkable floor over water (its ground is water, `MapLegend.GroundOf`). `DockDecks` picks the deck
+  piece from the run (straight along the longer axis, an end piece where the deck stops at water), drawn from
+  `resources/harbor/dock_deck.tres` (`DeckFinishData`) at `z_index -7` (`LevelBuilder.DeckZ`), above the floor and
+  below shadows. A stop marker on a pier counts as deck, so the pier runs to its tip.
+- `'` sand: ordinary floor.
+
+`MapData.FloorGlyphAt` prefers land: a non-object cell (a prop on the shore) takes the most common land floor next
+to it, then water; an object cell (a building or a boat) takes the most common ground of any kind, so floating
+objects (`B` rowboat, `U` buoy) sit on water and shore buildings on land. Keep floating objects one cell off the
+shore and buildings off the waterline. `TravelRoutes.Validate` checks a `Boat` stop is on or next to water.
+
+**Checks.** `TravelRoutes.Validate` (called from `WorldDef.Validate` with the routes): ids set and unique, stops in
+different areas, travel time 1-10 s, cost not negative, the stop areas exist, each marker is 1-9, in its map,
+walkable, not also an exit there, not shared with another route, and at water for a boat. A map digit with no exit
+and no route is still an error. `tools/check_scenes.py` checks the same on the `.tres` files; the
+`ShippedWorld_IsValid` test requires every area to have an exit or a route.
+
+To add a route: put a digit on each end (on a pier for a boat), add a `TravelRouteData` under
+`resources/world/routes/` and list it in `world.tres` → `Routes`. A new region is an `AreaData` with no exits (or its
+own) in `Areas`.
+
 ## Swap exits
 
 A link with `Seamless` off keeps the hard swap: its marker stays in the combined map, and stepping onto it (after
@@ -138,7 +186,9 @@ R after dying is a fresh run in the start area (run state isn't kept across a re
 
 ## Not done yet (later slices)
 
-- Travel layer 2: boat/commute between regions and a loading screen.
+- Travel layer 2 polish: a playable or animated boat ride, travel costs (`Cost` is there and unused), a route map
+  or choice of destinations at a stop, shore foam and quay walls (the harbor pack has them), and a carts/caravan
+  vehicle with its own art (`Cart` only changes the words).
 - Animated doors (the interiors pack has door sprites), the woodcutter's shed, tower and mine interiors, dungeons and
   caves (same door mechanism: an `Interact` exit next to the entrance object and an interior map).
 - Quests, chapters and gating; NPCs; an event bus.
