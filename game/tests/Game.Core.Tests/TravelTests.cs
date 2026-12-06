@@ -145,6 +145,22 @@ public class TravelTests
         Assert.Equal(DeckPiece.Nesw, DockDecks.PieceAt(west, 2, 0));
     }
 
+    [Fact]
+    public void DockDecks_LandCovers_AreTheLandCellsNextToAPier()
+    {
+        // Port: cobble at y=2 next to the first deck row. Island: cobble at y=2 next to the last deck row (land is south).
+        Assert.Equal(new[] { (2, 2), (3, 2) }, DockDecks.LandCovers(MapData.Parse(PortMap)));
+        Assert.Equal(new[] { (2, 2), (3, 2) }, DockDecks.LandCovers(MapData.Parse(IslandMap)));
+        var west = MapData.Parse("~+++.\n");
+        Assert.Equal(new[] { (4, 0) }, DockDecks.LandCovers(west));
+        Assert.Empty(DockDecks.LandCovers(MapData.Parse("~~~~\n~++~\n~~~~\n"))); // a pier with no land
+
+        var village = MapData.Parse(RepoFiles.Read("data/maps/test_map.txt"));
+        Assert.Equal(new[] { (15, 26), (16, 26) }, DockDecks.LandCovers(village));
+        var harbor = MapData.Parse(RepoFiles.Read("data/maps/harbor.txt"));
+        Assert.Equal(new[] { (10, 4), (11, 4) }, DockDecks.LandCovers(harbor));
+    }
+
     // --- routes ----------------------------------------------------------------------------------------------------
 
     [Fact]
@@ -358,9 +374,21 @@ public class TravelTests
     {
         int Const(string file, string pattern) => int.Parse(Regex.Match(RepoFiles.Read(file), pattern).Groups[1].Value);
         int deck = Const("src/Nodes/LevelBuilder.cs", @"const int DeckZ = (-?\d+);");
+        int cover = Const("src/Nodes/LevelBuilder.cs", @"const int LandCoverZ = (-?\d+);");
         int prop = Const("src/Nodes/Visual/PropInstance.cs", @"const int ShadowZ = (-?\d+);");
         int floor = Const("scenes/levels/TestLevel.tscn", @"name=""Floor""[^\[]*?z_index = (-?\d+)");
-        Assert.True(floor < deck && deck < prop);
+        Assert.True(floor < deck && deck < cover && cover < prop);
         Assert.Contains("Decks = ExtResource(", RepoFiles.Read("scenes/levels/TestLevel.tscn"));
+    }
+
+    [Fact]
+    public void ShippedRowboat_IsStillAndBobs_NotARowingLoop()
+    {
+        string tres = RepoFiles.Read("resources/props/harbor/rowboat_se.tres");
+        Assert.Contains("Bob = 2", tres);
+        Assert.DoesNotContain("Frames =", tres); // one still frame; oars would row if the pack's f1..f4 looped
+        string buoy = RepoFiles.Read("resources/props/harbor/buoy.tres");
+        Assert.Contains("Frames =", buoy);
+        Assert.DoesNotContain("Bob =", buoy);
     }
 }

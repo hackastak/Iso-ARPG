@@ -23,6 +23,13 @@ public partial class PropData : Resource
     [Export] public Godot.Collections.Array<Texture2D> Frames { get; set; } = new();
     [Export(PropertyHint.Range, "0,60,0.5")] public float Fps { get; set; } = 6f;
     /// <summary>
+    /// Vertical bob in pixels (0 = none): the sprite eases this far up and down. Used for moored boats, which keep a
+    /// still frame (oars don't row) and bob like a buoy. The shadow stays put.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,16,0.5")] public float Bob { get; set; } = 0f;
+    /// <summary>Seconds for one up-and-down cycle; the buoy's 4 frames at 6 fps are 2/3 s.</summary>
+    [Export(PropertyHint.Range, "0.1,4,0.05")] public float BobPeriod { get; set; } = 2f / 3f;
+    /// <summary>
     /// Pixel of the sprite that goes on the back (top) corner of the footprint's first cell, in world pixels
     /// (Gridwright isometric.json anchor x 2 for the 2x art).
     /// </summary>

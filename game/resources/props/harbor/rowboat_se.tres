@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropData" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="PropData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/Data/PropData.cs" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/gridwright/harbor/Sheets/ships_2x.png" id="2_sheet"]
@@ -7,25 +7,13 @@
 atlas = ExtResource("2_sheet")
 region = Rect2(352, 1152, 96, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_f2"]
-atlas = ExtResource("2_sheet")
-region = Rect2(736, 1152, 96, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_f3"]
-atlas = ExtResource("2_sheet")
-region = Rect2(96, 1344, 96, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_f4"]
-atlas = ExtResource("2_sheet")
-region = Rect2(480, 1344, 96, 64)
-
 [resource]
 script = ExtResource("1_script")
 Glyph = "B"
 DisplayName = "Rowboat"
 SpriteName = "rowboat_se"
 Texture = SubResource("AtlasTexture_f1")
-Frames = Array[Texture2D]([SubResource("AtlasTexture_f1"), SubResource("AtlasTexture_f2"), SubResource("AtlasTexture_f3"), SubResource("AtlasTexture_f4")])
-Fps = 6.0
+Bob = 2.0
+BobPeriod = 0.666667
 Anchor = Vector2(32, 16)
 Footprint = Vector2i(2, 1)

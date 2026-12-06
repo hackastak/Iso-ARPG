@@ -60,14 +60,14 @@ painting the layers in the editor has no lasting effect; change the text map ins
 | space, `_` | void |
 | `.` `,` `:` `;` `=` `'` | floor: grass, dirt, cobblestone, flagstone, wooden planks, sand |
 | `~` | water (`CellKind.Water`): harbor water tile; blocks walking, navigation and line of sight; no wall tile |
-| `+` | dock deck: walkable floor over water; drawn with the `DeckFinishData` piece `Game.Core.World.DockDecks` picks (straight run or end), at `z_index -7`. A marker on a pier also gets a deck (see `phase5-open-world.md`, Boat commute) |
+| `+` | dock deck: walkable floor over water; drawn with the `DeckFinishData` piece `Game.Core.World.DockDecks` picks (straight run or end), at `z_index -7`. Where a pier meets land, the land tile is redrawn at `z_index -6` over the posts. A marker on a pier also gets a deck (see `phase5-open-world.md`, Boat commute) |
 | `#` | stone block (wall) |
 | `w` `f` `h` | low stone wall, wooden fence, hedge (wall cells; they join to neighbouring walls) |
 | `\|` | room wall (interiors): blocks like a wall, but has no tile and no floor; the area's `WallFinishData` draws full walls on the back edges of the room cells next to it and cut-away (low) walls on the front, so the room stays visible (`Game.Core.World.InteriorWalls`) |
 | `P`, `e` | player start, enemy spawn |
 | `1`-`9` | exit marker or travel stop: walkable floor; cells with the same digit are one exit to another area, or one stop of a travel route (see `phase5-open-world.md`). A door is a marker on the cell in front of a building's door, used with E. In a room's front wall (`\|` on both sides) it is a doorway and gets the low doorway piece. `0` is invalid |
 | other lower case | prop on one cell, blocks the whole cell diamond: `o` rock, `t` oak, `p` pine, `i` birch, `d` dead tree, `u` bush, `r` stump, `x` campfire (animated), `z` brazier (animated), `b` barrel, `c` crate, `k` crates, `s` sacks, `v` woodpile, `l` lamp post, `g` signpost, `a` haystack, `n` tent, `m` anvil, `j` chest; harbor: `q` rope coil, `y` anchor |
-| other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1; harbor: `W` warehouse 2x2, `F` fish stall 2 wide, `K` crane 1x1, `H` lighthouse 1x1 (animated), `B` rowboat 2 wide (floats), `U` buoy 1x1 (animated, floats) |
+| other upper case | large object; fill its whole footprint with the letter: `C` cottage 2x2, `S` stone house 2x2, `L` log cabin 2x2, `D` woodcutter's shed 2x2, `E` mine entrance 2x2, `M` market stall 2 wide (along x), `N` market stall 2 deep (along y), `T` tower 1x1, `O` well 1x1; harbor: `W` warehouse 2x2, `F` fish stall 2 wide, `K` crane 1x1, `H` lighthouse 1x1 (animated), `B` rowboat 2 wide (floats: one still frame, a gentle vertical bob; oars don't row), `U` buoy 1x1 (animated, floats) |
 
 Interior maps (areas whose `AreaData.Props` is `interior_props.tres`) read the letters as furniture instead. `_sw`
 pieces have their back to the wall at row − 1 (put them along the back-right wall); `_se` pieces to the wall at

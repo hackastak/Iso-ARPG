@@ -115,6 +115,8 @@ public partial class LevelBuilder : Node2D
 
     /// <summary>z_index of dock decks: above the floor layer (-10), below shadows (-5) and everything standing.</summary>
     public const int DeckZ = -7;
+    /// <summary>Land floor tiles drawn over deck posts where a pier meets the shore: above the decks, under shadows.</summary>
+    public const int LandCoverZ = -6;
 
     /// <summary>Raised when the current area changes (argument: its id), by walking across a join or by a swap/load.</summary>
     public event Action<string>? AreaEntered;
@@ -815,6 +817,8 @@ public partial class LevelBuilder : Node2D
     /// Dock decks: a deck sprite on every deck cell (<see cref="DockDecks"/>), drawn <see cref="DeckFinishData.Lift"/> px
     /// lower than the pack's (so the planks are at ground level and the posts reach into the water), at
     /// <see cref="DeckZ"/>: on the water tiles, under shadows and everything standing. The cells are plain walkable floor.
+    /// Where a pier meets land, the land floor tile is drawn again at <see cref="LandCoverZ"/> on each neighbouring land
+    /// cell so the posts are hidden by the ground.
     /// </summary>
     private void SpawnDecks(MapData map, int ox, int oy, string group)
     {
@@ -841,7 +845,30 @@ public partial class LevelBuilder : Node2D
             });
             AddAreaChild(node, group);
         }
+        // Land tiles on top of the posts where a pier meets the shore (the floor layer sits under the decks).
+        foreach ((int lx, int ly) in DockDecks.LandCovers(map))
+        {
+            if (FloorTileOf(map, lx, ly) is not { } tex) continue;
+            int wx = lx + ox, wy = ly + oy;
+            var node = new Node2D { Name = $"LandCover_{wx}_{wy}", Position = ToGodot(MapData.CellToWorld(wx, wy)), ZIndex = LandCoverZ };
+            node.AddChild(new Sprite2D
+            {
+                Texture = tex,
+                Centered = false,
+                Offset = new Vector2(-IsoMath.TileWidth * 0.5f, -IsoMath.TileHeight * 0.5f),
+                TextureFilter = TextureFilterEnum.Nearest,
+            });
+            AddAreaChild(node, group);
+        }
         GD.Print($"LevelBuilder: placed {pieces.Count} dock deck piece(s).");
+    }
+
+    /// <summary>The floor tile already painted on <paramref name="map"/> at (<paramref name="x"/>, <paramref name="y"/>), as a texture.</summary>
+    private Texture2D? FloorTileOf(MapData map, int x, int y)
+    {
+        if (Floor?.TileSet is not { } ts || GridwrightTiles.FloorAt(map, x, y) is not { } f) return null;
+        if (ts.GetSource(f.Source) is not TileSetAtlasSource src) return null;
+        return new AtlasTexture { Atlas = src.Texture, Region = src.GetTileTextureRegion(new Vector2I(f.AtlasX, f.AtlasY)) };
     }
 
     /// <summary>

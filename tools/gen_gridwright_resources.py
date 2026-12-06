@@ -89,6 +89,9 @@ HARBOR_OBJECTS = {
     "H": ("lighthouse", "Lighthouse"),
     "U": ("buoy", "Buoy"),
 }
+# Moored boats: the pack's _f1.._f4 is a rowing cycle. Keep one still frame and bob them like a buoy (amplitude px;
+# period matches the buoy's 4 frames at 6 fps). The buoy itself keeps its frames (that loop is the bob).
+BOB = {"rowboat_se": 2.0}
 # DeckFinishData property -> harbor sprite (Game.Core.World.DeckPiece names).
 DECK_PIECES = {"Nesw": "dock_nesw", "Nwse": "dock_nwse", "EndNe": "dock_end_ne", "EndNw": "dock_end_nw",
                "EndSe": "dock_end_se", "EndSw": "dock_end_sw"}
@@ -265,6 +268,9 @@ def sheet_of(iso_entry):
 
 def prop_resource(glyph, sprite, title, iso, sheets, is_object, art_dir=TILES_DIR, out_dir="resources/props/gridwright"):
     frames = [sprite] if sprite in iso else [f"{sprite}_f{i}" for i in range(1, 5)]
+    bob = BOB.get(sprite)
+    if bob:  # still frame; PropInstance bobs the sprite
+        frames = frames[:1]
     main = iso[frames[0]]
     cat = sheet_of(main)
     shadow = main.get("shadow")
@@ -290,6 +296,9 @@ def prop_resource(glyph, sprite, title, iso, sheets, is_object, art_dir=TILES_DI
     if len(frames) > 1:
         body.append("Frames = Array[Texture2D]([" + ", ".join(f'SubResource("AtlasTexture_f{i + 1}")' for i in range(len(frames))) + "])")
         body.append(f"Fps = {float(ANIM_FPS.get(sprite, 6))}")
+    if bob:
+        body.append(f"Bob = {float(bob)}")
+        body.append("BobPeriod = 0.666667")  # 2/3 s, the buoy's 4 frames at 6 fps
     body.append(f"Anchor = Vector2({ax * SCALE}, {ay * SCALE})")
     body.append(f"Footprint = Vector2i({fw}, {fh})")
     if shadow:

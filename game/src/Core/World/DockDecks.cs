@@ -47,6 +47,27 @@ public static class DockDecks
         return DeckPiece.Nesw;
     }
 
+    /// <summary>
+    /// Land floor cells that sit next to a deck (4-neighbour). The level draws the land tile again on these, above the
+    /// deck posts, so the posts are hidden by the ground where a pier meets the shore.
+    /// </summary>
+    public static List<(int X, int Y)> LandCovers(MapData map)
+    {
+        var result = new List<(int X, int Y)>();
+        var seen = new HashSet<(int, int)>();
+        foreach (DeckPieceAt d in Pieces(map))
+        {
+            foreach ((int dx, int dy) in new[] { (0, -1), (1, 0), (0, 1), (-1, 0) })
+            {
+                int x = d.X + dx, y = d.Y + dy;
+                if (!seen.Add((x, y))) continue;
+                if (map.GetCell(x, y) == CellKind.Floor && !map.IsDeck(x, y)) result.Add((x, y));
+            }
+        }
+        result.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+        return result;
+    }
+
     /// <summary>Every deck piece of the map, in reading order.</summary>
     public static List<DeckPieceAt> Pieces(MapData map)
     {

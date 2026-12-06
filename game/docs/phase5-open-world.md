@@ -138,7 +138,9 @@ cancels a trip (card hidden).
 - `+` dock deck: walkable floor over water (its ground is water, `MapLegend.GroundOf`). `DockDecks` picks the deck
   piece from the run (straight along the longer axis, an end piece where the deck stops at water), drawn from
   `resources/harbor/dock_deck.tres` (`DeckFinishData`) at `z_index -7` (`LevelBuilder.DeckZ`), above the floor and
-  below shadows. A stop marker on a pier counts as deck, so the pier runs to its tip.
+  below shadows. Where a pier meets land, the land floor tile is drawn again at `z_index -6` (`LevelBuilder.LandCoverZ`)
+  on each land cell next to a deck, so the posts are hidden by the ground and the planks butt up against it. A stop
+  marker on a pier counts as deck, so the pier runs to its tip.
 - `'` sand: ordinary floor.
 
 `MapData.FloorGlyphAt` prefers land: a non-object cell (a prop on the shore) takes the most common land floor next
