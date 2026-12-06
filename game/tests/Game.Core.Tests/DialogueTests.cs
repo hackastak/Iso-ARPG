@@ -268,12 +268,12 @@ public class DialogueTests
         Assert.Empty(d!.Flags);
         List<string> notes = SaveSerializer.Migrate(d, "village", id => id is "village" or "harbor");
         Assert.Contains(notes, n => n.Contains("v4"));
-        Assert.Equal(4, d.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d.Version);
         Assert.Single(d.Quests); // quests survive the migration
 
         d.Flags = new List<string> { "met_smith" };
         string json = SaveSerializer.ToJson(d);
-        Assert.Contains("\"version\": 4", json);
+        Assert.Contains($"\"version\": {SaveSerializer.CurrentVersion}", json);
         Assert.True(SaveSerializer.TryFromJson(json, out SaveGameData? back, out _));
         Assert.Equal(new[] { "met_smith" }, back!.Flags);
         Assert.Empty(SaveSerializer.Migrate(back, "village", id => id is "village" or "harbor"));
@@ -389,14 +389,15 @@ public class DialogueTests
     // --- interaction priority ----------------------------------------------------------------------------------------
 
     [Theory]
-    [InlineData(true, true, true, InteractTarget.Pickup)]
-    [InlineData(true, false, true, InteractTarget.Pickup)]
-    [InlineData(false, true, true, InteractTarget.Door)]
-    [InlineData(false, true, false, InteractTarget.Door)]
-    [InlineData(false, false, true, InteractTarget.Npc)]
-    [InlineData(false, false, false, InteractTarget.None)]
-    public void InteractPriority_PickupThenDoorThenNpc(bool pickup, bool door, bool npc, InteractTarget expected) =>
-        Assert.Equal(expected, InteractPriority.Choose(pickup, door, npc));
+    [InlineData(true, true, InteractTarget.Npc, InteractTarget.Pickup)]
+    [InlineData(true, false, InteractTarget.Chest, InteractTarget.Pickup)]
+    [InlineData(false, true, InteractTarget.Npc, InteractTarget.Door)]
+    [InlineData(false, true, InteractTarget.Chest, InteractTarget.Door)]
+    [InlineData(false, false, InteractTarget.Npc, InteractTarget.Npc)]
+    [InlineData(false, false, InteractTarget.Chest, InteractTarget.Chest)]
+    [InlineData(false, false, InteractTarget.None, InteractTarget.None)]
+    public void InteractPriority_PickupThenDoorThenNearby(bool pickup, bool door, InteractTarget nearby, InteractTarget expected) =>
+        Assert.Equal(expected, InteractPriority.Choose(pickup, door, nearby));
 
     [Fact]
     public void Nearest_UsesGroundDistanceAndEachOnesRange()

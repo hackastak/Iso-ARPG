@@ -20,6 +20,9 @@ public sealed record EnteredArea(string AreaId) : GameEvent;
 /// <summary>The player talked to an NPC. Defined for dialogue later; nothing publishes it yet.</summary>
 public sealed record TalkedTo(string NpcId) : GameEvent;
 
+/// <summary>A chest was opened (loot is granted separately; pickups still raise <see cref="ItemPickedUp"/>).</summary>
+public sealed record ChestOpened(string ChestId, string AreaId) : GameEvent;
+
 /// <summary>
 /// A small synchronous publish/subscribe hub. Subscribers get every event of the type they asked for (or a base type,
 /// e.g. <see cref="GameEvent"/> for all of them), in subscription order. Publishing while handling is fine (the

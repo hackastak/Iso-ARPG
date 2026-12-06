@@ -186,7 +186,7 @@ and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
-Save **v3** adds quest state (`quests-and-events.md`) and **v4** the dialogue flags (`dialogue.md`). v1 and v2 saves migrate with no quests started, and anything older than v4 with no flags set.
+Save **v3** adds quest state (`quests-and-events.md`), **v4** the dialogue flags (`dialogue.md`) and **v5** opened world objects (`chests.md`). v1 and v2 saves migrate with no quests started, anything older than v4 with no flags set, and anything older than v5 with no objects opened.
 
 ## Not done yet (later slices)
 
@@ -196,7 +196,7 @@ Save **v3** adds quest state (`quests-and-events.md`) and **v4** the dialogue fl
 - Animated doors (the interiors pack has door sprites), the woodcutter's shed, tower and mine interiors, dungeons and
   caves (same door mechanism: an `Interact` exit next to the entrance object and an interior map).
 - Chapter gating and real NPC content (the event bus, quests and chapters are in `quests-and-events.md`; NPCs and dialogue in `dialogue.md`).
-- Enemy respawn rules, opened chests and other persistent world objects.
+- Enemy respawn rules and other persistent world objects (opened chests are in: `chests.md`).
 - Several enemy types per area (every `e` is the level's Bandit for now).
 - Loading neighbours in the background: a load happens in one frame (fine at this size; a big area may hitch).
 - A third outdoor area: unloading behind the player is covered by the Core tests (a three-area chain) but with only

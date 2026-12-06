@@ -4,7 +4,6 @@ using System.Linq;
 using Game.Core;
 using Game.Core.Dialogue;
 using Game.Core.Events;
-using Game.Core.Interaction;
 using Game.Core.Npcs;
 using Game.Core.Quests;
 using Game.Data;
@@ -17,12 +16,11 @@ using Godot;
 namespace Game.Nodes.Dialogues;
 
 /// <summary>
-/// Runs conversations with <see cref="Npc"/>s. Each physics frame it finds the NPC E would talk to (nearest in its talk
-/// range, but only when no pickup is in reach and the player isn't standing on a door or travel stop; see
-/// <see cref="InteractPriority"/>), highlights it ("[E] Talk to ..."), and on E starts its dialogue: publishes
-/// <see cref="TalkedTo"/> on the bus (TalkTo quest objectives count it), walks a Core <see cref="DialogueSession"/> and shows
-/// it in the <see cref="DialoguePanel"/>. It is also the <see cref="IDialogueContext"/>: conditions and actions read and
-/// change the <see cref="QuestTracker"/>'s log, the player's bag and the <see cref="Flags"/> (saved with save v4).
+/// Runs conversations with <see cref="Npc"/>s. The <c>InteractDirector</c> finds who E applies to (pickup, then a door or
+/// dock, then the nearest NPC or chest) and calls <see cref="Start"/>; this publishes <see cref="TalkedTo"/> on the bus
+/// (TalkTo quest objectives count it), walks a Core <see cref="DialogueSession"/> and shows it in the
+/// <see cref="DialoguePanel"/>. It is also the <see cref="IDialogueContext"/>: conditions and actions read and change the
+/// <see cref="QuestTracker"/>'s log, the player's bag and the <see cref="Flags"/> (saved with save v4).
 /// While a conversation is open the player can't move or attack (<see cref="Player.InputLocked"/>); the world keeps
 /// running (enemies can still attack), and the conversation closes if the player dies. <see cref="SaveGame"/> refuses to
 /// save while <see cref="IsOpen"/>. Lives in the level (group "dialogue").
@@ -49,8 +47,6 @@ public partial class DialogueController : Node, IDialogueContext
     /// <summary>Raised after the conversation starts, moves on or ends (the panel refreshes).</summary>
     public event Action? Updated;
 
-    private Npc? _candidate;
-
     public override void _EnterTree() => AddToGroup(Group);
 
     public override void _Ready()
@@ -63,54 +59,6 @@ public partial class DialogueController : Node, IDialogueContext
 
     /// <summary>Replaces the flags with a saved list. Called by <see cref="SaveGame"/> on load.</summary>
     public void RestoreFlags(IEnumerable<string>? saved) => Flags.Load(saved);
-
-    // --- finding who to talk to ------------------------------------------------------------------------------------
-
-    public override void _PhysicsProcess(double delta)
-    {
-        if (IsOpen)
-        {
-            if (Player == null || !IsInstanceValid(Player) || Player.IsDead) Close();
-            SetCandidate(null);
-            return;
-        }
-        SetCandidate(FindCandidate());
-    }
-
-    /// <summary>The NPC E would talk to right now, or null (nobody in range, or a pickup / door / stop takes E).</summary>
-    private Npc? FindCandidate()
-    {
-        if (Player == null || Player.IsDead || Player.InputLocked || Level?.IsTravelling == true) return null;
-        var npcs = new List<Npc>();
-        var spots = new List<(System.Numerics.Vector2, float)>();
-        foreach (Node n in GetTree().GetNodesInGroup(Npc.Group))
-        {
-            if (n is not Npc { Data.Dialogue: not null } npc || npc.IsQueuedForDeletion()) continue;
-            npcs.Add(npc);
-            spots.Add((new System.Numerics.Vector2(npc.GlobalPosition.X, npc.GlobalPosition.Y), npc.Data!.TalkRange));
-        }
-        int i = InteractPriority.Nearest(new System.Numerics.Vector2(Player.GlobalPosition.X, Player.GlobalPosition.Y), spots);
-        if (i < 0) return null;
-        InteractTarget who = InteractPriority.Choose(Player.Inventory?.HasPickupInReach == true,
-            Level?.HasInteractTarget == true, npcInRange: true);
-        return who == InteractTarget.Npc ? npcs[i] : null;
-    }
-
-    private void SetCandidate(Npc? npc)
-    {
-        if (npc == _candidate) return;
-        if (_candidate != null && IsInstanceValid(_candidate)) _candidate.SetHighlighted(false);
-        _candidate = npc;
-        _candidate?.SetHighlighted(true);
-    }
-
-    public override void _UnhandledInput(InputEvent @event)
-    {
-        if (IsOpen || !@event.IsActionPressed(InputSetup.Interact)) return;
-        if (FindCandidate() is not { } npc) return;
-        GetViewport().SetInputAsHandled();
-        Start(npc);
-    }
 
     // --- the conversation ------------------------------------------------------------------------------------------
 

@@ -23,6 +23,8 @@ public partial class AreaData : Resource
     [Export] public WallFinishData? Walls { get; set; }
     /// <summary>NPCs standing in this area (each on a plain floor cell of the map). See docs/dialogue.md.</summary>
     [Export] public Godot.Collections.Array<NpcPlacementData> Npcs { get; set; } = new();
+    /// <summary>Openable chests in this area (each on a plain floor cell). See docs/chests.md.</summary>
+    [Export] public Godot.Collections.Array<ChestPlacementData> Chests { get; set; } = new();
 
     public AreaDef ToCore()
     {

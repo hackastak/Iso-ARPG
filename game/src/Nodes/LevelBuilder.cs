@@ -8,6 +8,7 @@ using Game.Core.World;
 using Game.Data;
 using Game.Nodes.Enemies;
 using Game.Nodes.Items;
+using Game.Nodes.Chests;
 using Game.Nodes.Npcs;
 using Game.Nodes.UI;
 using Game.Nodes.Visual;
@@ -78,6 +79,8 @@ public partial class LevelBuilder : Node2D
     [Export] public PackedScene? EnemyScene { get; set; }
     /// <summary>Scene instanced for each NPC an area lists (scenes/npcs/Npc.tscn).</summary>
     [Export] public PackedScene? NpcScene { get; set; }
+    /// <summary>Scene instanced for each chest an area lists (scenes/chests/Chest.tscn).</summary>
+    [Export] public PackedScene? ChestScene { get; set; }
 
     /// <summary>Optional: overrides the EnemyData of every spawned enemy (leave empty to use the scene's own).</summary>
     [Export] public EnemyData? EnemyOverride { get; set; }
@@ -156,6 +159,33 @@ public partial class LevelBuilder : Node2D
         _routes = World.ToCore().Routes.ToList();
         if (Layout == null || !EnterArea(World.StartArea, entrance: null, localPosition: null, keepCurrentState: false))
             GD.PushError($"LevelBuilder: cannot build the start area '{World.StartArea}'.");
+        ValidatePlacements();
+    }
+
+    private void ValidatePlacements()
+    {
+        if (World == null || Layout == null) return;
+        var chests = new List<ChestDef>();
+        var chestPlaces = new Dictionary<string, IReadOnlyList<ChestPlacement>>();
+        var npcPlaces = new Dictionary<string, IReadOnlyList<NpcPlacementRef>>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (AreaData? area in World.Areas)
+        {
+            if (area == null) continue;
+            var clist = new List<ChestPlacement>();
+            foreach (ChestPlacementData? p in area.Chests)
+            {
+                if (p?.Chest == null) continue;
+                if (seen.Add(p.Chest.Id)) chests.Add(p.Chest.ToCore());
+                clist.Add(p.ToCore());
+            }
+            chestPlaces[area.Id] = clist;
+            npcPlaces[area.Id] = area.Npcs.Where(n => n != null).Select(n => new NpcPlacementRef(n!.CellX, n.CellY)).ToList();
+        }
+        WorldLayout layout = Layout;
+        MapData? MapOf(string id) => layout.Contains(id) ? layout.MapOf(id) : null;
+        foreach (string e in ChestValidation.Validate(chests, chestPlaces, itemExists: null, MapOf, npcPlaces))
+            GD.PushError($"LevelBuilder: {e}");
     }
 
     private static WorldLayout? BuildLayout(WorldData world)
@@ -561,6 +591,7 @@ public partial class LevelBuilder : Node2D
         SpawnDecks(m, ox, oy, group);
         SpawnEnemies(areaId, m, ox, oy, group, st.DefeatedSpawns);
         SpawnNpcs(areaId, area, ox, oy, group);
+        SpawnChests(areaId, area, ox, oy, group);
         if (!firstVisit) SpawnGroundItems(areaId, st.GroundItems);
     }
 
@@ -965,6 +996,26 @@ public partial class LevelBuilder : Node2D
             npc.Configure(p.Npc, areaId, p.Facing);
             npc.Position = ToGodot(MapData.CellToWorld(p.CellX + ox, p.CellY + oy));
             AddAreaChild(npc, group); // direct child of the y-sorted level, like the props, enemies and the player
+        }
+    }
+
+    /// <summary>Stands the area's chests on their cells. An opened chest (saved on the world state) spawns already open and empty.</summary>
+    private void SpawnChests(string areaId, AreaData? area, int ox, int oy, string group)
+    {
+        if (area == null || area.Chests.Count == 0) return;
+        if (ChestScene == null)
+        {
+            GD.PushWarning("LevelBuilder: area lists chests but ChestScene is not set.");
+            return;
+        }
+        Player? player = Player as Player;
+        foreach (ChestPlacementData? p in area.Chests)
+        {
+            if (p?.Chest == null || ChestScene.Instantiate() is not Chest chest) continue;
+            chest.Name = $"Chest_{p.Chest.Id}";
+            chest.Configure(p.Chest, areaId, State, State.IsOpened(areaId, p.Chest.Id), player);
+            chest.Position = ToGodot(MapData.CellToWorld(p.CellX + ox, p.CellY + oy));
+            AddAreaChild(chest, group);
         }
     }
 

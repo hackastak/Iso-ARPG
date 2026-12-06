@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ChestData" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ChestData.cs" id="1_chest"]
+[ext_resource type="Texture2D" path="res://art/gridwright/tiles/Sheets/props_2x.png" id="2_sheet"]
+[ext_resource type="Texture2D" path="res://art/gridwright/tiles/Sheets/shadows_2x.png" id="3_shadows"]
+[ext_resource type="Resource" path="res://resources/items/bread.tres" id="4_bread"]
+[ext_resource type="Resource" path="res://resources/items/dried_meat.tres" id="5_meat"]
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="6_item"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_closed"]
+atlas = ExtResource("2_sheet")
+region = Rect2(896, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_open"]
+atlas = ExtResource("2_sheet")
+region = Rect2(960, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_closed_shadow"]
+atlas = ExtResource("3_shadows")
+region = Rect2(96, 512, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_open_shadow"]
+atlas = ExtResource("3_shadows")
+region = Rect2(160, 512, 96, 64)
+
+[resource]
+script = ExtResource("1_chest")
+Id = "cottage_chest"
+DisplayName = "Chest"
+Items = Array[ExtResource("6_item")]([ExtResource("4_bread"), ExtResource("4_bread"), ExtResource("5_meat")])
+ClosedSprite = SubResource("AtlasTexture_closed")
+OpenSprite = SubResource("AtlasTexture_open")
+ClosedShadow = SubResource("AtlasTexture_closed_shadow")
+OpenShadow = SubResource("AtlasTexture_open_shadow")

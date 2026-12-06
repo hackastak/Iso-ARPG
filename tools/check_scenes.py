@@ -29,6 +29,10 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - every NpcData resource: id set and unique, display name, a Sprite and a DialogueData; every NpcPlacementData (in an
     AreaData's Npcs): the NPC exists, the cell is plain floor in the area's map, no two NPCs share a cell, facing 0-7;
     TalkTo quest objectives name an existing NPC id
+  - every ChestData resource: id set and unique, a loot table and/or fixed items (item ids in item_database.tres, counts
+    >= 1), closed and open sprites; a RequiredItem if set must be in the item database (unused at runtime); every
+    ChestPlacementData (in an AreaData's Chests): the chest exists, the cell is plain floor, no two chests or an NPC
+    share a cell
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -453,6 +457,69 @@ for res, full, text in tres_files("AreaData"):
         if not (0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] in FLOORS):
             errors.append(f"{w}: the cell is not plain floor in the map (a wall, prop, marker, spawn, water or void is there)")
 if npcs: infos.append(f"npcs: {len(npcs)} ({', '.join(sorted(npcs.values()))}), {placed} placed; dialogues: {len(dialogue_ids)}")
+
+# --- chests and where they stand -------------------------------------------------------------------------
+chest_ids = {}  # res path -> id
+chest_seen = {}
+for res, full, text in tres_files("ChestData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    cid = unq(main.get("Id"))
+    chest_ids[res] = cid
+    if not cid: errors.append(f"{rel}: chest has no Id"); continue
+    if cid in chest_seen: errors.append(f"{rel}: duplicate chest id '{cid}' (also {chest_seen[cid]})")
+    chest_seen[cid] = rel
+    items = array_refs(main.get("Items"), "ExtResource")
+    loot = array_refs(main.get("Loot"), "ExtResource")
+    if not items and not loot: errors.append(f"{rel}: chest {cid} has no loot (add Items or Loot)")
+    for i, ref in enumerate(items, 1):
+        path = ext.get(ref, "")
+        if path not in item_ids: errors.append(f"{rel}: fixed item {i} {path} is not in item_database.tres")
+    if loot:
+        lpath = ext.get(loot[0], "")
+        lfs = res_to_fs(lpath) if lpath.startswith("res://") else None
+        if not lfs or not os.path.exists(lfs): errors.append(f"{rel}: loot table {lpath} is missing")
+        elif 'script_class="LootTableData"' not in open(lfs, encoding="utf-8").read():
+            errors.append(f"{rel}: Loot {lpath} is not a LootTableData")
+    key = array_refs(main.get("RequiredItem"), "ExtResource")
+    if key and ext.get(key[0]) not in item_ids: errors.append(f"{rel}: RequiredItem {ext.get(key[0])} is not in item_database.tres")
+    if not array_refs(main.get("ClosedSprite"), "SubResource") and not array_refs(main.get("ClosedSprite"), "ExtResource"):
+        errors.append(f"{rel}: chest {cid} has no ClosedSprite")
+    if not array_refs(main.get("OpenSprite"), "SubResource") and not array_refs(main.get("OpenSprite"), "ExtResource"):
+        errors.append(f"{rel}: chest {cid} has no OpenSprite")
+
+chest_cells = {}  # area -> set of (x,y)
+placed_chests = 0
+for res, full, text in tres_files("AreaData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    aid = unq(main.get("Id"))
+    rows = (areas.get(aid, (None, None, None))[1] or "").replace("\r\n", "\n").split("\n")
+    npc_cells = set()
+    for sid in array_refs(main.get("Npcs"), "SubResource"):
+        p = subs.get(sid, {})
+        npc_cells.add((int(p.get("CellX", "0")), int(p.get("CellY", "0"))))
+    cells = set()
+    for n, sid in enumerate(array_refs(main.get("Chests"), "SubResource"), 1):
+        p = subs.get(sid, {})
+        ref = array_refs(p.get("Chest"), "ExtResource")
+        x, y = int(p.get("CellX", "0")), int(p.get("CellY", "0"))
+        w = f"{rel}: chest placement {n}"
+        if not ref or ext.get(ref[0]) not in chest_ids: errors.append(f"{w}: no ChestData"); continue
+        w += f" ({chest_ids[ext[ref[0]]]} at {x},{y})"
+        placed_chests += 1
+        if (x, y) in cells: errors.append(f"{w}: another chest stands on the same cell")
+        cells.add((x, y))
+        if (x, y) in npc_cells: errors.append(f"{w}: an NPC stands on the same cell")
+        if not (0 <= y < len(rows) and 0 <= x < len(rows[y]) and rows[y][x] in FLOORS):
+            errors.append(f"{w}: the cell is not plain floor in the map (a wall, prop, marker, spawn, water or void is there)")
+    chest_cells[aid] = cells
+if chest_ids: infos.append(f"chests: {len(chest_ids)} ({', '.join(sorted(chest_ids.values()))}), {placed_chests} placed")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

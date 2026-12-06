@@ -5,15 +5,15 @@ A 2D isometric action RPG built in Godot 4.7 (.NET / C#).
 ## Layout
 
 - `game/` — the Godot 4.7 .NET project (open this folder in the Godot editor)
-- `game/docs/` — Godot-side docs (collision layers, phase 2 world, phase 3 combat, phase 4 stats/items/loot, phase 5 open world, quests and events, dialogue and NPCs, Gridwright art)
+- `game/docs/` — Godot-side docs (collision layers, phase 2 world, phase 3 combat, phase 4 stats/items/loot, phase 5 open world, quests and events, dialogue and NPCs, chests, Gridwright art)
 - `tools/` — helper scripts (`gen_gridwright_resources.py` copies the Gridwright 2x art out of the purchased zips and writes the TileSet and prop resources, `gen_placeholder_tiles.py` makes the old placeholder tiles, `check_scenes.py` statically checks scenes/resources)
 - `CREDITS.md` — every asset, with license and attribution
 
 ## How the code is laid out
 
-- `game/src/Core/` — engine-free game rules (`System.Numerics` only, no Godot types): iso math, map data and legend, Gridwright tile/sprite placement, character animation choice, combat, stats, items, inventory, loot, save format, event bus, quests, dialogue logic. Covered by xUnit tests.
+- `game/src/Core/` — engine-free game rules (`System.Numerics` only, no Godot types): iso math, map data and legend, Gridwright tile/sprite placement, character animation choice, combat, stats, items, inventory, loot, save format, event bus, quests, dialogue logic, world objects. Covered by xUnit tests.
 - `game/src/Data/` — `[GlobalClass]` Resources (`StatsData`, `ItemData`, `ItemDatabase`, `LootTableData`, `EnemyData`, `AttackData`, `CharacterSpriteData`, `PropData`, `PropSetData`, `AreaData`, `AreaExitData`, `WorldData`) edited in the Inspector. Sample `.tres` files are in `game/resources/`.
-- `game/src/Nodes/` — thin Godot adapters: player, camera, level builder and area loader, combat components, enemies, items/pickups, inventory UI, journal, conversation box and toasts, quest tracker, NPCs and dialogue controller, save/load.
+- `game/src/Nodes/` — thin Godot adapters: player, camera, level builder and area loader, combat components, enemies, items/pickups, inventory UI, journal, conversation box and toasts, quest tracker, NPCs, chests and dialogue controller, save/load.
 - `game/scenes/` — node trees. A `.tscn` is not generated from its `.cs`; Inspector values that differ from code defaults are saved on the scene or resource and override them.
 - `game/data/maps/` — text maps (`test_map.txt` is the start area, the Village; `east_meadow.txt` its neighbour, joined to the Village's east side; `harbor.txt` the Harbor, reached by boat from the Village dock) that `LevelBuilder` turns into tiles, props, buildings, collision, nav, player start, enemy spawns and exit markers (legend in `game/docs/art-gridwright.md`; exits in `game/docs/phase5-open-world.md`). The areas and how their exits connect are in `game/resources/world/`.
 - `game/art/gridwright/` — the purchased Gridwright 2x art (see `CREDITS.md`; don't redistribute).
@@ -22,7 +22,7 @@ Setting is medieval survival. World and characters use the Gridwright pixel-art 
 
 ## Progress
 
-Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is under way (see `game/docs/phase5-open-world.md`): data-driven areas with named exits, a second small area (East Meadow), save v2 with the current area and per-area state, seamless outdoor joins (travel layer 1): neighbouring areas stay loaded side by side on one grid, so you walk from the Village into the meadow with no load, and enemies path, see and chase across the border; and building doors (travel layer 3): the cottage, stone house and log cabin have small furnished interiors (Gridwright Isometric Interiors art) that you enter with E at the door and leave through the doorway, behind a short fade; and the boat commute (travel layer 2): E at the Village dock sails to the Harbor (a separate region in Gridwright Isometric Harbor art, credit required) and back, behind a fade with a "Sailing to …" card. Also in: the quest backbone (see `game/docs/quests-and-events.md`): an event bus, quests and chapters as data, a journal (J), quest toasts and save v3, with one placeholder test quest ("Clear the Harbor bandits"); and dialogue and NPCs (see `game/docs/dialogue.md`): dialogue graphs as data with quest/item/flag conditions and actions, non-hostile NPCs you talk to with E, a conversation box, flags in save v4, and a placeholder "Test Dockhand" on the Harbor pier that branches on the test quest and proves `TalkTo` objectives. Not yet: chapter gating, real quests, NPC content and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
+Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, and eight-direction Gridwright sprites for the player and the Bandit. Phase 5 is under way (see `game/docs/phase5-open-world.md`): data-driven areas with named exits, a second small area (East Meadow), save v2 with the current area and per-area state, seamless outdoor joins (travel layer 1): neighbouring areas stay loaded side by side on one grid, so you walk from the Village into the meadow with no load, and enemies path, see and chase across the border; and building doors (travel layer 3): the cottage, stone house and log cabin have small furnished interiors (Gridwright Isometric Interiors art) that you enter with E at the door and leave through the doorway, behind a short fade; and the boat commute (travel layer 2): E at the Village dock sails to the Harbor (a separate region in Gridwright Isometric Harbor art, credit required) and back, behind a fade with a "Sailing to …" card. Also in: the quest backbone (see `game/docs/quests-and-events.md`): an event bus, quests and chapters as data, a journal (J), quest toasts and save v3, with one placeholder test quest ("Clear the Harbor bandits"); and dialogue and NPCs (see `game/docs/dialogue.md`): dialogue graphs as data with quest/item/flag conditions and actions, non-hostile NPCs you talk to with E, a conversation box, flags in save v4, and a placeholder "Test Dockhand" on the Harbor pier that branches on the test quest and proves `TalkTo` objectives; and openable chests (see `game/docs/chests.md`) with persistent open state in save v5 (Village camp, East Meadow campfire, Harbor quay, inside the cottage). Not yet: chapter gating, real quests, NPC content, locked chests, unique-enemy persistence and the debug overlay. Design notes and the backlog live in the Obsidian vault, not this repo.
 
 ## Controls
 
@@ -30,13 +30,13 @@ Phases 1–4 of the plan are in, plus an early F5/F9 quick save of the player, a
 | ----- | ------ |
 | WASD / arrow keys | Move |
 | Left mouse / Space | Attack |
-| E | Interact: pick up the highlighted item; at a door or dock, use it; next to an NPC ("[E] Talk to ..."), talk. Priority: pickup, then the door/dock you stand on, then the NPC |
+| E | Interact: pick up the highlighted item; at a door or dock, use it; next to an NPC ("[E] Talk to ..."), talk; next to a closed chest ("[E] Open ..."), open it. Priority: pickup, then the door/dock you stand on, then the nearest NPC or chest |
 | In a conversation | E / Enter / click continue or choose; 1-9 choose; Up/Down + E; Esc closes. Movement and attacks are blocked (enemies keep running); saving is refused |
 | Walk out of a room's doorway | Back outside, in front of the door |
 | I | Inventory and equipment (Esc closes) |
 | J | Quest journal: active and completed quests with progress (Esc closes) |
 | Walk along the east road | Into the East Meadow and back (seamless; the area name shows as you cross) |
-| F5 / F9 | Quick save / quick load (`user://savegame.json`): area, player, loadout, defeated enemies and ground items in every visited area, quest progress and dialogue flags (save v4); F5 is refused during a conversation |
+| F5 / F9 | Quick save / quick load (`user://savegame.json`): area, player, loadout, defeated enemies and ground items in every visited area, quest progress, dialogue flags and opened chests (save v5); F5 is refused during a conversation |
 | R | Restart after dying (a fresh run in the start area) |
 | N | Toggle the navigation path probe (debug) |
 | Mouse wheel | Zoom |
@@ -48,7 +48,7 @@ Do not need the editor or a running game:
 ```sh
 dotnet build game
 dotnet test game/tests/Game.Core.Tests
-python3 tools/check_scenes.py   # from the repo root; also checks item/loot sub-resources, that every item is in item_database.tres, areas, routes and quests/chapters
+python3 tools/check_scenes.py   # from the repo root; also checks item/loot sub-resources, that every item is in item_database.tres, areas, routes, quests/chapters, dialogues/NPCs and chests
 ```
 
 `.uid` files next to scripts are Godot's and should be committed once the editor has created them.

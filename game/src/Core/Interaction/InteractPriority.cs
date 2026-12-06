@@ -3,19 +3,25 @@ using System.Numerics;
 
 namespace Game.Core.Interaction;
 
-public enum InteractTarget { None, Pickup, Door, Npc }
+public enum InteractTarget { None, Pickup, Door, Npc, Chest }
+
+/// <summary>
+/// A nearby NPC or chest that might receive E, with its ground position and its own range. <see cref="Index"/> is the
+/// caller's index in the list it built (the NPC list or the chest list).
+/// </summary>
+public readonly record struct NearbyOption(InteractTarget Kind, int Index, Vector2 Position, float Range);
 
 /// <summary>
 /// Who gets the Interact key (E) when several things are in reach: an item on the ground first (E takes it), then the
-/// door or travel stop the player is standing on, then a nearby NPC. Each handler yields to the ones above it, so the order
-/// the nodes receive the key in doesn't matter.
+/// door or travel stop the player is standing on, then the nearest NPC or closed chest. Each handler yields to the ones
+/// above it, so the order the nodes receive the key in doesn't matter.
 /// </summary>
 public static class InteractPriority
 {
-    public static InteractTarget Choose(bool pickupInReach, bool onDoorOrStop, bool npcInRange) =>
+    public static InteractTarget Choose(bool pickupInReach, bool onDoorOrStop, InteractTarget nearby) =>
         pickupInReach ? InteractTarget.Pickup
         : onDoorOrStop ? InteractTarget.Door
-        : npcInRange ? InteractTarget.Npc
+        : nearby is InteractTarget.Npc or InteractTarget.Chest ? nearby
         : InteractTarget.None;
 
     /// <summary>Distance on the ground plane between two screen points (undoes the 2:1 squash of the y axis).</summary>
@@ -40,5 +46,15 @@ public static class InteractPriority
             }
         }
         return best;
+    }
+
+    /// <summary>The nearest NPC or chest in its own range, or null.</summary>
+    public static NearbyOption? PickNearby(Vector2 feet, IReadOnlyList<NearbyOption> options)
+    {
+        if (options == null || options.Count == 0) return null;
+        var spots = new (Vector2, float)[options.Count];
+        for (int i = 0; i < options.Count; i++) spots[i] = (options[i].Position, options[i].Range);
+        int iBest = Nearest(feet, spots);
+        return iBest < 0 ? null : options[iBest];
     }
 }

@@ -12,11 +12,11 @@ namespace Game.Nodes;
 /// <summary>
 /// Quick save (F5) and quick load (F9). Writes <see cref="SaveGameData"/> as JSON to <see cref="SavePath"/>
 /// (user:// = the per-user Godot data folder). Saves the current area, the player (position in that area, health,
-/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3) and the dialogue flags (v4). Saving is refused during a conversation. Loading reloads the scene (a clean
+/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3), the dialogue flags (v4) and opened world objects such as chests (v5). Saving is refused during a conversation. Loading reloads the scene (a clean
 /// slate, like R) and then rebuilds the saved area (and its seamless neighbours) from that state and restores the
 /// player. Positions are stored in the current area's own pixel coordinates, so they don't depend on where the area
 /// sits in the world layout. Version 1 saves (before areas) are migrated: they load in the world's start area with
-/// no world state, as they always did; version 2 saves load with no quests started, and versions before 4 with no flags set.
+/// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, and versions before 5 with no objects opened.
 /// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
 /// </summary>
 public partial class SaveGame : Node
@@ -94,6 +94,7 @@ public partial class SaveGame : Node
         }
         if (Quests != null) data.Quests = Quests.Log.ToSave();
         if (Dialogue != null) data.Flags = Dialogue.Flags.ToSave();
+        if (Level != null) data.Objects = Level.State.ObjectsToSave();
         SaveSerializer.CaptureLoadout(Player.Inventory.Items, Player.Inventory.Equipment, data.Player);
         // Area-local pixels: the current area is the one under the feet (on a join cell, the one walked in from).
         Vector2 at = Level?.CurrentArea != null ? Level.ToAreaLocal(Level.CurrentArea.Id, Player.GlobalPosition) : Player.GlobalPosition;
@@ -153,7 +154,7 @@ public partial class SaveGame : Node
             Dialogue?.RestoreFlags(data.Flags);
             Vector2? at = float.IsFinite(data.Player.X) && float.IsFinite(data.Player.Y) ? position : null;
             // Rebuilds the saved area from the saved state; puts the player at the map start if the position is bad.
-            if (!Level.LoadWorld(WorldState.FromSave(data.Area, data.World), data.Area, at))
+            if (!Level.LoadWorld(WorldState.FromSave(data.Area, data.World, data.Objects), data.Area, at))
                 GD.PushError($"SaveGame: cannot build area '{data.Area}'; staying in the start area.");
         }
         else

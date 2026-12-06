@@ -24,6 +24,8 @@ public sealed class SaveGameData
     public List<QuestSaveData> Quests { get; set; } = new();
     /// <summary>Names of the dialogue flags that are set (v4+).</summary>
     public List<string> Flags { get; set; } = new();
+    /// <summary>Persistent world objects by <c>areaId/objectId</c> (v5+): opened chests today.</summary>
+    public Dictionary<string, ObjectSaveData> Objects { get; set; } = new();
 }
 
 public sealed class QuestSaveData
@@ -70,4 +72,10 @@ public sealed class SlotSaveData
     public int Slot { get; set; }
     public string Id { get; set; } = "";
     public int Count { get; set; }
+}
+
+/// <summary>State of one placed world object (a chest, keyed as area id + object id).</summary>
+public sealed class ObjectSaveData
+{
+    public bool Opened { get; set; }
 }

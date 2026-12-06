@@ -1,7 +1,9 @@
-[gd_resource type="Resource" script_class="AreaData" load_steps=4 format=3 uid="uid://b7p056atoo5rj"]
+[gd_resource type="Resource" script_class="AreaData" load_steps=7 format=3 uid="uid://b7p056atoo5rj"]
 
 [ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
 [ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
+[ext_resource type="Script" path="res://src/Data/ChestPlacementData.cs" id="chest_place"]
+[ext_resource type="Resource" path="res://resources/chests/east_meadow_chest.tres" id="chest_data"]
 
 [sub_resource type="Resource" id="exit_west_road"]
 script = ExtResource("1_exit")
@@ -11,9 +13,16 @@ TargetArea = "village"
 TargetExit = "east_road"
 Seamless = true
 
+[sub_resource type="Resource" id="Resource_chest"]
+script = ExtResource("chest_place")
+Chest = ExtResource("chest_data")
+CellX = 13
+CellY = 14
+
 [resource]
 script = ExtResource("1_area")
 Id = "east_meadow"
 DisplayName = "East Meadow"
 MapPath = "res://data/maps/east_meadow.txt"
 Exits = Array[ExtResource("1_exit")]([SubResource("exit_west_road")])
+Chests = Array[ExtResource("chest_place")]([SubResource("Resource_chest")])

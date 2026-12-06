@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -18,6 +18,8 @@
 [ext_resource type="Resource" path="res://resources/quests/quest_book.tres" id="16_book"]
 [ext_resource type="PackedScene" path="res://scenes/npcs/Npc.tscn" id="17_npc"]
 [ext_resource type="Script" path="res://src/Nodes/Dialogues/DialogueController.cs" id="18_dialogue"]
+[ext_resource type="PackedScene" path="res://scenes/chests/Chest.tscn" id="19_chest"]
+[ext_resource type="Script" path="res://src/Nodes/Interaction/InteractDirector.cs" id="20_interact"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 texture_filter = 1
@@ -34,6 +36,7 @@ Decks = ExtResource("14_decks")
 PillarScene = ExtResource("3_pillar")
 EnemyScene = ExtResource("8_enemy")
 NpcScene = ExtResource("17_npc")
+ChestScene = ExtResource("19_chest")
 
 [node name="Floor" type="TileMapLayer" parent="."]
 z_index = -10
@@ -92,3 +95,9 @@ script = ExtResource("18_dialogue")
 Player = NodePath("../Player")
 Quests = NodePath("../QuestTracker")
 Level = NodePath("..")
+
+[node name="InteractDirector" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Dialogue")]
+script = ExtResource("20_interact")
+Player = NodePath("../Player")
+Level = NodePath("..")
+Dialogue = NodePath("../DialogueController")
