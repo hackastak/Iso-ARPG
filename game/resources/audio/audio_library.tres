@@ -1,0 +1,357 @@
+[gd_resource type="Resource" script_class="AudioLibraryData" load_steps=90 format=3]
+
+[ext_resource type="Script" path="res://src/Data/AudioLibraryData.cs" id="1_lib"]
+[ext_resource type="Script" path="res://src/Data/SfxData.cs" id="2_sfx"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_000.ogg" id="s_1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_001.ogg" id="s_2"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_002.ogg" id="s_3"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_003.ogg" id="s_4"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_004.ogg" id="s_5"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_wood_000.ogg" id="s_6"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_wood_001.ogg" id="s_7"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_wood_002.ogg" id="s_8"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_wood_003.ogg" id="s_9"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_wood_004.ogg" id="s_10"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPlank_medium_000.ogg" id="s_11"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPlank_medium_001.ogg" id="s_12"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPlank_medium_002.ogg" id="s_13"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_heavy_000.ogg" id="s_14"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_heavy_001.ogg" id="s_15"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_heavy_002.ogg" id="s_16"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_heavy_003.ogg" id="s_17"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_heavy_004.ogg" id="s_18"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_medium_000.ogg" id="s_19"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_medium_001.ogg" id="s_20"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_medium_002.ogg" id="s_21"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_medium_003.ogg" id="s_22"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactPunch_medium_004.ogg" id="s_23"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactSoft_heavy_000.ogg" id="s_24"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactSoft_heavy_001.ogg" id="s_25"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactSoft_heavy_002.ogg" id="s_26"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactSoft_heavy_003.ogg" id="s_27"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactSoft_heavy_004.ogg" id="s_28"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactWood_medium_000.ogg" id="s_29"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactWood_medium_001.ogg" id="s_30"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/impactWood_medium_002.ogg" id="s_31"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/click_001.ogg" id="s_32"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/pluck_001.ogg" id="s_33"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/pluck_002.ogg" id="s_34"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/select_001.ogg" id="s_35"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/select_002.ogg" id="s_36"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_interface_sounds/select_003.ogg" id="s_37"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_music_jingles/jingles_PIZZI02.ogg" id="s_38"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_music_jingles/jingles_PIZZI03.ogg" id="s_39"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_music_jingles/jingles_STEEL01.ogg" id="s_40"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_music_jingles/jingles_STEEL03.ogg" id="s_41"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/beltHandle1.ogg" id="s_42"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/beltHandle2.ogg" id="s_43"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/bookClose.ogg" id="s_44"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/bookOpen.ogg" id="s_45"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth2.ogg" id="s_46"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth3.ogg" id="s_47"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt.ogg" id="s_48"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt2.ogg" id="s_49"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak1.ogg" id="s_50"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak2.ogg" id="s_51"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak3.ogg" id="s_52"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_1.ogg" id="s_53"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_2.ogg" id="s_54"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_3.ogg" id="s_55"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_4.ogg" id="s_56"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_1.ogg" id="s_57"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_2.ogg" id="s_58"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleCoins2.ogg" id="s_59"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather.ogg" id="s_60"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather2.ogg" id="s_61"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice.ogg" id="s_62"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice2.ogg" id="s_63"]
+
+[sub_resource type="Resource" id="Resource_player_swing"]
+script = ExtResource("2_sfx")
+Id = "player_swing"
+Streams = Array[AudioStream]([ExtResource("s_62"), ExtResource("s_63")])
+VolumeDb = -4.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.92
+PitchMax = 1.08
+MaxVoices = 2
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_enemy_swing"]
+script = ExtResource("2_sfx")
+Id = "enemy_swing"
+Streams = Array[AudioStream]([ExtResource("s_62"), ExtResource("s_63")])
+VolumeDb = -6.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.72
+PitchMax = 0.88
+Cooldown = 0.1
+MaxVoices = 3
+MaxDistance = 700.0
+
+[sub_resource type="Resource" id="Resource_hit_enemy"]
+script = ExtResource("2_sfx")
+Id = "hit_enemy"
+Streams = Array[AudioStream]([ExtResource("s_19"), ExtResource("s_20"), ExtResource("s_21"), ExtResource("s_22"), ExtResource("s_23")])
+VolumeDb = 0.0
+VolumeVarianceDb = 1.5
+PitchMin = 0.9
+PitchMax = 1.1
+Cooldown = 0.04
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_player_hurt"]
+script = ExtResource("2_sfx")
+Id = "player_hurt"
+Streams = Array[AudioStream]([ExtResource("s_14"), ExtResource("s_15"), ExtResource("s_16"), ExtResource("s_17"), ExtResource("s_18")])
+VolumeDb = 0.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.88
+Cooldown = 0.1
+MaxVoices = 2
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_enemy_death"]
+script = ExtResource("2_sfx")
+Id = "enemy_death"
+Streams = Array[AudioStream]([ExtResource("s_24"), ExtResource("s_25"), ExtResource("s_26"), ExtResource("s_27"), ExtResource("s_28")])
+VolumeDb = -2.5
+VolumeVarianceDb = 1.5
+PitchMin = 0.85
+PitchMax = 1.05
+Cooldown = 0.05
+MaxVoices = 3
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_footstep"]
+script = ExtResource("2_sfx")
+Id = "footstep"
+Streams = Array[AudioStream]([ExtResource("s_1"), ExtResource("s_2"), ExtResource("s_3"), ExtResource("s_4"), ExtResource("s_5")])
+VolumeDb = -3.5
+VolumeVarianceDb = 1.5
+PitchMin = 0.9
+PitchMax = 1.1
+Cooldown = 0.12
+MaxVoices = 3
+MaxDistance = 600.0
+
+[sub_resource type="Resource" id="Resource_footstep_deck"]
+script = ExtResource("2_sfx")
+Id = "footstep_deck"
+Streams = Array[AudioStream]([ExtResource("s_6"), ExtResource("s_7"), ExtResource("s_8"), ExtResource("s_9"), ExtResource("s_10")])
+VolumeDb = -9.5
+VolumeVarianceDb = 1.5
+PitchMin = 0.9
+PitchMax = 1.1
+Cooldown = 0.12
+MaxVoices = 3
+MaxDistance = 600.0
+
+[sub_resource type="Resource" id="Resource_footstep_interior"]
+script = ExtResource("2_sfx")
+Id = "footstep_interior"
+Streams = Array[AudioStream]([ExtResource("s_6"), ExtResource("s_7"), ExtResource("s_8"), ExtResource("s_9"), ExtResource("s_10")])
+VolumeDb = -9.5
+VolumeVarianceDb = 1.5
+PitchMin = 0.85
+Cooldown = 0.12
+MaxVoices = 3
+MaxDistance = 600.0
+
+[sub_resource type="Resource" id="Resource_item_pickup"]
+script = ExtResource("2_sfx")
+Id = "item_pickup"
+Streams = Array[AudioStream]([ExtResource("s_60"), ExtResource("s_61"), ExtResource("s_59")])
+VolumeDb = 9.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.08
+Cooldown = 0.05
+MaxVoices = 3
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_chest_open"]
+script = ExtResource("2_sfx")
+Id = "chest_open"
+Streams = Array[AudioStream]([ExtResource("s_50"), ExtResource("s_51"), ExtResource("s_52")])
+VolumeDb = 0.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Cooldown = 0.2
+MaxVoices = 1
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_door_open"]
+script = ExtResource("2_sfx")
+Id = "door_open"
+Streams = Array[AudioStream]([ExtResource("s_57"), ExtResource("s_58")])
+VolumeDb = -1.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Cooldown = 0.3
+MaxVoices = 1
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_door_close"]
+script = ExtResource("2_sfx")
+Id = "door_close"
+Streams = Array[AudioStream]([ExtResource("s_53"), ExtResource("s_54"), ExtResource("s_55"), ExtResource("s_56")])
+VolumeDb = -5.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Cooldown = 0.3
+MaxVoices = 1
+MaxDistance = 800.0
+
+[sub_resource type="Resource" id="Resource_travel_depart"]
+script = ExtResource("2_sfx")
+Id = "travel_depart"
+Streams = Array[AudioStream]([ExtResource("s_11"), ExtResource("s_12"), ExtResource("s_13")])
+VolumeDb = 0.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.9
+Cooldown = 0.5
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_travel_arrive"]
+script = ExtResource("2_sfx")
+Id = "travel_arrive"
+Streams = Array[AudioStream]([ExtResource("s_29"), ExtResource("s_30"), ExtResource("s_31")])
+VolumeDb = 0.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.85
+PitchMax = 0.95
+Cooldown = 0.5
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_dialogue_open"]
+script = ExtResource("2_sfx")
+Id = "dialogue_open"
+Streams = Array[AudioStream]([ExtResource("s_46"), ExtResource("s_47")])
+VolumeDb = 4.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Cooldown = 0.1
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_dialogue_advance"]
+script = ExtResource("2_sfx")
+Id = "dialogue_advance"
+Streams = Array[AudioStream]([ExtResource("s_35"), ExtResource("s_36")])
+VolumeDb = -9.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.9
+PitchMax = 1.1
+Bus = 1
+Cooldown = 0.05
+MaxVoices = 2
+Positional = false
+
+[sub_resource type="Resource" id="Resource_quest_start"]
+script = ExtResource("2_sfx")
+Id = "quest_start"
+Streams = Array[AudioStream]([ExtResource("s_39"), ExtResource("s_38")])
+VolumeDb = -7.5
+Bus = 1
+Cooldown = 0.3
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_quest_progress"]
+script = ExtResource("2_sfx")
+Id = "quest_progress"
+Streams = Array[AudioStream]([ExtResource("s_33"), ExtResource("s_34")])
+VolumeDb = -5.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.2
+MaxVoices = 2
+Positional = false
+
+[sub_resource type="Resource" id="Resource_quest_complete"]
+script = ExtResource("2_sfx")
+Id = "quest_complete"
+Streams = Array[AudioStream]([ExtResource("s_41"), ExtResource("s_40")])
+VolumeDb = -7.0
+Bus = 1
+Cooldown = 0.3
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_inventory_open"]
+script = ExtResource("2_sfx")
+Id = "inventory_open"
+Streams = Array[AudioStream]([ExtResource("s_42"), ExtResource("s_43")])
+VolumeDb = 3.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.1
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_inventory_close"]
+script = ExtResource("2_sfx")
+Id = "inventory_close"
+Streams = Array[AudioStream]([ExtResource("s_48"), ExtResource("s_49")])
+VolumeDb = 3.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.1
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_journal_open"]
+script = ExtResource("2_sfx")
+Id = "journal_open"
+Streams = Array[AudioStream]([ExtResource("s_45")])
+VolumeDb = 9.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.1
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_journal_close"]
+script = ExtResource("2_sfx")
+Id = "journal_close"
+Streams = Array[AudioStream]([ExtResource("s_44")])
+VolumeDb = -5.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.1
+MaxVoices = 1
+Positional = false
+
+[sub_resource type="Resource" id="Resource_ui_click"]
+script = ExtResource("2_sfx")
+Id = "ui_click"
+Streams = Array[AudioStream]([ExtResource("s_32"), ExtResource("s_37")])
+VolumeDb = 0.0
+VolumeVarianceDb = 0.5
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.03
+MaxVoices = 2
+Positional = false
+
+[resource]
+script = ExtResource("1_lib")
+Cues = Array[ExtResource("2_sfx")]([SubResource("Resource_player_swing"), SubResource("Resource_enemy_swing"), SubResource("Resource_hit_enemy"), SubResource("Resource_player_hurt"), SubResource("Resource_enemy_death"), SubResource("Resource_footstep"), SubResource("Resource_footstep_deck"), SubResource("Resource_footstep_interior"), SubResource("Resource_item_pickup"), SubResource("Resource_chest_open"), SubResource("Resource_door_open"), SubResource("Resource_door_close"), SubResource("Resource_travel_depart"), SubResource("Resource_travel_arrive"), SubResource("Resource_dialogue_open"), SubResource("Resource_dialogue_advance"), SubResource("Resource_quest_start"), SubResource("Resource_quest_progress"), SubResource("Resource_quest_complete"), SubResource("Resource_inventory_open"), SubResource("Resource_inventory_close"), SubResource("Resource_journal_open"), SubResource("Resource_journal_close"), SubResource("Resource_ui_click")])

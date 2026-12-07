@@ -1,0 +1,9 @@
+Music in this folder (all CC0 1.0, free, no attribution required; see CREDITS.md at the repo root):
+
+village_old_tower_inn.ogg           "Medieval: The Old Tower Inn" (loop version) by RandomMind
+                                    https://opengameart.org/content/medieval-the-old-tower-inn
+interior_old_tower_inn_muffled.ogg  the same loop, low-passed at 1.1 kHz and 6 dB quieter (derived by us; CC0 allows edits)
+harbor_rejoicing.ogg                "Medieval: Rejoicing" (loop version) by RandomMind
+                                    https://opengameart.org/content/medieval-rejoicing
+
+Converted from the WAV loops on OpenGameArt with ffmpeg (see docs/audio.md).

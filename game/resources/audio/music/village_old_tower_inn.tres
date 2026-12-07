@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MusicData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Data/MusicData.cs" id="1_music"]
+[ext_resource type="AudioStream" path="res://audio/music/village_old_tower_inn.ogg" id="2_stream"]
+
+[resource]
+script = ExtResource("1_music")
+Id = "village_old_tower_inn"
+Stream = ExtResource("2_stream")
+VolumeDb = -3.0
+FadeSeconds = 2.5

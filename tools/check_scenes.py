@@ -33,6 +33,11 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     >= 1), closed and open sprites; a RequiredItem if set must be in the item database (unused at runtime); every
     ChestPlacementData (in an AreaData's Chests): the chest exists, the cell is plain floor, no two chests or an NPC
     share a cell
+  - sound and music: every AudioLibraryData cue (SfxData) has a unique id, at least one stream that exists, pitch > 0 with
+    min <= max, no negative variance/cooldown/voices, max distance > 0, and the library defines every id in
+    src/Core/Audio/CueIds.cs; every MusicData has an id (unique) and a stream; every AreaData Music is a MusicData, an
+    area's FootstepCue and a route's DepartCue/ArriveCue name a cue in the library (or are empty); every file under
+    game/audio/ sits in a folder that CREDITS.md names (as "game/audio/<folder>/")
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -520,6 +525,85 @@ for res, full, text in tres_files("AreaData"):
             errors.append(f"{w}: the cell is not plain floor in the map (a wall, prop, marker, spawn, water or void is there)")
     chest_cells[aid] = cells
 if chest_ids: infos.append(f"chests: {len(chest_ids)} ({', '.join(sorted(chest_ids.values()))}), {placed_chests} placed")
+
+# --- sound and music --------------------------------------------------------------------------------------
+def num(props, key, default):
+    v = props.get(key)
+    try: return float(v) if v is not None else default
+    except ValueError: return default
+
+cue_src = open(os.path.join(ROOT, "src", "Core", "Audio", "CueIds.cs"), encoding="utf-8").read() \
+    if os.path.exists(os.path.join(ROOT, "src", "Core", "Audio", "CueIds.cs")) else ""
+required_cues = set(re.findall(r'public const string \w+ = "([^"]+)";', cue_src))
+library_cues = set()
+for res, full, text in tres_files("AudioLibraryData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    for n, sid in enumerate(array_refs(main.get("Cues"), "SubResource"), 1):
+        p = subs.get(sid, {})
+        cid = unq(p.get("Id"))
+        w = f"{rel}: cue {n} ({cid or 'no id'})"
+        if not cid: errors.append(f"{w}: no Id"); continue
+        if cid in library_cues: errors.append(f"{w}: duplicate cue id")
+        library_cues.add(cid)
+        streams = array_refs(p.get("Streams"), "ExtResource")
+        if not streams: errors.append(f"{w}: no Streams")
+        for ref in streams:
+            fs = res_to_fs(ext.get(ref, ""))
+            if not fs or not os.path.exists(fs): errors.append(f"{w}: stream {ext.get(ref)} is missing")
+        lo, hi = num(p, "PitchMin", 1.0), num(p, "PitchMax", 1.0)
+        if lo <= 0 or hi <= 0: errors.append(f"{w}: pitch must be above 0")
+        if lo > hi: errors.append(f"{w}: PitchMin is above PitchMax")
+        if num(p, "VolumeVarianceDb", 0.0) < 0: errors.append(f"{w}: negative volume variance")
+        if num(p, "Cooldown", 0.0) < 0: errors.append(f"{w}: negative cooldown")
+        if num(p, "MaxVoices", 4) < 0: errors.append(f"{w}: negative MaxVoices")
+        if num(p, "MaxDistance", 900.0) <= 0: errors.append(f"{w}: MaxDistance must be above 0")
+    for cid in sorted(required_cues - library_cues):
+        errors.append(f"{rel}: missing cue '{cid}' (listed in src/Core/Audio/CueIds.cs)")
+if required_cues and not library_cues: errors.append("no AudioLibraryData found, but src/Core/Audio/CueIds.cs lists cues")
+
+music_ids, music_paths = {}, set()
+for res, full, text in tres_files("MusicData"):
+    rel = os.path.relpath(full, ROOT)
+    main = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
+    mid = unq(main.get("Id"))
+    music_paths.add(res)
+    if not mid: errors.append(f"{rel}: music track has no Id"); continue
+    if mid in music_ids: errors.append(f"{rel}: duplicate music id '{mid}' (also {music_ids[mid]})")
+    music_ids[mid] = rel
+    if not array_refs(main.get("Stream"), "ExtResource"): errors.append(f"{rel}: music track {mid} has no Stream")
+    if num(main, "FadeSeconds", 2.0) < 0: errors.append(f"{rel}: music track {mid} has a negative fade")
+
+def cue_ok(v): return v == "" or v in library_cues
+for res, full, text in tres_files("AreaData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    for ref in array_refs(main.get("Music"), "ExtResource"):
+        if ext.get(ref) not in music_paths: errors.append(f"{rel}: Music {ext.get(ref)} is not a MusicData")
+    if not cue_ok(unq(main.get("FootstepCue"))): errors.append(f"{rel}: FootstepCue '{unq(main.get('FootstepCue'))}' is not in the sound library")
+for res, full, text in tres_files("TravelRouteData"):
+    rel = os.path.relpath(full, ROOT)
+    main = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
+    for key, default in (("DepartCue", "travel_depart"), ("ArriveCue", "travel_arrive")):
+        v = unq(main[key]) if key in main else default
+        if not cue_ok(v): errors.append(f"{rel}: {key} '{v}' is not in the sound library")
+
+credits_path = os.path.join(ROOT, "..", "CREDITS.md")
+credits = open(credits_path, encoding="utf-8").read() if os.path.exists(credits_path) else ""
+audio_root = os.path.join(ROOT, "audio")
+if os.path.isdir(audio_root):
+    folders = set()
+    for dp, dn, fn in os.walk(audio_root):
+        if any(f.endswith((".ogg", ".mp3", ".wav")) for f in fn):
+            folders.add(os.path.relpath(dp, ROOT).replace(os.sep, "/"))
+    for folder in sorted(folders):
+        if f"game/{folder}/" not in credits: errors.append(f"game/{folder}/ has audio but CREDITS.md does not list it (as `game/{folder}/`)")
+if library_cues: infos.append(f"audio: {len(library_cues)} cue(s), {len(music_ids)} music track(s)")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

@@ -45,6 +45,39 @@ before publishing the source). Never commit the downloaded zips (`~/Developer/GO
 The files are copied out of the zips by `tools/gen_gridwright_resources.py` (only 2x; no 1x, 3x, Preview or
 per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about 0.3 MB each).
 
+## Sound and music (free, CC0, $0; added with GD-17)
+
+Everything here downloads without an account or payment and is CC0 (public domain): no attribution is required, but
+credit is appreciated, so the game's credits screen (not built yet) should say "Sound effects by Kenney (kenney.nl)" and
+"Music by RandomMind (opengameart.org)". The Kenney licence texts are copied next to the files as `LICENSE.txt`.
+`tools/gen_audio_resources.py` copies only the files the sound cues use (63 of the roughly 390 in the four packs) and writes the Godot
+resources; how the cues and tracks fit together is in `game/docs/audio.md`.
+
+| Pack / track | Author | License | Price | Attribution | Link | Files (folder) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Kenney "RPG Audio" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/rpg-audio | 22 files in `game/audio/sfx/kenney_rpg_audio/` (door, chest creak, cloth/belt/book, leather and coin handling, knife slice) |
+| Kenney "Impact Sounds" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/impact-sounds | 31 files in `game/audio/sfx/kenney_impact_sounds/` (grass and wood footsteps, punch/soft hits, plank and wood bumps) |
+| Kenney "Interface Sounds" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/interface-sounds | 6 files in `game/audio/sfx/kenney_interface_sounds/` (click, select, pluck) |
+| Kenney "Music Jingles" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/music-jingles | 4 files in `game/audio/sfx/kenney_music_jingles/` (quest start and complete) |
+| "Medieval: The Old Tower Inn" (the 50 s loop version) | RandomMind | CC0 1.0 | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-the-old-tower-inn | `game/audio/music/village_old_tower_inn.ogg` (Village and East Meadow music); converted from WAV to OGG |
+| "Medieval: The Old Tower Inn", muffled | RandomMind (derived by us) | CC0 1.0 (the licence allows edits) | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-the-old-tower-inn | `game/audio/music/interior_old_tower_inn_muffled.ogg` (interiors): the same loop, low-passed at 1.1 kHz and 6 dB quieter, as if heard through walls |
+| "Medieval: Rejoicing" (the 42 s loop version) | RandomMind | CC0 1.0 | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-rejoicing | `game/audio/music/harbor_rejoicing.ogg` (Harbor music); converted from WAV to OGG |
+
+The Kenney packs' licence files say "Creative Commons Zero, CC0" (http://creativecommons.org/publicdomain/zero/1.0/).
+RandomMind's pages say CC0 ("can be freely used for any purpose"; credits appreciated but not required).
+The downloaded zips and WAVs are kept outside the repo in `~/Developer/GODOT/assets/audio-gd17/`.
+
+### Sound candidates seen but not downloaded (paid or not CC0)
+
+Nothing below was bought, downloaded or signed up for. Prices are as listed on the pages on 2026-12-06.
+
+- Willosuna "Fantasy RPG Music Pack" (24 orchestral/folk loops with intro and ending, 24 jingles, village/tavern/sea/shop themes; no credit needed, no reselling): $19.99 listed (the page also mentions a name-your-price entry from $1.99 and a free 3-loop demo; check which applies). https://willosuna.itch.io/fantasy-rpg-music-pack
+- JovialCove "Medieval Fantasy Game Music Pack, 40 Loops" (WAV + OGG, royalty-free, no attribution): paid (price on its purchase page; 3-pack bundle $19.99). https://jovialcove.itch.io/medieval-fantasy-game-music
+- BackgroundSounds "Fantasy & Medieval Music Loops" (20 compositions, 46 seamless loops, WAV): $5 minimum. https://backgroundsounds.itch.io/fantasy-medieval-music-loops
+- alkakrab "30 Medieval Fantasy RPG Tracks": free on itch.io, "free for commercial use" (custom licence text, so not CC0; read it before using). https://alkakrab.itch.io/the-old-kingdom-medieval-music-pack
+- Sonniss #GameAudioGDC 2026 bundle: free, 7.47 GB of sound effects, no attribution, commercial use OK, custom "Unlimited User License" (no redistribution as sound effects, no AI training). https://gdc.sonniss.com/ (licence: https://sonniss.com/gdc-bundle-license/)
+- Already owned: "Retro Sound Effects" (8-bit/16-bit) is in `~/Developer/GODOT/assets/` from the Gridwright bundle, but it is chiptune-style and not used.
+
 ## Candidates (not downloaded, not used)
 
 Kenney packs are all CC0 (no attribution required; credit is appreciated). License and page checked on kenney.nl:
