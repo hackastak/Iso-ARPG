@@ -37,6 +37,8 @@ Resources in `game/resources/quests/` (`src/Data/`):
   - `CollectItem`: `Target` an item id, `Count` items picked up **after the quest starts** (not what's already in the
     bag); `Area` optional.
   - `TalkTo`: `Target` an NPC id (`NpcData.Id`); counts each conversation started with that NPC after the quest starts.
+  - Optional **Marker target** fields (`TargetArea`, `TargetObject`, `TargetMarker`, `TargetCell`) say where the
+    objective marker points; the defaults are in `objective-tracking.md`.
 - `QuestRewardData`: an `ItemData` and a count. Rewards are items only (there is no XP or gold yet).
 - `ChapterData`: `Id`, `Title`, `Quests`, and `Requirements`, which is **reserved and unused** (gating isn't designed).
 - `QuestBookData` (`quest_book.tres`): every quest and chapter. The `QuestTracker` node in `TestLevel.tscn` loads it.
@@ -58,6 +60,8 @@ most one chapter.
 
 - **J** toggles the journal (right side; Esc closes): active quests with description, objective lines (n/N, green
   when done) and rewards, then completed quests. Test quests show "(test)".
+- Each active quest has a **Track** button, and **T** cycles the tracked quest: its objective gets a world marker, a
+  compass arrow and a HUD line (see `objective-tracking.md`).
 - Toasts (top right, a few seconds): "New quest: …", "<quest title>: <objective> n/N", "Quest complete: …", "Reward: …".
 
 ## Saves (v3)
@@ -68,7 +72,8 @@ completed quests are never rewarded again. Loading is forgiving: unknown quests 
 progress is padded/clamped to the current data; an active quest whose objectives are all done is marked completed
 without rewards.
 
-A **v2** (or v1) save migrates to v3 with no quests started. Quests that start on entering an area then start the
+Save **v6** adds `trackedQuest` (the quest the marker follows; empty in older saves, where the first active quest is
+tracked). A **v2** (or v1) save migrates to v3 with no quests started. Quests that start on entering an area then start the
 next time the player enters it (including when the loaded save is already in that area).
 
 ## The test quest (TEST DATA)

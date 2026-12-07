@@ -12,11 +12,11 @@ namespace Game.Nodes;
 /// <summary>
 /// Quick save (F5) and quick load (F9). Writes <see cref="SaveGameData"/> as JSON to <see cref="SavePath"/>
 /// (user:// = the per-user Godot data folder). Saves the current area, the player (position in that area, health,
-/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3), the dialogue flags (v4) and opened world objects such as chests (v5). Saving is refused during a conversation. Loading reloads the scene (a clean
+/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3), the dialogue flags (v4), opened world objects such as chests (v5) and the tracked quest (v6). Saving is refused during a conversation. Loading reloads the scene (a clean
 /// slate, like R) and then rebuilds the saved area (and its seamless neighbours) from that state and restores the
 /// player. Positions are stored in the current area's own pixel coordinates, so they don't depend on where the area
 /// sits in the world layout. Version 1 saves (before areas) are migrated: they load in the world's start area with
-/// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, and versions before 5 with no objects opened.
+/// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, versions before 5 with no objects opened, and versions before 6 with the first active quest tracked.
 /// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
 /// </summary>
 public partial class SaveGame : Node
@@ -92,7 +92,11 @@ public partial class SaveGame : Node
             data.Area = Level.CurrentArea.Id;
             data.World = Level.State.ToSave();
         }
-        if (Quests != null) data.Quests = Quests.Log.ToSave();
+        if (Quests != null)
+        {
+            data.Quests = Quests.Log.ToSave();
+            data.TrackedQuest = Quests.Tracking.TrackedId ?? "";
+        }
         if (Dialogue != null) data.Flags = Dialogue.Flags.ToSave();
         if (Level != null) data.Objects = Level.State.ObjectsToSave();
         SaveSerializer.CaptureLoadout(Player.Inventory.Items, Player.Inventory.Equipment, data.Player);
@@ -150,7 +154,7 @@ public partial class SaveGame : Node
             foreach (string note in SaveSerializer.Migrate(data, world.StartArea, id => world.Find(id) != null))
                 GD.Print($"SaveGame: {note}");
             // Quests first: rebuilding the area publishes EnteredArea, which must see the saved quest state.
-            Quests?.Restore(data.Quests);
+            Quests?.Restore(data.Quests, data.TrackedQuest);
             Dialogue?.RestoreFlags(data.Flags);
             Vector2? at = float.IsFinite(data.Player.X) && float.IsFinite(data.Player.Y) ? position : null;
             // Rebuilds the saved area from the saved state; puts the player at the map start if the position is bad.
@@ -159,7 +163,7 @@ public partial class SaveGame : Node
         }
         else
         {
-            Quests?.Restore(data.Quests);
+            Quests?.Restore(data.Quests, data.TrackedQuest);
             Dialogue?.RestoreFlags(data.Flags);
             Player.GlobalPosition = position;
         }

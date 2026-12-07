@@ -6,6 +6,7 @@ using Game.Core.Events;
 using Game.Core.Quests;
 using Game.Core.Save;
 using Game.Data;
+using Game.Nodes;
 using Game.Nodes.Audio;
 using Game.Nodes.Items;
 using Game.Nodes.UI;
@@ -17,7 +18,9 @@ namespace Game.Nodes.Quests;
 /// Runs the player's quests: holds the Core <see cref="QuestLog"/> built from <see cref="Book"/>, feeds it every
 /// <see cref="GameEvent"/> from <see cref="GameEvents.Bus"/>, grants item rewards (into the bag; what doesn't fit is
 /// dropped at the player's feet), and shows HUD toasts. <see cref="SaveGame"/> saves and restores the log. Starts the
-/// new-game quests in _Ready; a loaded save replaces that state. Lives in the level (group "quest_tracker").
+/// new-game quests in _Ready; a loaded save replaces that state. Also holds which quest is tracked (<see cref="Tracking"/>:
+/// the newest started quest unless the player picks one in the journal or cycles with T) for the objective marker.
+/// Lives in the level (group "quest_tracker").
 /// </summary>
 public partial class QuestTracker : Node
 {
@@ -29,6 +32,12 @@ public partial class QuestTracker : Node
 
     public QuestLog Log { get; private set; } = new(Array.Empty<QuestDef>());
     public IReadOnlyList<ChapterDef> Chapters { get; private set; } = Array.Empty<ChapterDef>();
+
+    /// <summary>Which active quest the marker, compass and HUD line follow.</summary>
+    public QuestTracking Tracking { get; } = new();
+
+    /// <summary>The tracked quest, or null.</summary>
+    public QuestDef? TrackedQuest => Tracking.TrackedId is { } id ? Log.Find(id) : null;
 
     /// <summary>Raised after any change (start, progress, completion, load): the journal refreshes.</summary>
     public event Action? Changed;
@@ -52,6 +61,7 @@ public partial class QuestTracker : Node
 
     public override void _Ready()
     {
+        InputSetup.EnsureDefaults();
         Player ??= GetTree().GetFirstNodeInGroup("player") as Player;
         if (Book == null) GD.PushWarning("QuestTracker: no quest book set; there are no quests.");
         Validate();
@@ -62,10 +72,44 @@ public partial class QuestTracker : Node
     public string ItemName(string id) => Player?.Inventory?.Find(id)?.DisplayName ?? id;
 
     /// <summary>Replaces the log with a saved one (no toasts, no rewards). Called by <see cref="SaveGame"/> before the area is rebuilt.</summary>
-    public void Restore(List<QuestSaveData>? saved)
+    public void Restore(List<QuestSaveData>? saved, string? trackedQuest = null)
     {
         foreach (string w in Log.Load(saved)) GD.PushWarning($"QuestTracker: {w}");
+        Tracking.Restore(Log, trackedQuest);
         Changed?.Invoke();
+    }
+
+    /// <summary>Tracks an active quest (the journal's Track button). False if it isn't active.</summary>
+    public bool Track(string id, bool announce = true)
+    {
+        if (!Tracking.Track(Log, id)) return false;
+        if (announce) Announce();
+        Changed?.Invoke();
+        return true;
+    }
+
+    /// <summary>Cycles the tracked quest (T). False if no quest is active.</summary>
+    public bool TrackNext()
+    {
+        if (Tracking.Next(Log) == null) return false;
+        Announce();
+        Changed?.Invoke();
+        return true;
+    }
+
+    private void Announce()
+    {
+        if (TrackedQuest is { } q) Hud.Toast($"Tracking: {q.Title}");
+        AudioDirector.Play(CueIds.UiClick);
+    }
+
+    public override void _UnhandledInput(InputEvent @event)
+    {
+        if (!@event.IsActionPressed(InputSetup.TrackQuest)) return;
+        if (GetTree().GetFirstNodeInGroup(Dialogues.DialogueController.Group) is Dialogues.DialogueController { IsOpen: true }) return;
+        if (Log.Active.Count() < 2) { Hud.Message(Log.Active.Any() ? "Only one quest is active" : "No active quests"); return; }
+        GetViewport().SetInputAsHandled();
+        TrackNext();
     }
 
     /// <summary>Starts a quest by id (for scripts and later NPCs). False if it is unknown or already started.</summary>
@@ -85,6 +129,7 @@ public partial class QuestTracker : Node
     private void Apply(List<QuestUpdate> updates)
     {
         if (updates.Count == 0) return;
+        Tracking.Apply(updates);
         foreach (QuestUpdate u in updates)
         {
             GD.Print($"QuestTracker: {u.Kind} '{u.Quest.Id}'" + (u.Kind == QuestUpdateKind.Progressed ? $" objective {u.Objective + 1}: {u.Progress}/{u.Required}" : ""));

@@ -71,7 +71,7 @@ public partial class JournalPanel : PanelContainer
         _list = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _list.AddThemeConstantOverride("separation", 4);
         scroll.AddChild(_list);
-        col.AddChild(MakeLabel("J / Esc to close", 10, Dim));
+        col.AddChild(MakeLabel("J / Esc to close   T cycles the tracked quest", 10, Dim));
     }
 
     private void Refresh()
@@ -95,7 +95,8 @@ public partial class JournalPanel : PanelContainer
         if (active.Count == 0) _list.AddChild(MakeLabel("  (none)", 12, Dim));
         foreach (QuestDef q in active)
         {
-            _list.AddChild(MakeLabel(TitleOf(q), 14, Colors.White));
+            bool tracked = Tracker?.Tracking.TrackedId == q.Id;
+            _list.AddChild(TitleRow(q, tracked));
             if (!string.IsNullOrWhiteSpace(q.Description)) _list.AddChild(MakeLabel(q.Description.Trim(), 12, Dim));
             for (int i = 0; i < q.Objectives.Count; i++)
             {
@@ -111,6 +112,28 @@ public partial class JournalPanel : PanelContainer
         _list.AddChild(MakeLabel("Completed", 15, Gold));
         if (done.Count == 0) _list.AddChild(MakeLabel("  (none)", 12, Dim));
         foreach (QuestDef q in done) _list.AddChild(MakeLabel("  ✓ " + TitleOf(q), 12, Dim));
+    }
+
+    /// <summary>The quest's title with a Track button (the tracked quest shows "Tracking" and is dimmed).</summary>
+    private Control TitleRow(QuestDef q, bool tracked)
+    {
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        Label title = MakeLabel((tracked ? "◆ " : "") + TitleOf(q), 14, tracked ? Gold : Colors.White);
+        title.CustomMinimumSize = new Vector2(Width - 110, 0);
+        title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        row.AddChild(title);
+        var button = new Button
+        {
+            Text = tracked ? "Tracking" : "Track",
+            Disabled = tracked,
+            FocusMode = FocusModeEnum.None, // Space is the attack key: a focused button would press on it
+            CustomMinimumSize = new Vector2(76, 0),
+            TooltipText = "Show this quest's objective on the map marker and compass (T cycles)",
+        };
+        string id = q.Id;
+        button.Pressed += () => Tracker?.Track(id);
+        row.AddChild(button);
+        return row;
     }
 
     private static string TitleOf(QuestDef q) => q.IsTestData ? $"{q.Title} (test)" : q.Title;

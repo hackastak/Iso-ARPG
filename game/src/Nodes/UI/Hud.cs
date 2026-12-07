@@ -6,7 +6,7 @@ namespace Game.Nodes.UI;
 /// <summary>
 /// Minimal HUD (built in code, no theme): player health bar top-left, a "you died" panel with restart on R,
 /// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
-/// <see cref="Toast"/>, a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
+/// <see cref="Toast"/>, the tracked objective's line and compass (<see cref="ObjectiveHud"/>), a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   O sound   F5 save   F9 load",
+                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   T track quest   O sound   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
@@ -199,14 +199,22 @@ public partial class Hud : CanvasLayer
         root.AddChild(center);
         center.AddChild(new InventoryPanel { Player = Player ?? GetTree().GetFirstNodeInGroup("player") as Player });
 
-        // Quest toasts, top-right.
+        // Objective marker's compass (edge-of-screen arrow), drawn under the windows.
+        var objective = new ObjectiveHud();
+        root.AddChild(objective);
+
+        // Top-right column: the tracked objective's line, then the quest toasts.
+        var column = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Begin };
+        column.AddThemeConstantOverride("separation", 4);
+        column.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        column.GrowHorizontal = Control.GrowDirection.Begin;
+        column.OffsetRight = -16;
+        column.OffsetTop = 16;
+        root.AddChild(column);
+        column.AddChild(objective.LineLabel);
         _toasts = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Alignment = BoxContainer.AlignmentMode.Begin };
         _toasts.AddThemeConstantOverride("separation", 2);
-        _toasts.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _toasts.GrowHorizontal = Control.GrowDirection.Begin;
-        _toasts.OffsetRight = -16;
-        _toasts.OffsetTop = 16;
-        root.AddChild(_toasts);
+        column.AddChild(_toasts);
 
         // Quest journal, docked right (can be open next to the inventory); hidden until J is pressed.
         var journal = new JournalPanel();

@@ -20,6 +20,9 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     id; an Area filter only on KillCount/CollectItem and naming an existing area; AutoStart EnterArea needs an
     existing StartArea, and StartArea is only set with EnterArea; rewards name an item in item_database.tres with
     count >= 1; every quest is listed in a QuestBookData
+    and the optional marker target (TargetArea / TargetObject / TargetMarker / TargetCell): the area exists, an object is an NPC
+    or chest placed in an area (in TargetArea if set), a marker is 1-9 and in the map, a cell is inside the map, and only one
+    of object / marker / cell is set
   - every ChapterData resource: id set and unique, title set, its quests are in the quest book and each quest is in
     at most one chapter (Requirements are reserved and not checked)
   - every DialogueData resource: id set and unique; node ids set and unique, each node has text and is reachable
@@ -266,6 +269,49 @@ enemy_ids = {res_id(text, full) for res, full, text in tres_files("EnemyData")}
 npc_ids = {(re.search(r'^Id = "([^"]*)"', text, re.M) or [None, ""])[1] for res, full, text in tres_files("NpcData")}
 KINDS = {0: "KillCount", 1: "ReachArea", 2: "CollectItem", 3: "TalkTo"}
 
+# NPCs and chests standing in each area (ids), for the objective marker targets.
+def placed_ids(kind, prop, placements):
+    out = {}  # area id -> set of ids
+    ids_by_res = {res: res_id(text, full) for res, full, text in tres_files(kind)}
+    for aid, (arel, _mt, _ex) in areas.items():
+        secs = parse(os.path.join(ROOT, arel))
+        ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+        subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+        main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+        for sid in array_refs(main.get(placements), "SubResource"):
+            ref = array_refs(subs.get(sid, {}).get(prop), "ExtResource")
+            if ref and ids_by_res.get(ext.get(ref[0])): out.setdefault(aid, set()).add(ids_by_res[ext.get(ref[0])])
+    return out
+placed_npcs = placed_ids("NpcData", "Npc", "Npcs")
+placed_chests = placed_ids("ChestData", "Chest", "Chests")
+
+def check_aim(w, o, kind, area, target):
+    """Marker target of an objective (TargetArea / TargetObject / TargetMarker / TargetCell)."""
+    tarea, tobj, tmark = unq(o.get("TargetArea")), unq(o.get("TargetObject")), unq(o.get("TargetMarker"))
+    cm = re.match(r"Vector2i\((-?\d+), (-?\d+)\)", o.get("TargetCell", ""))
+    cell = (int(cm.group(1)), int(cm.group(2))) if cm and (int(cm.group(1)) >= 0 or int(cm.group(2)) >= 0) else None
+    if not (tarea or tobj or tmark or cell): return
+    if cell and (cell[0] < 0 or cell[1] < 0): errors.append(f"{w}: TargetCell {cell} needs both X and Y >= 0")
+    if tmark and not re.fullmatch(r"[1-9]", tmark): errors.append(f"{w}: TargetMarker '{tmark}' must be one digit 1-9")
+    if (1 if tobj else 0) + (1 if tmark else 0) + (1 if cell else 0) > 1: errors.append(f"{w}: pick one of TargetObject, TargetMarker or TargetCell")
+    if tarea and tarea not in areas: errors.append(f"{w}: TargetArea '{tarea}' doesn't exist"); return
+    if tobj:
+        where = [a for a in areas if tobj in placed_npcs.get(a, ()) or tobj in placed_chests.get(a, ())]
+        if tarea: where = [a for a in where if a == tarea]
+        if not where: errors.append(f"{w}: TargetObject '{tobj}' is no NPC or chest placed" + (f" in '{tarea}'" if tarea else " in any area"))
+        return
+    base = tarea or (target if kind == 1 else area)
+    if not base or base not in areas:
+        if tmark or cell: errors.append(f"{w}: TargetMarker/TargetCell need an area (set TargetArea)")
+        return
+    mtext = areas[base][1]
+    if mtext is None: return
+    if tmark and tmark not in mtext: errors.append(f"{w}: TargetMarker '{tmark}' is not in the map of '{base}'")
+    if cell:
+        rows = mtext.rstrip("\n").split("\n")
+        if not (cell[1] < len(rows) and cell[0] < max((len(r) for r in rows), default=0)):
+            errors.append(f"{w}: TargetCell {cell} is outside the map of '{base}'")
+
 quests = {}  # res path -> id
 quest_seen = {}
 for res, full, text in tres_files("QuestData"):
@@ -297,6 +343,7 @@ for res, full, text in tres_files("QuestData"):
         if kind == 1 and target not in areas: errors.append(f"{w}: area '{target}' doesn't exist")
         if kind == 2 and target not in item_ids.values(): errors.append(f"{w}: item '{target}' is not in item_database.tres")
         if kind == 3 and target not in npc_ids: errors.append(f"{w}: NPC '{target}' doesn't exist (NpcData Id)")
+        check_aim(w, o, kind, area, target)
     for n, sid in enumerate(array_refs(main.get("Rewards"), "SubResource"), 1):
         r = subs.get(sid, {})
         ref = array_refs(r.get("Item"), "ExtResource")

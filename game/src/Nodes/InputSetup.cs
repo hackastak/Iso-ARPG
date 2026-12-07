@@ -16,6 +16,7 @@ public static class InputSetup
     public const string QuickLoad = "quick_load";
     public const string Journal = "journal";
     public const string Options = "options";
+    public const string TrackQuest = "track_quest";
 
     public static void EnsureDefaults()
     {
@@ -36,6 +37,7 @@ public static class InputSetup
         AddKey(QuickLoad, Key.F9);
         AddKey(Journal, Key.J);
         AddKey(Options, Key.O);
+        AddKey(TrackQuest, Key.T);
     }
 
     private static void AddKey(string action, Key key)
