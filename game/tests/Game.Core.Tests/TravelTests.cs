@@ -312,6 +312,27 @@ public class TravelTests
         Assert.Contains(maps["village"].Objects, o => o.Kind == 'B');
     }
 
+    [Fact]
+    public void Shipped_RowboatsSitAlongsideThePier_OneCellEastOfTheStop()
+    {
+        // Village marker 5 and Harbor marker 1: hull is 2 wide, one water cell east of the pier end, same row as the stop.
+        (_, _, Dictionary<string, MapData> maps, _) = ShippedWorld.Load();
+        AssertAlongside(maps["village"], '5');
+        AssertAlongside(maps["harbor"], '1');
+    }
+
+    static void AssertAlongside(MapData map, char marker)
+    {
+        MapObject boat = Assert.Single(map.Objects, o => o.Kind == 'B');
+        Assert.Equal((2, 1), (boat.Width, boat.Height));
+        var cells = map.ExitCells(marker);
+        Assert.Equal(cells.Max(c => c.X) + 2, boat.X);
+        Assert.Contains(cells, c => c.Y == boat.Y);
+        Assert.True(map.IsWater(boat.X - 1, boat.Y));
+        for (int x = boat.X; x < boat.X + boat.Width; x++)
+            Assert.Equal('~', map.FloorGlyphAt(x, boat.Y));
+    }
+
     [Theory]
     [InlineData("village")]
     [InlineData("east_meadow")]

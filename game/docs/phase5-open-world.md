@@ -25,9 +25,10 @@ Shipped areas: `village` ("The Village", `data/maps/test_map.txt`, the old test 
 the Village's east wall (stone `w`, with the road through it), so the two maps overlap by that column.
 
 Region: `harbor` ("The Harbor", `data/maps/harbor.txt`, 24x18, Gridwright Isometric Harbor art): a quay with a
-pier (stop marker `1`) out into the water, a warehouse, a fish stall, a crane, a lighthouse, moored boats and buoys,
-and three Bandits on the grass behind. It has no exits; the only way in or out is the boat (route `village_harbor`
-to the Village dock, marker `5`, on the south shore).
+pier (stop marker `1`) out into the water, a warehouse, a fish stall, a crane, a lighthouse, a moored rowboat
+alongside the pier (east of marker `1`, the same layout as the Village dock) and buoys, and three Bandits on the
+grass behind. It has no exits; the only way in or out is the boat (route `village_harbor` to the Village dock,
+marker `5`, on the south shore).
 
 Interiors: `cottage` ("Cottage", plaster walls), `stone_house` ("Stone House", stone walls) and `log_cabin`
 ("Log Cabin", plank walls), small rooms in `data/maps/interiors/`, each with one exit `door` (marker `1`, a doorway
