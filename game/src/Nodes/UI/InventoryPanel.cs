@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Text;
+using Game.Core.Audio;
 using Game.Core.Items;
 using Game.Core.Stats;
 using Game.Data;
+using Game.Nodes.Audio;
 using Game.Nodes.Items;
 using Godot;
 
@@ -64,7 +66,9 @@ public partial class InventoryPanel : PanelContainer
         if (@event.IsActionPressed(InputSetup.Inventory) || (Visible && @event.IsActionPressed("ui_cancel")))
         {
             GetViewport().SetInputAsHandled();
+            bool wasOpen = Visible;
             Visible = !Visible && @event.IsActionPressed(InputSetup.Inventory);
+            if (Visible != wasOpen) AudioDirector.Play(Visible ? CueIds.InventoryOpen : CueIds.InventoryClose);
             _selected = -1;
             _hovered = null;
             Refresh();

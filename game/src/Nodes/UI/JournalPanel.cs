@@ -1,5 +1,7 @@
 using System.Linq;
+using Game.Core.Audio;
 using Game.Core.Quests;
+using Game.Nodes.Audio;
 using Game.Nodes.Quests;
 using Godot;
 
@@ -41,7 +43,9 @@ public partial class JournalPanel : PanelContainer
         bool toggle = @event.IsActionPressed(InputSetup.Journal);
         if (!toggle && !(Visible && @event.IsActionPressed("ui_cancel"))) return;
         GetViewport().SetInputAsHandled();
+        bool wasOpen = Visible;
         Visible = toggle && !Visible;
+        if (Visible != wasOpen) AudioDirector.Play(Visible ? CueIds.JournalOpen : CueIds.JournalClose);
         if (Visible) Refresh();
     }
 

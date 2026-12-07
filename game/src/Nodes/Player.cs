@@ -1,8 +1,10 @@
 using Game.Core;
 using Game.Core.Animation;
+using Game.Core.Audio;
 using Game.Core.Combat;
 using Game.Core.Stats;
 using Game.Data;
+using Game.Nodes.Audio;
 using Game.Nodes.Combat;
 using Game.Nodes.Items;
 using Game.Nodes.Visual;
@@ -77,6 +79,7 @@ public partial class Player : CharacterBody2D
     private CharacterSprite? _sprite;
     private float _hurtLeft;
     private readonly StuckDetector _stuck = new() { TimeToStuck = 1.0f };
+    private readonly FootstepTimer _footsteps = new();
 
     /// <summary>Set by LevelBuilder. Used only by the stuck-in-a-gap safety net; optional.</summary>
     public MapData? Map { get; set; }
@@ -160,6 +163,7 @@ public partial class Player : CharacterBody2D
         Velocity = _moveVelocity + _knockback.Velocity.ToGodot();
         MoveAndSlide();
         EscapeGapIfStuck(dt, input.LengthSquared() > 0.0001f ? target.Length() : 0f);
+        if (_footsteps.Update(GetRealVelocity().Length(), dt)) AudioDirector.Footstep(GlobalPosition, StandingOnDeck());
 
         // Facing is locked during a swing so the hit goes where the swing started.
         if (dir != System.Numerics.Vector2.Zero && !_attack.IsRunning)
@@ -194,6 +198,14 @@ public partial class Player : CharacterBody2D
         }
     }
 
+    /// <summary>True if the feet are on a dock deck (wooden steps).</summary>
+    private bool StandingOnDeck()
+    {
+        if (Map == null) return false;
+        (int x, int y) = MapData.WorldToCell(new System.Numerics.Vector2(Position.X, Position.Y));
+        return Map.IsDeck(x, y);
+    }
+
     /// <summary>Shows the animation for what the player is doing (see <see cref="CharacterAnimator"/>).</summary>
     private void UpdateSprite(float dt)
     {
@@ -214,7 +226,10 @@ public partial class Player : CharacterBody2D
             StartAttack();
 
         if (_attack.JustEnteredActive && Hitbox != null && Attack != null)
+        {
             Hitbox.BeginSwing(Attack.ToHit(_swingDir, Faction.Player) with { Damage = AttackDamage });
+            AudioDirector.PlayAt(CueIds.PlayerSwing, GlobalPosition);
+        }
         if (Hitbox != null) Hitbox.Active = _attack.Phase == AttackPhase.Active;
 
         if (Swing != null && Attack != null)

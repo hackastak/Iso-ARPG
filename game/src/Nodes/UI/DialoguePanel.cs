@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Game.Core.Audio;
 using Game.Core.Dialogue;
+using Game.Nodes.Audio;
 using Game.Nodes.Dialogues;
 using Godot;
 
@@ -26,6 +28,7 @@ public partial class DialoguePanel : PanelContainer
     private Label? _hint;
     private readonly List<Button> _buttons = new();
     private int _selected;
+    private bool _wasOpen;
 
     public override void _Ready()
     {
@@ -122,6 +125,8 @@ public partial class DialoguePanel : PanelContainer
     {
         bool open = Controller is { IsOpen: true };
         Visible = open;
+        if (open && _wasOpen) AudioDirector.Play(CueIds.DialogueAdvance); // the opening cue is played on the TalkedTo event
+        _wasOpen = open;
         if (!open || _speaker == null || _line == null || _choices == null || _hint == null) return;
         _speaker.Text = Controller!.SpeakerName;
         _speaker.Visible = _speaker.Text.Length > 0;

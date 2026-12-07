@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="AreaData" load_steps=10 format=3 uid="uid://camose00ayhum"]
+[gd_resource type="Resource" script_class="AreaData" load_steps=11 format=3 uid="uid://camose00ayhum"]
 
 [ext_resource type="Script" path="res://src/Data/AreaData.cs" id="1_area"]
 [ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
 [ext_resource type="Script" path="res://src/Data/ChestPlacementData.cs" id="chest_place"]
 [ext_resource type="Resource" path="res://resources/chests/village_camp_chest.tres" id="chest_data"]
+[ext_resource type="Resource" path="res://resources/audio/music/village_old_tower_inn.tres" id="music_track"]
 
 [sub_resource type="Resource" id="exit_east_road"]
 script = ExtResource("1_exit")
@@ -50,3 +51,4 @@ DisplayName = "The Village"
 MapPath = "res://data/maps/test_map.txt"
 Exits = Array[ExtResource("1_exit")]([SubResource("exit_east_road"), SubResource("exit_cottage_door"), SubResource("exit_stone_house_door"), SubResource("exit_log_cabin_door")])
 Chests = Array[ExtResource("chest_place")]([SubResource("Resource_chest")])
+Music = ExtResource("music_track")

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using Game.Core.Animation;
+using Game.Core.Audio;
 using Game.Core.Combat;
 using Game.Core.Events;
 using Game.Data;
+using Game.Nodes.Audio;
 using Game.Nodes.Combat;
 using Game.Nodes.Items;
 using Game.Nodes.Visual;
@@ -165,7 +167,10 @@ public partial class Enemy : CharacterBody2D
         if (_brain.StateChanged && _brain.State == EnemyState.Attack)
             BeginAttack(me, them);
         if (_brain.Attack.JustEnteredActive && _hitbox != null)
+        {
             _hitbox.BeginSwing(Data.Attack!.ToHit(_attackDir, Faction.Enemy));
+            AudioDirector.PlayAt(CueIds.EnemySwing, GlobalPosition);
+        }
         if (_hitbox != null)
             _hitbox.Active = _brain.State == EnemyState.Attack && _brain.Attack.Phase == AttackPhase.Active;
 
@@ -344,6 +349,7 @@ public partial class Enemy : CharacterBody2D
         _brain?.NotifyDeath();
         Defeated?.Invoke();
         GameEvents.Publish(new EnemyKilled(Data?.ResolvedId ?? "", AreaId));
+        AudioDirector.PlayAt(CueIds.EnemyDeath, GlobalPosition);
         RemoveFromGroup(Group);
         if (_hitbox != null) _hitbox.Active = false;
         _hurtbox?.SetEnabled(false);

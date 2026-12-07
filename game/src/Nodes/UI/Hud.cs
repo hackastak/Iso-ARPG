@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   F5 save   F9 load",
+                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   O sound   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
@@ -215,6 +215,12 @@ public partial class Hud : CanvasLayer
         journal.GrowVertical = Control.GrowDirection.Both;
         journal.OffsetRight = -16;
         root.AddChild(journal);
+
+        // Volume window (O), centred; hidden until opened. Settings live in user://settings.cfg, not in saves.
+        var optionsCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        optionsCenter.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        root.AddChild(optionsCenter);
+        optionsCenter.AddChild(new AudioOptionsPanel());
 
         // Conversation box along the bottom; hidden unless a conversation is open (DialogueController).
         root.AddChild(new DialoguePanel());

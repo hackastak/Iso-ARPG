@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
+using Game.Core.Audio;
 using Game.Core.Events;
 using Game.Core.Tiles;
 using Game.Core.World;
 using Game.Data;
+using Game.Nodes.Audio;
 using Game.Nodes.Enemies;
 using Game.Nodes.Items;
 using Game.Nodes.Chests;
@@ -157,6 +159,8 @@ public partial class LevelBuilder : Node2D
         }
         Layout = BuildLayout(World);
         _routes = World.ToCore().Routes.ToList();
+        AudioDirector.EnsureExists(this);
+        AudioDirector.SetWorld(World); // before the first area: its music starts with the EnteredArea event
         if (Layout == null || !EnterArea(World.StartArea, entrance: null, localPosition: null, keepCurrentState: false))
             GD.PushError($"LevelBuilder: cannot build the start area '{World.StartArea}'.");
         ValidatePlacements();
@@ -277,6 +281,8 @@ public partial class LevelBuilder : Node2D
         string destination = NameOf(t.To.Area);
         Vector2 arrival = ToGodot(MapData.CellToWorld(t.Arrival.X, t.Arrival.Y)); // the stop's cell, area-local pixels
         GD.Print($"LevelBuilder: {t.Route.Vehicle} '{t.Route.Id}' from {fromArea}/{marker} to {t.To}.");
+        TravelRouteData? routeData = World?.Routes.FirstOrDefault(r => r?.Id == t.Route.Id);
+        AudioDirector.Play(routeData?.DepartCue ?? "");
         _travelling = true;
         HidePrompt();
         if (Player is Player p) p.InputLocked = true;
@@ -297,6 +303,7 @@ public partial class LevelBuilder : Node2D
         _fadeTween.TweenProperty(_card, "modulate:a", 1f, cardFade);
         _fadeTween.TweenInterval(Mathf.Max(0f, hold - 2f * cardFade));
         _fadeTween.TweenProperty(_card, "modulate:a", 0f, cardFade);
+        _fadeTween.TweenCallback(Callable.From(() => AudioDirector.Play(routeData?.ArriveCue ?? "")));
         _fadeTween.TweenProperty(_fade, "color:a", 0f, fadeIn);
         _fadeTween.TweenCallback(Callable.From(() =>
         {
@@ -336,6 +343,7 @@ public partial class LevelBuilder : Node2D
     /// <summary>Fade out, swap areas (deferred: never free bodies mid physics step), fade in. Input is locked meanwhile.</summary>
     private void BeginTravel(AreaExitDef exit)
     {
+        if (exit.Use == ExitUse.Interact) AudioDirector.Play(CueIds.DoorOpen);
         _travelling = true;
         HidePrompt();
         if (Player is Player p) p.InputLocked = true;
@@ -372,6 +380,7 @@ public partial class LevelBuilder : Node2D
     {
         if (!EnterArea(exit.TargetArea, exit.TargetExit, localPosition: null, keepCurrentState: true))
             Hud.Message("The way is blocked"); // bad data; the error is in the Output panel
+        else if (exit.Use == ExitUse.Interact) AudioDirector.Play(CueIds.DoorClose);
     }
 
     /// <summary>The black full-screen fade, the travel card over it, and the "[E] ..." prompt shown over doors and stops.</summary>

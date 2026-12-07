@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Audio;
 using Game.Core.Events;
 using Game.Core.Quests;
 using Game.Core.Save;
 using Game.Data;
+using Game.Nodes.Audio;
 using Game.Nodes.Items;
 using Game.Nodes.UI;
 using Godot;
@@ -87,6 +89,12 @@ public partial class QuestTracker : Node
         {
             GD.Print($"QuestTracker: {u.Kind} '{u.Quest.Id}'" + (u.Kind == QuestUpdateKind.Progressed ? $" objective {u.Objective + 1}: {u.Progress}/{u.Required}" : ""));
             Hud.Toast(QuestText.Toast(u));
+            AudioDirector.Play(u.Kind switch
+            {
+                QuestUpdateKind.Started => CueIds.QuestStart,
+                QuestUpdateKind.Completed => CueIds.QuestComplete,
+                _ => CueIds.QuestProgress,
+            });
             if (u.Kind == QuestUpdateKind.Completed) GrantRewards(u.Quest);
         }
         Changed?.Invoke();

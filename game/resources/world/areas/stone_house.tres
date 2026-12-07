@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://src/Data/AreaExitData.cs" id="1_exit"]
 [ext_resource type="Resource" path="res://resources/props/interior_props.tres" id="2_props"]
 [ext_resource type="Resource" path="res://resources/interiors/walls_stone.tres" id="3_walls"]
+[ext_resource type="Resource" path="res://resources/audio/music/interior_muffled.tres" id="music_track"]
 
 [sub_resource type="Resource" id="exit_door"]
 script = ExtResource("1_exit")
@@ -20,3 +21,5 @@ MapPath = "res://data/maps/interiors/stone_house.txt"
 Exits = Array[ExtResource("1_exit")]([SubResource("exit_door")])
 Props = ExtResource("2_props")
 Walls = ExtResource("3_walls")
+Music = ExtResource("music_track")
+FootstepCue = "footstep_interior"

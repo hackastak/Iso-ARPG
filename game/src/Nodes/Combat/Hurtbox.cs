@@ -1,6 +1,8 @@
 using System;
 using Game.Core;
+using Game.Core.Audio;
 using Game.Core.Combat;
+using Game.Nodes.Audio;
 using Godot;
 
 namespace Game.Nodes.Combat;
@@ -64,6 +66,7 @@ public partial class Hurtbox : Area2D
 
         Flash();
         HitReceived?.Invoke(hit, r, source);
+        AudioDirector.PlayAt(Faction == Faction.Player ? CueIds.PlayerHurt : CueIds.HitEnemy, Body?.GlobalPosition ?? GlobalPosition);
         CombatFx.Instance?.OnHit(this, hit, r);
         return r;
     }
