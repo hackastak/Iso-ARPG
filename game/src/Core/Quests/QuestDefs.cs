@@ -25,9 +25,24 @@ public enum QuestAutoStart
     EnterArea = 2,
 }
 
+/// <summary>
+/// Optional explicit target of an objective for the objective marker and compass (docs/objective-tracking.md). Pick one
+/// way to say where: <see cref="Object"/> (an NPC id or chest id), <see cref="Marker"/> (an exit/stop digit '1'..'9' in
+/// <see cref="Area"/>), a cell (<see cref="X"/>, <see cref="Y"/>, area-local, in <see cref="Area"/>), or just an
+/// <see cref="Area"/>. Cell and marker fall back to the objective's own area when <see cref="Area"/> is empty.
+/// </summary>
+public sealed record ObjectiveAim(string Area = "", int? X = null, int? Y = null, string Object = "", string Marker = "")
+{
+    public bool HasCell => X.HasValue && Y.HasValue;
+    /// <summary>True if it names a spot (object, marker or cell) rather than just an area.</summary>
+    public bool IsPositional => !string.IsNullOrEmpty(Object) || !string.IsNullOrEmpty(Marker) || HasCell;
+    public bool IsEmpty => string.IsNullOrEmpty(Area) && !X.HasValue && !Y.HasValue && string.IsNullOrEmpty(Object) && string.IsNullOrEmpty(Marker);
+}
+
 /// <param name="Area">KillCount / CollectItem only: count only in this area (empty = anywhere).</param>
 /// <param name="Text">Journal line; empty = generated (<see cref="QuestText.Describe"/>).</param>
-public sealed record ObjectiveDef(ObjectiveKind Kind, string Target, int Count = 1, string Area = "", string Text = "")
+/// <param name="Aim">Where the marker points; null/empty = the defaults (<see cref="ObjectiveTargets.Resolve"/>).</param>
+public sealed record ObjectiveDef(ObjectiveKind Kind, string Target, int Count = 1, string Area = "", string Text = "", ObjectiveAim? Aim = null)
 {
     /// <summary>How much progress completes it: <see cref="Count"/> (at least 1); ReachArea is always 1.</summary>
     public int Required => Kind == ObjectiveKind.ReachArea ? 1 : System.Math.Max(1, Count);

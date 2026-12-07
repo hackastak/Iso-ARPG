@@ -14,10 +14,10 @@ namespace Game.Core.Save;
 public static class SaveSerializer
 {
     /// <summary>
-    /// 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
+    /// 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
     /// <see cref="Migrate"/>.
     /// </summary>
-    public const int CurrentVersion = 5;
+    public const int CurrentVersion = 6;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -72,6 +72,7 @@ public static class SaveSerializer
         data.Quests ??= new List<QuestSaveData>();
         data.Flags ??= new List<string>();
         data.Objects ??= new Dictionary<string, ObjectSaveData>();
+        data.TrackedQuest ??= "";
         return true;
     }
 
@@ -79,7 +80,7 @@ public static class SaveSerializer
     /// Brings a parsed save up to <see cref="CurrentVersion"/>. v1 (player only, one level) becomes a v2 save in
     /// <paramref name="startArea"/> (where the old single map now lives) with no world state, which is exactly how v1
     /// loaded: every enemy back, nothing on the ground. v2 becomes v3 with no quests started (quests that start on
-    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened. Also repairs a v2 save whose area no longer exists
+    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened; v5 becomes v6 with no quest tracked (the first active one is tracked on load). Also repairs a v2 save whose area no longer exists
     /// (<paramref name="areaExists"/>): it moves to the start area and the position is dropped (NaN) so the caller
     /// places the player at that map's start. Returns what was changed, for the log.
     /// </summary>
@@ -91,6 +92,7 @@ public static class SaveSerializer
         data.Quests ??= new List<QuestSaveData>();
         data.Flags ??= new List<string>();
         data.Objects ??= new Dictionary<string, ObjectSaveData>();
+        data.TrackedQuest ??= "";
         if (data.Version < 2)
         {
             notes.Add($"Migrated a v{data.Version} save: area set to '{startArea}', no world state.");
@@ -115,6 +117,12 @@ public static class SaveSerializer
             notes.Add($"Migrated a v{data.Version} save to v5: no world objects opened.");
             data.Objects.Clear();
             data.Version = 5;
+        }
+        if (data.Version < 6)
+        {
+            notes.Add($"Migrated a v{data.Version} save to v6: no tracked quest (the first active quest is tracked).");
+            data.TrackedQuest = "";
+            data.Version = 6;
         }
         if (string.IsNullOrEmpty(data.Area))
         {

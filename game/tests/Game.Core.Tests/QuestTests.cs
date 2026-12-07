@@ -401,11 +401,21 @@ internal static class ShippedQuests
             .ToDictionary(m => m.Groups[1].Value, m => "\n" + m.Groups[2].Value);
         string res = text[text.IndexOf("[resource]")..];
         var objectives = SubIds(res, "Objectives").Select(s => subs[s]).Select(s => new ObjectiveDef(
-            (ObjectiveKind)Int(s, "Kind", 0), Str(s, "Target"), Int(s, "Count", 1), Str(s, "Area"), Str(s, "Text"))).ToList();
+            (ObjectiveKind)Int(s, "Kind", 0), Str(s, "Target"), Int(s, "Count", 1), Str(s, "Area"), Str(s, "Text"), Aim(s))).ToList();
         var rewards = SubIds(res, "Rewards").Select(s => subs[s]).Select(s => new RewardDef(
             Str(RepoFiles.Read(ext[Regex.Match(s, "\\nItem = ExtResource\\(\"([^\"]+)\"\\)").Groups[1].Value]), "Id"), Int(s, "Count", 1))).ToList();
         return new QuestDef(Str(res, "Id"), Str(res, "Title"), Str(res, "Description"), objectives, rewards,
             (QuestAutoStart)Int(res, "AutoStart", 0), Str(res, "StartArea"), Regex.IsMatch(res, "\\nIsTestData = true"));
+    }
+
+    /// <summary>The optional marker target of an objective sub-resource (TargetArea / TargetObject / TargetMarker / TargetCell).</summary>
+    private static ObjectiveAim? Aim(string s)
+    {
+        Match cell = Regex.Match(s, "\\nTargetCell = Vector2i\\((-?\\d+), (-?\\d+)\\)");
+        bool hasCell = cell.Success && (int.Parse(cell.Groups[1].Value) >= 0 || int.Parse(cell.Groups[2].Value) >= 0);
+        var aim = new ObjectiveAim(Str(s, "TargetArea"), hasCell ? int.Parse(cell.Groups[1].Value) : null,
+            hasCell ? int.Parse(cell.Groups[2].Value) : null, Str(s, "TargetObject"), Str(s, "TargetMarker"));
+        return aim.IsEmpty ? null : aim;
     }
 
     private static Dictionary<string, string> Ext(string text) =>

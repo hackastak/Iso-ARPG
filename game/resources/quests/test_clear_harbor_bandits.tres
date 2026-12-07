@@ -12,6 +12,7 @@ Target = "bandit"
 Count = 3
 Area = "harbor"
 Text = "Defeat the bandits in the Harbor"
+TargetArea = "harbor"
 
 [sub_resource type="Resource" id="Resource_bread"]
 script = ExtResource("3_reward")

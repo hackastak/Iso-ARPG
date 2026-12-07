@@ -8,6 +8,7 @@ script = ExtResource("2_objective")
 Kind = 3
 Target = "test_dockhand"
 Text = "Talk to the Test Dockhand"
+TargetObject = "test_dockhand"
 
 [resource]
 script = ExtResource("1_quest")

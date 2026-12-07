@@ -27,6 +27,7 @@ public static class QuestValidation
                 ObjectiveDef o = q.Objectives[i];
                 string ow = $"{w} objective {i + 1} ({o.Kind})";
                 if (string.IsNullOrWhiteSpace(o.Target)) { errors.Add($"{ow}: no target."); continue; }
+                if (o.Aim is { } aim) AimErrors(aim, ow, errors);
                 if (o.Count < 1) errors.Add($"{ow}: count {o.Count} must be at least 1.");
                 if (o.Kind == ObjectiveKind.ReachArea && o.Count != 1) errors.Add($"{ow}: count must be 1.");
                 if (!string.IsNullOrEmpty(o.Area) && o.Kind is not (ObjectiveKind.KillCount or ObjectiveKind.CollectItem))
@@ -60,6 +61,22 @@ public static class QuestValidation
                 errors.Add($"{w}: StartArea is set but AutoStart is {q.AutoStart} (only EnterArea uses it).");
         }
 
+        return Chapters(errors, quests, chapters, ids);
+    }
+
+    /// <summary>Shape problems with an explicit objective target (no world needed; <see cref="ObjectiveTargets.Validate"/> checks it against the world).</summary>
+    private static void AimErrors(ObjectiveAim aim, string where, List<string> errors)
+    {
+        if (aim.X.HasValue != aim.Y.HasValue) errors.Add($"{where}: a target cell needs both X and Y.");
+        if ((aim.X ?? 0) < 0 || (aim.Y ?? 0) < 0) errors.Add($"{where}: target cell ({aim.X},{aim.Y}) is negative.");
+        if (!string.IsNullOrEmpty(aim.Marker) && !(aim.Marker.Length == 1 && aim.Marker[0] is >= '1' and <= '9'))
+            errors.Add($"{where}: target marker '{aim.Marker}' must be one digit 1-9.");
+        int ways = (string.IsNullOrEmpty(aim.Object) ? 0 : 1) + (string.IsNullOrEmpty(aim.Marker) ? 0 : 1) + (aim.X.HasValue || aim.Y.HasValue ? 1 : 0);
+        if (ways > 1) errors.Add($"{where}: pick one of target object, marker or cell (more than one is set).");
+    }
+
+    private static List<string> Chapters(List<string> errors, IReadOnlyList<QuestDef> quests, IReadOnlyList<ChapterDef> chapters, HashSet<string> ids)
+    {
         var chapterIds = new HashSet<string>(StringComparer.Ordinal);
         var inChapter = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (ChapterDef c in chapters)

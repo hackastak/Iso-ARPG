@@ -26,6 +26,8 @@ public sealed class SaveGameData
     public List<string> Flags { get; set; } = new();
     /// <summary>Persistent world objects by <c>areaId/objectId</c> (v5+): opened chests today.</summary>
     public Dictionary<string, ObjectSaveData> Objects { get; set; } = new();
+    /// <summary>Id of the quest the player is tracking (v6+); empty = none (older saves; the first active quest is tracked on load).</summary>
+    public string TrackedQuest { get; set; } = "";
 }
 
 public sealed class QuestSaveData
