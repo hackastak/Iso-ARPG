@@ -34,6 +34,12 @@ public partial class TravelRouteData : Resource
     /// <summary>Fare, reserved: not charged yet (0 = free).</summary>
     [Export(PropertyHint.Range, "0,100000,1")] public int Cost { get; set; }
 
+    /// <summary>Cue id played when the trip starts (empty = silent). See docs/audio.md.</summary>
+    [ExportGroup("Audio")]
+    [Export] public string DepartCue { get; set; } = "travel_depart";
+    /// <summary>Cue id played as the trip ends, before the fade back in (empty = silent).</summary>
+    [Export] public string ArriveCue { get; set; } = "travel_arrive";
+
     public TravelRouteDef ToCore() => new(Id,
         new TravelStop(FromArea, FromMarker.Length > 0 ? FromMarker[0] : '\0'),
         new TravelStop(ToArea, ToMarker.Length > 0 ? ToMarker[0] : '\0'),

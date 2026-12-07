@@ -26,6 +26,12 @@ public partial class AreaData : Resource
     /// <summary>Openable chests in this area (each on a plain floor cell). See docs/chests.md.</summary>
     [Export] public Godot.Collections.Array<ChestPlacementData> Chests { get; set; } = new();
 
+    [ExportGroup("Audio")]
+    /// <summary>Background music: entering the area crossfades to it. Empty = keep whatever is playing. See docs/audio.md.</summary>
+    [Export] public MusicData? Music { get; set; }
+    /// <summary>Cue id for the player's footsteps here ("" = the outdoor "footstep"; dock decks always use "footstep_deck").</summary>
+    [Export] public string FootstepCue { get; set; } = "";
+
     public AreaDef ToCore()
     {
         var exits = new List<AreaExitDef>();
