@@ -72,7 +72,7 @@ completed quests are never rewarded again. Loading is forgiving: unknown quests 
 progress is padded/clamped to the current data; an active quest whose objectives are all done is marked completed
 without rewards.
 
-Save **v6** adds `trackedQuest` (the quest the marker follows; empty in older saves, where the first active quest is
+Save **v7** (loot.md) adds item rarity and affix rolls. Save **v6** adds `trackedQuest` (the quest the marker follows; empty in older saves, where the first active quest is
 tracked). A **v2** (or v1) save migrates to v3 with no quests started. Quests that start on entering an area then start the
 next time the player enters it (including when the loaded save is already in that area).
 

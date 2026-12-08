@@ -23,7 +23,8 @@ New input actions (`inventory`, `interact`, `quick_save`, `quick_load`) are in `
 ## Stats
 
 `Core/Stats/StatBlock.cs`: four stats (`StatId`): **MaxHealth**, **Damage** (flat bonus on every attack),
-**Armor** and **MoveSpeed** (a multiplier on the Player's own `Speed`, 1 = 100 %).
+**Armor** and **MoveSpeed** (a multiplier on the body's own `Speed`, 1 = 100 %). Enemies use the same stats since the
+loot pass (`EnemyData.Stats`, see loot.md).
 
 Final value = (base + all Flat modifiers) x (1 + all Percent modifiers), clamped (max health >= 1, armour >= 0,
 move speed 0.2..3). Modifiers come from named sources; equipment is the `"equipment"` source and is rewritten as a
@@ -53,6 +54,8 @@ iron sword (main hand), wooden shield (off hand), leather cap, gambeson, leather
 The player starts with 3 bread and a leather cap in the bag (`Player.tscn` > Inventory > StartingItems).
 
 ## Random drops
+
+(Rarity tiers and random affixes on equipment drops came later, in the loot pass. See loot.md.)
 
 `LootTableData` (`resources/loot/bandit_loot.tres`, assigned to `bandit.tres` > Loot): `Rolls`, `NothingWeight`
 and weighted entries (item, weight, min/max count). Each roll picks one entry with probability

@@ -102,7 +102,7 @@ Most of the feel is data. Edit the `.tres` files in the Inspector (double-click 
 | ---- | ----------- |
 | `resources/attacks/player_basic.tres` | `Damage` 12, `KnockbackForce` 280, `Startup` 0.08 / `Active` 0.10 / `Recovery` 0.18, `Cooldown` 0.40, `Reach` 24, `HitboxRadius` 22, `MoveSpeedMultiplier` 0.35, `HitStop` 0.06, `ShakeTrauma` 0.3 |
 | `resources/attacks/bandit_slash.tres` | the Bandit's swing. `Startup` 0.4 is the dodge window |
-| `resources/enemies/bandit.tres` | `MaxHealth` 40, `MoveSpeed` 95, `AggroRange` 220, `LeashRange` 380, `LoseSightTime` 4, `AttackRange` 34, `KnockbackResistance` 0.2, `HurtStun` 0.2, `BodyColor` |
+| `resources/enemies/bandit.tres` | `Stats` = `resources/stats/bandit_stats.tres` (`MaxHealth` 40, `Damage` 0, `Armor` 0, `MoveSpeed` 1; the same `StatsData` the player uses, see loot.md), `Speed` 95 (base px/s), `AggroRange` 220, `LeashRange` 380, `LoseSightTime` 4, `AttackRange` 34, `KnockbackResistance` 0.2, `HurtStun` 0.2, `BodyColor` |
 
 Node exports (select the node in the scene):
 
@@ -110,7 +110,7 @@ Node exports (select the node in the scene):
 - `Enemy` (Enemy.tscn): `PathUpdateInterval`, `ArriveDistance`, `UnstickTime`, `SeparationRadius`, `SeparationStrength`, `KnockbackDeceleration`, `DeathFadeTime`, `ShowHealthBar`.
 - `CombatFx` (TestLevel): hit-stop on/off, `HitStopTimeScale`, `MaxHitStop`; shake on/off, `PlayerHitShakeMultiplier`; damage-number colours, rise, lifetime, size.
 - `CameraRig` (TestLevel): `ShakeMaxOffset` 9 px, `TraumaDecay` 1.6/s, `ShakeFrequency` 30.
-- `Hurtbox`: `Radius`, `Armor` (damage taken × 100 / (100 + armor); the player sets this from its stats whenever gear changes), `FlatReduction` (extra flat reduction, still 0), `FlashColor`, `FlashTime`.
+- `Hurtbox`: `Radius`, `Armor` (damage taken × 100 / (100 + armor); the player and enemies set this from their Armor stat), `FlashColor`, `FlashTime`. The old `FlatReduction` export is gone (it was always 0).
 
 Ranges are in **ground pixels**: the vertical screen difference counts double, so 64 means the same in every direction.
 
@@ -118,7 +118,8 @@ The Inspector-vs-code rule from phase 1 still applies. Values saved in a `.tscn`
 
 ## Adding an enemy type
 
-1. FileSystem > New Resource > `EnemyData` (and an `AttackData` for its attack), fill in the numbers and colour.
+1. FileSystem > New Resource > `StatsData` (health, damage bonus, armour, move-speed multiplier) in `resources/stats/`,
+   then `EnemyData` with `Stats` set to it, a base `Speed`, and an `AttackData` for its attack.
 2. Either set it as `Data` on an instance of `Enemy.tscn`, or set `EnemyOverride` on the level's `LevelBuilder` to use
    it for every `e` spawn. (Per-letter enemy types in the map legend are a later step.)
 
