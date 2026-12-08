@@ -83,7 +83,7 @@ an item lying nearby (E would take the item first).
   attacks it, and moving the cursor from one target to another switches. After using something (a chat, a chest, an item,
   a door) the held button is ignored until released, so holding on an NPC doesn't talk again and again.
 - **Shift + left button** swings toward the cursor without moving and cancels any click move.
-- **WASD** cancels a click move at once; a button still held does nothing until it is released.
+- **WASD** cancels a click move at once; a button still held does nothing until it is released. Shift+click still swings toward the cursor while WASD is held.
 
 Clicks are ignored: over any UI (the inventory, journal, sound window and conversation box take them; checked with the
 viewport's hovered control), while a conversation, door fade, boat trip or death is going on (and a click move is
