@@ -4,13 +4,16 @@ using Game.Core.Stats;
 
 namespace Game.Core.Items;
 
-/// <summary>What is worn/wielded: at most one item per <see cref="EquipSlot"/>, by id.</summary>
+/// <summary>
+/// What is worn/wielded: at most one item instance per <see cref="EquipSlot"/>, stored as an <see cref="ItemStack"/>
+/// of count 1 so its <see cref="ItemRoll"/> (rarity and affixes) comes along.
+/// </summary>
 public sealed class Equipment
 {
     /// <summary>The <see cref="StatBlock"/> source name equipment modifiers are stored under.</summary>
     public const string StatSource = "equipment";
 
-    private readonly Dictionary<EquipSlot, string> _items = new();
+    private readonly Dictionary<EquipSlot, ItemStack> _items = new();
 
     public ItemCatalog Catalog { get; }
 
@@ -19,30 +22,54 @@ public sealed class Equipment
 
     public Equipment(ItemCatalog catalog) => Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
 
-    public IReadOnlyDictionary<EquipSlot, string> Items => _items;
+    /// <summary>Equipped item ids by slot.</summary>
+    public IReadOnlyDictionary<EquipSlot, string> Items
+    {
+        get
+        {
+            var ids = new Dictionary<EquipSlot, string>();
+            foreach ((EquipSlot slot, ItemStack s) in _items) ids[slot] = s.ItemId;
+            return ids;
+        }
+    }
 
-    public string? Get(EquipSlot slot) => _items.TryGetValue(slot, out string? id) ? id : null;
+    /// <summary>Equipped item instances (id + roll) by slot.</summary>
+    public IReadOnlyDictionary<EquipSlot, ItemStack> Instances => _items;
+
+    public string? Get(EquipSlot slot) => _items.TryGetValue(slot, out ItemStack s) ? s.ItemId : null;
+
+    /// <summary>The instance in a slot (count 1, with its roll), or null.</summary>
+    public ItemStack? GetStack(EquipSlot slot) => _items.TryGetValue(slot, out ItemStack s) ? s : null;
 
     /// <summary>
-    /// Equips an equipment item in its own slot. Returns the id it replaced (null if the slot was empty).
+    /// Equips a plain equipment item in its own slot. Returns the id it replaced (null if the slot was empty).
     /// Throws if the item is not equipment.
     /// </summary>
-    public string? Equip(string itemId)
+    public string? Equip(string itemId) => Equip(new ItemStack(itemId, 1))?.ItemId;
+
+    /// <summary>
+    /// Equips an item instance (its roll included) in its own slot. Returns the instance it replaced (null if the slot
+    /// was empty). Throws if the item is not equipment.
+    /// </summary>
+    public ItemStack? Equip(ItemStack item)
     {
-        ItemDef def = Catalog.Get(itemId);
-        if (!def.IsEquipment) throw new InvalidOperationException($"'{itemId}' is not equipment.");
-        string? previous = Get(def.Slot);
-        _items[def.Slot] = def.Id;
+        ItemDef def = Catalog.Get(item.ItemId);
+        if (!def.IsEquipment) throw new InvalidOperationException($"'{item.ItemId}' is not equipment.");
+        ItemStack? previous = GetStack(def.Slot);
+        _items[def.Slot] = new ItemStack(def.Id, 1, item.Roll);
         Changed?.Invoke();
         return previous;
     }
 
-    /// <summary>Removes and returns the item in a slot (null if empty).</summary>
-    public string? Unequip(EquipSlot slot)
+    /// <summary>Removes and returns the id in a slot (null if empty).</summary>
+    public string? Unequip(EquipSlot slot) => UnequipStack(slot)?.ItemId;
+
+    /// <summary>Removes and returns the instance in a slot (null if empty).</summary>
+    public ItemStack? UnequipStack(EquipSlot slot)
     {
-        if (!_items.Remove(slot, out string? id)) return null;
+        if (!_items.Remove(slot, out ItemStack s)) return null;
         Changed?.Invoke();
-        return id;
+        return s;
     }
 
     public void Clear()
@@ -52,12 +79,15 @@ public sealed class Equipment
         Changed?.Invoke();
     }
 
-    /// <summary>Every modifier from every equipped item.</summary>
+    /// <summary>Every modifier from every equipped item: each item's base modifiers, then its rolled affixes.</summary>
     public List<StatModifier> Modifiers()
     {
         var all = new List<StatModifier>();
-        foreach (string id in _items.Values)
-            if (Catalog.TryGet(id, out ItemDef def)) all.AddRange(def.Modifiers);
+        foreach (ItemStack s in _items.Values)
+        {
+            if (Catalog.TryGet(s.ItemId, out ItemDef def)) all.AddRange(def.Modifiers);
+            if (s.Roll != null) all.AddRange(s.Roll.Modifiers());
+        }
         return all;
     }
 

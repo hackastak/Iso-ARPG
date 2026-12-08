@@ -14,10 +14,10 @@ namespace Game.Core.Save;
 public static class SaveSerializer
 {
     /// <summary>
-    /// 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
+    /// 7: item rarity and rolled affixes per item instance. 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
     /// <see cref="Migrate"/>.
     /// </summary>
-    public const int CurrentVersion = 6;
+    public const int CurrentVersion = 7;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -67,6 +67,7 @@ public static class SaveSerializer
         data.Player ??= new PlayerSaveData();
         data.Player.Inventory ??= new List<SlotSaveData>();
         data.Player.Equipment ??= new Dictionary<string, string>();
+        data.Player.EquipmentRolls ??= new Dictionary<string, ItemRollSaveData>();
         data.World ??= new Dictionary<string, AreaSaveData>();
         data.Area ??= "";
         data.Quests ??= new List<QuestSaveData>();
@@ -80,7 +81,7 @@ public static class SaveSerializer
     /// Brings a parsed save up to <see cref="CurrentVersion"/>. v1 (player only, one level) becomes a v2 save in
     /// <paramref name="startArea"/> (where the old single map now lives) with no world state, which is exactly how v1
     /// loaded: every enemy back, nothing on the ground. v2 becomes v3 with no quests started (quests that start on
-    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened; v5 becomes v6 with no quest tracked (the first active one is tracked on load). Also repairs a v2 save whose area no longer exists
+    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened; v5 becomes v6 with no quest tracked (the first active one is tracked on load); v6 becomes v7 with every item plain (Common: no rolls). Also repairs a v2 save whose area no longer exists
     /// (<paramref name="areaExists"/>): it moves to the start area and the position is dropped (NaN) so the caller
     /// places the player at that map's start. Returns what was changed, for the log.
     /// </summary>
@@ -124,6 +125,18 @@ public static class SaveSerializer
             data.TrackedQuest = "";
             data.Version = 6;
         }
+        if (data.Version < 7)
+        {
+            notes.Add($"Migrated a v{data.Version} save to v7: existing items are Common (no rarity or affixes).");
+            data.Player ??= new PlayerSaveData();
+            data.Player.EquipmentRolls = new Dictionary<string, ItemRollSaveData>();
+            foreach (SlotSaveData? slot in data.Player.Inventory ?? new List<SlotSaveData>())
+                if (slot != null) slot.Roll = null;
+            foreach (AreaSaveData? area in data.World.Values)
+                foreach (GroundItemSaveData? g in area?.GroundItems ?? new List<GroundItemSaveData>())
+                    if (g != null) g.Roll = null;
+            data.Version = 7;
+        }
         if (string.IsNullOrEmpty(data.Area))
         {
             notes.Add($"Save had no area; using '{startArea}'.");
@@ -146,11 +159,53 @@ public static class SaveSerializer
         p.Inventory = new List<SlotSaveData>();
         for (int i = 0; i < inventory.Size; i++)
             if (inventory[i] is { } s)
-                p.Inventory.Add(new SlotSaveData { Slot = i, Id = s.ItemId, Count = s.Count });
+                p.Inventory.Add(new SlotSaveData { Slot = i, Id = s.ItemId, Count = s.Count, Roll = RollToSave(s.Roll) });
         p.Equipment = new Dictionary<string, string>();
-        foreach (KeyValuePair<EquipSlot, string> kv in equipment.Items)
-            p.Equipment[kv.Key.ToString()] = kv.Value;
+        p.EquipmentRolls = new Dictionary<string, ItemRollSaveData>();
+        foreach (KeyValuePair<EquipSlot, ItemStack> kv in equipment.Instances)
+        {
+            p.Equipment[kv.Key.ToString()] = kv.Value.ItemId;
+            if (RollToSave(kv.Value.Roll) is { } roll) p.EquipmentRolls[kv.Key.ToString()] = roll;
+        }
         return p;
+    }
+
+    /// <summary>An item roll as save data (null for plain items).</summary>
+    public static ItemRollSaveData? RollToSave(ItemRoll? roll)
+    {
+        if (roll == null) return null;
+        var data = new ItemRollSaveData { Rarity = roll.RarityId };
+        foreach (RolledAffix a in roll.Affixes)
+            data.Affixes.Add(new AffixSaveData { Id = a.AffixId, Stat = a.Stat.ToString(), Kind = a.Kind.ToString(), Value = a.Value });
+        return data;
+    }
+
+    /// <summary>
+    /// Turns saved roll data back into an <see cref="ItemRoll"/>. Null data, or a roll with no rarity, gives a plain item.
+    /// Affixes with an unknown stat/kind or a non-finite value are skipped (reported in <paramref name="warnings"/>).
+    /// </summary>
+    public static ItemRoll? RollFromSave(ItemRollSaveData? data, List<string>? warnings = null, string where = "item")
+    {
+        if (data == null) return null;
+        if (string.IsNullOrWhiteSpace(data.Rarity))
+        {
+            warnings?.Add($"{where}: roll without a rarity; loaded as a plain item.");
+            return null;
+        }
+        var affixes = new List<RolledAffix>();
+        foreach (AffixSaveData? a in data.Affixes ?? new List<AffixSaveData>())
+        {
+            if (a == null) continue;
+            if (!Enum.TryParse(a.Stat, ignoreCase: true, out Stats.StatId stat) || !Enum.IsDefined(stat)
+                || !Enum.TryParse(a.Kind, ignoreCase: true, out Stats.ModifierKind kind) || !Enum.IsDefined(kind)
+                || !float.IsFinite(a.Value))
+            {
+                warnings?.Add($"{where}: affix '{a.Id}' ({a.Stat} {a.Kind} {a.Value}) is not valid; skipped.");
+                continue;
+            }
+            affixes.Add(new RolledAffix(a.Id ?? "", stat, kind, a.Value));
+        }
+        return new ItemRoll(data.Rarity, affixes);
     }
 
     /// <summary>
@@ -177,13 +232,16 @@ public static class SaveSerializer
                 warnings.Add($"Unknown item '{kv.Value}' in {slot} skipped.");
                 continue;
             }
+            ItemRollSaveData? savedRoll = null;
+            saved.EquipmentRolls?.TryGetValue(kv.Key, out savedRoll);
+            ItemRoll? roll = def.IsEquipment ? RollFromSave(savedRoll, warnings, $"'{def.Id}' in {slot}") : null;
             if (!def.IsEquipment || def.Slot != slot)
             {
                 warnings.Add($"'{def.Id}' can't be equipped in {slot}; moved to the inventory.");
-                if (inventory.Add(def.Id, 1) > 0) warnings.Add($"No room for '{def.Id}'; dropped.");
+                if (inventory.Add(def.Id, 1, roll) > 0) warnings.Add($"No room for '{def.Id}'; dropped.");
                 continue;
             }
-            equipment.Equip(def.Id);
+            equipment.Equip(new ItemStack(def.Id, 1, roll));
         }
 
         var overflow = new List<ItemStack>();
@@ -197,17 +255,23 @@ public static class SaveSerializer
             }
             if (s.Count < 1) continue;
             int count = s.Count;
+            ItemRoll? roll = null;
+            if (s.Roll != null)
+            {
+                if (def.IsEquipment) roll = RollFromSave(s.Roll, warnings, $"'{def.Id}' in slot {s.Slot}");
+                else warnings.Add($"'{def.Id}' is not equipment; its roll was dropped.");
+            }
             if (s.Slot >= 0 && s.Slot < inventory.Size && inventory.IsEmpty(s.Slot))
             {
                 int here = Math.Min(count, def.MaxStack);
-                inventory.SetSlot(s.Slot, new ItemStack(def.Id, here));
+                inventory.SetSlot(s.Slot, new ItemStack(def.Id, here, roll));
                 count -= here;
                 if (count > 0) warnings.Add($"'{def.Id}' x{s.Count} exceeds its stack size; the rest was moved.");
             }
-            if (count > 0) overflow.Add(new ItemStack(def.Id, count));
+            if (count > 0) overflow.Add(new ItemStack(def.Id, count, roll));
         }
         foreach (ItemStack o in overflow)
-            if (inventory.Add(o.ItemId, o.Count) is int lost and > 0)
+            if (inventory.Add(o) is int lost and > 0)
                 warnings.Add($"No room for {lost} '{o.ItemId}'; dropped.");
         return warnings;
     }

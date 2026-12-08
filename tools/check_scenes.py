@@ -42,6 +42,9 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
     area's FootstepCue and a route's DepartCue/ArriveCue name a cue in the library (or are empty); the library's
     DefaultCombatMusic and every area's CombatMusic are MusicData resources, the combat hold/enter times are sane; every file under
     game/audio/ sits in a folder that CREDITS.md names (as "game/audio/<folder>/")
+  - enemies and loot: every EnemyData has Stats set to a StatsData resource and no leftover MaxHealth/MoveSpeed;
+    resources/loot/loot_rules.tres exists if any LootTableData has RollRarity on; every RarityData/AffixData listed
+    there has a unique id, min <= max affixes/values, weight >= 0, and at least one tier has no affixes (Common)
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -670,6 +673,48 @@ if os.path.isdir(audio_root):
     for folder in sorted(folders):
         if f"game/{folder}/" not in credits: errors.append(f"game/{folder}/ has audio but CREDITS.md does not list it (as `game/{folder}/`)")
 if library_cues: infos.append(f"audio: {len(library_cues)} cue(s), {len(music_ids)} music track(s)")
+
+# --- enemy stats, rarity and affixes ------------------------------------------------------------------------
+stats_paths = {res for res, full, text in tres_files("StatsData")}
+for res, full, text in tres_files("EnemyData"):
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    refs = re.findall(r'ExtResource\("([^"]+)"\)', main.get("Stats", ""))
+    if not refs or ext.get(refs[0]) not in stats_paths: errors.append(f"{rel}: Stats must be a StatsData resource (health, damage, armour, move speed)")
+    for old in ("MaxHealth", "MoveSpeed"):
+        if old in main: errors.append(f"{rel}: {old} moved to the StatsData in Stats (remove it here)")
+rules_path = os.path.join(ROOT, "resources", "loot", "loot_rules.tres")
+if any(re.search(r"^RollRarity = true", text, re.M) for res, full, text in tres_files("LootTableData")) and not os.path.exists(rules_path):
+    errors.append("resources/loot/loot_rules.tres is missing but a loot table has RollRarity on")
+if os.path.exists(rules_path):
+    secs = parse(rules_path)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    tiers, affix_ids, has_plain = set(), set(), False
+    for key, kind in (("Rarities", "RarityData"), ("Affixes", "AffixData")):
+        for ref in array_refs(main.get(key), "ExtResource"):
+            fs = res_to_fs(ext.get(ref, ""))
+            if not fs or not os.path.exists(fs): continue
+            text = open(fs, encoding="utf-8").read()
+            rel = os.path.relpath(fs, ROOT)
+            if f'script_class="{kind}"' not in text: errors.append(f"resources/loot/loot_rules.tres: {key} entry {rel} is not a {kind}"); continue
+            props = next((x["props"] for x in parse(fs) if x["kind"] == "resource"), {})
+            rid = res_id(text, fs)
+            seen = tiers if kind == "RarityData" else affix_ids
+            if rid in seen: errors.append(f"{rel}: duplicate {kind} id '{rid}'")
+            seen.add(rid)
+            if num(props, "Weight", 1) < 0: errors.append(f"{rel}: Weight must be >= 0")
+            if kind == "RarityData":
+                lo, hi = num(props, "MinAffixes", 0), num(props, "MaxAffixes", 0)
+                if lo > hi: errors.append(f"{rel}: MinAffixes > MaxAffixes")
+                if hi == 0: has_plain = True
+            else:
+                if num(props, "MinValue", 1) > num(props, "MaxValue", 3): errors.append(f"{rel}: MinValue > MaxValue")
+                if num(props, "Step", 1) < 0: errors.append(f"{rel}: Step must be >= 0")
+    if tiers and not has_plain: errors.append("resources/loot/loot_rules.tres: no rarity tier with 0 affixes (plain items need a Common tier)")
+    infos.append(f"loot: {len(tiers)} rarity tier(s), {len(affix_ids)} affix(es)")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

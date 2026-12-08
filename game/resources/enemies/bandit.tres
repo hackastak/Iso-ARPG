@@ -1,16 +1,17 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="EnemyData" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/Data/EnemyData.cs" id="1_enemy"]
 [ext_resource type="Resource" path="res://resources/attacks/bandit_slash.tres" id="2_attack"]
 [ext_resource type="Resource" path="res://resources/loot/bandit_loot.tres" id="3_loot"]
 [ext_resource type="Resource" path="res://resources/characters/skeleton.tres" id="4_sprite"]
+[ext_resource type="Resource" path="res://resources/stats/bandit_stats.tres" id="5_stats"]
 
 [resource]
 script = ExtResource("1_enemy")
 Id = "bandit"
 DisplayName = "Bandit"
-MaxHealth = 40.0
-MoveSpeed = 95.0
+Stats = ExtResource("5_stats")
+Speed = 95.0
 KnockbackResistance = 0.2
 HurtStun = 0.2
 AggroRange = 220.0

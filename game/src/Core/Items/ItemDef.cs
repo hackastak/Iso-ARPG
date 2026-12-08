@@ -102,5 +102,8 @@ public sealed class ItemCatalog
         : throw new KeyNotFoundException($"Unknown item id '{id}'.");
 }
 
-/// <summary>Some number of one item type.</summary>
-public readonly record struct ItemStack(string ItemId, int Count);
+/// <summary>
+/// Some number of one item type. <see cref="Roll"/> is the instance's rarity and affixes (null = a plain item); stacks
+/// only merge when both the id and the roll match (rolled items are equipment, which never stacks anyway).
+/// </summary>
+public readonly record struct ItemStack(string ItemId, int Count, ItemRoll? Roll = null);

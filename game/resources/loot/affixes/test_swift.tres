@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AffixData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/AffixData.cs" id="1_affix"]
+
+[resource]
+script = ExtResource("1_affix")
+Id = "test_swift"
+DisplayName = "Swift (test)"
+Stat = 3
+Kind = 0
+MinValue = 0.03
+MaxValue = 0.08
+Step = 0.01
+Weight = 1.0
+Slots = 32

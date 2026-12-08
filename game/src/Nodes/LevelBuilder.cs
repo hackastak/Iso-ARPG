@@ -590,7 +590,7 @@ public partial class LevelBuilder : Node2D
         {
             if (n is not ItemPickup { Item: { } item } p || p.IsQueuedForDeletion() || OwnerAt(p.Position) != areaId) continue;
             Vector2 local = ToAreaLocal(areaId, p.Position);
-            items.Add(new GroundItem(item.Id, p.Count, local.X, local.Y));
+            items.Add(new GroundItem(item.Id, p.Count, local.X, local.Y, p.Roll));
         }
         State.Area(areaId).SetGroundItems(items);
     }
@@ -736,7 +736,7 @@ public partial class LevelBuilder : Node2D
                 continue;
             }
             Vector2 world = ToGodot(Layout.ToWorld(areaId, new System.Numerics.Vector2(g.X, g.Y)));
-            if (ItemPickup.Spawn(this, item, g.Count, world) != null) spawned++;
+            if (ItemPickup.Spawn(this, item, g.Count, world, item.ToDef().IsEquipment ? g.Roll : null) != null) spawned++;
         }
         GD.Print($"LevelBuilder: restored {spawned} ground item(s) in '{areaId}'.");
     }

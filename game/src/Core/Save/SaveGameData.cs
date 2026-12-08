@@ -4,7 +4,8 @@ namespace Game.Core.Save;
 
 /// <summary>
 /// Everything a save file holds. Plain properties so System.Text.Json can read/write it; see
-/// <see cref="SaveSerializer"/> for the format and versioning. Items are stored by id only.
+/// <see cref="SaveSerializer"/> for the format and versioning. Items are stored by id, plus (v7+) an optional
+/// <see cref="ItemRollSaveData"/> with the instance's rarity and rolled affixes; a missing roll is a plain (Common) item.
 /// </summary>
 public sealed class SaveGameData
 {
@@ -56,6 +57,26 @@ public sealed class GroundItemSaveData
     public int Count { get; set; }
     public float X { get; set; }
     public float Y { get; set; }
+    /// <summary>Rarity and affixes (v7+); null = a plain (Common) item.</summary>
+    public ItemRollSaveData? Roll { get; set; }
+}
+
+/// <summary>The rolled part of one item instance (v7+): rarity tier id and each affix's exact stat change.</summary>
+public sealed class ItemRollSaveData
+{
+    /// <summary>RarityData id, e.g. "magic".</summary>
+    public string Rarity { get; set; } = "";
+    public List<AffixSaveData> Affixes { get; set; } = new();
+}
+
+/// <summary>One rolled affix. Stat and kind are stored by name ("Damage", "Flat") so the numbers survive data retuning.</summary>
+public sealed class AffixSaveData
+{
+    /// <summary>AffixData id (informational; the stat change below is what applies).</summary>
+    public string Id { get; set; } = "";
+    public string Stat { get; set; } = "";
+    public string Kind { get; set; } = "";
+    public float Value { get; set; }
 }
 
 public sealed class PlayerSaveData
@@ -67,6 +88,8 @@ public sealed class PlayerSaveData
     public List<SlotSaveData> Inventory { get; set; } = new();
     /// <summary>Equip slot name (e.g. "MainHand") to item id.</summary>
     public Dictionary<string, string> Equipment { get; set; } = new();
+    /// <summary>Equip slot name to the equipped item's roll (v7+). Slots without an entry hold plain (Common) items.</summary>
+    public Dictionary<string, ItemRollSaveData> EquipmentRolls { get; set; } = new();
 }
 
 public sealed class SlotSaveData
@@ -74,6 +97,8 @@ public sealed class SlotSaveData
     public int Slot { get; set; }
     public string Id { get; set; } = "";
     public int Count { get; set; }
+    /// <summary>Rarity and affixes (v7+); null = a plain (Common) item.</summary>
+    public ItemRollSaveData? Roll { get; set; }
 }
 
 /// <summary>State of one placed world object (a chest, keyed as area id + object id).</summary>

@@ -40,15 +40,15 @@ public sealed class Inventory
         return n;
     }
 
-    /// <summary>How many more of this item would fit (topping up stacks first, then empty slots).</summary>
-    public int RoomFor(string itemId)
+    /// <summary>How many more of this item (with this roll) would fit (topping up stacks first, then empty slots).</summary>
+    public int RoomFor(string itemId, ItemRoll? roll = null)
     {
         int max = Catalog.Get(itemId).MaxStack;
         long room = 0;
         foreach (ItemStack? s in _slots)
         {
             if (s == null) room += max;
-            else if (s.Value.ItemId == itemId) room += Math.Max(0, max - s.Value.Count);
+            else if (SameKind(s.Value, itemId, roll)) room += Math.Max(0, max - s.Value.Count);
         }
         return (int)Math.Min(room, int.MaxValue);
     }
@@ -57,7 +57,13 @@ public sealed class Inventory
     /// Adds up to <paramref name="count"/> items: tops up existing stacks of the same item first (in slot order), then
     /// fills empty slots. Returns how many did NOT fit (0 = all added). Throws for unknown item ids.
     /// </summary>
-    public int Add(string itemId, int count)
+    public int Add(string itemId, int count) => Add(itemId, count, null);
+
+    /// <summary>Adds a stack, keeping its roll (only merges with stacks of the same item and roll). Returns what did NOT fit.</summary>
+    public int Add(ItemStack stack) => Add(stack.ItemId, stack.Count, stack.Roll);
+
+    /// <summary>Adds items of one id and roll; see <see cref="Add(string, int)"/>.</summary>
+    public int Add(string itemId, int count, ItemRoll? roll)
     {
         if (count <= 0) return 0;
         int max = Catalog.Get(itemId).MaxStack;
@@ -65,7 +71,7 @@ public sealed class Inventory
 
         for (int i = 0; i < _slots.Length && left > 0; i++)
         {
-            if (_slots[i] is not { } s || s.ItemId != itemId || s.Count >= max) continue;
+            if (_slots[i] is not { } s || !SameKind(s, itemId, roll) || s.Count >= max) continue;
             int put = Math.Min(left, max - s.Count);
             _slots[i] = s with { Count = s.Count + put };
             left -= put;
@@ -74,7 +80,7 @@ public sealed class Inventory
         {
             if (_slots[i] != null) continue;
             int put = Math.Min(left, max);
-            _slots[i] = new ItemStack(itemId, put);
+            _slots[i] = new ItemStack(itemId, put, roll);
             left -= put;
         }
         if (left != count) Changed?.Invoke();
@@ -88,7 +94,7 @@ public sealed class Inventory
         int take = Math.Min(count, s.Count);
         _slots[slot] = take >= s.Count ? null : s with { Count = s.Count - take };
         Changed?.Invoke();
-        return new ItemStack(s.ItemId, take);
+        return s with { Count = take };
     }
 
     /// <summary>Removes up to <paramref name="count"/> of an item, last slots first. Returns how many were removed.</summary>
@@ -114,7 +120,7 @@ public sealed class Inventory
     public bool Move(int from, int to)
     {
         if (!InRange(from) || !InRange(to) || from == to || _slots[from] is not { } a) return false;
-        if (_slots[to] is { } b && b.ItemId == a.ItemId)
+        if (_slots[to] is { } b && SameKind(b, a.ItemId, a.Roll))
         {
             int max = Catalog.Get(a.ItemId).MaxStack;
             int put = Math.Min(a.Count, max - b.Count);
@@ -156,6 +162,10 @@ public sealed class Inventory
         Array.Clear(_slots);
         Changed?.Invoke();
     }
+
+    /// <summary>Same item id and an equal roll (both plain, or the same rarity and affixes).</summary>
+    private static bool SameKind(ItemStack s, string itemId, ItemRoll? roll)
+        => s.ItemId == itemId && Equals(s.Roll, roll);
 
     private bool InRange(int slot) => slot >= 0 && slot < _slots.Length;
 }

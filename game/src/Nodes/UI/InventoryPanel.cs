@@ -28,6 +28,7 @@ public partial class InventoryPanel : PanelContainer
     private readonly List<ItemSlotView> _bag = new();
     private readonly Dictionary<EquipSlot, ItemSlotView> _equip = new();
     private Label? _stats;
+    private Label? _detailsName;
     private Label? _details;
     private int _selected = -1;
     private ItemSlotView? _hovered;
@@ -127,11 +128,17 @@ public partial class InventoryPanel : PanelContainer
         _stats = MakeLabel("", 12, Colors.White);
         _stats.CustomMinimumSize = new Vector2(140, 0);
         info.AddChild(_stats);
+        // Item details: the name on its own line in the rarity colour, then kind, effects, affixes, description.
+        var detailsCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        detailsCol.AddThemeConstantOverride("separation", 0);
+        info.AddChild(detailsCol);
+        _detailsName = MakeLabel("", 13, Colors.White);
+        detailsCol.AddChild(_detailsName);
         _details = MakeLabel("", 12, new Color(0.9f, 0.88f, 0.8f));
         _details.CustomMinimumSize = new Vector2(240, 96);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _details.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        info.AddChild(_details);
+        detailsCol.AddChild(_details);
 
         col.AddChild(MakeLabel("LMB: pick up / place / equip    RMB: use, equip, unequip    Shift+LMB: drop    I / Esc: close",
             10, new Color(1, 1, 1, 0.55f)));
@@ -203,12 +210,12 @@ public partial class InventoryPanel : PanelContainer
         for (int i = 0; i < _bag.Count; i++)
         {
             ItemStack? s = _inv.Items[i];
-            _bag[i].SetContent(s?.ItemId, _inv.Find(s?.ItemId), s?.Count ?? 0, i == _selected);
+            _bag[i].SetContent(s?.ItemId, _inv.Find(s?.ItemId), s?.Count ?? 0, i == _selected, s?.Roll);
         }
         foreach ((EquipSlot slot, ItemSlotView v) in _equip)
         {
-            string? id = _inv.Equipment.Get(slot);
-            v.SetContent(id, _inv.Find(id), id == null ? 0 : 1, false);
+            ItemStack? e = _inv.Equipment.GetStack(slot);
+            v.SetContent(e?.ItemId, _inv.Find(e?.ItemId), e == null ? 0 : 1, false, e?.Roll);
         }
         RefreshStats();
         RefreshDetails();
@@ -230,16 +237,27 @@ public partial class InventoryPanel : PanelContainer
 
     private void RefreshDetails()
     {
-        if (_details == null || _inv == null) return;
+        if (_details == null || _detailsName == null || _inv == null) return;
         string? id = _hovered?.ItemId;
         int count = _hovered?.Count ?? 0;
+        ItemRoll? roll = _hovered?.Roll;
         if (id == null && _selected >= 0 && _inv.Items[_selected] is { } sel)
         {
             id = sel.ItemId;
             count = sel.Count;
+            roll = sel.Roll;
         }
-        _details.Text = id != null && _inv.Catalog.TryGet(id, out ItemDef def)
-            ? string.Join("\n", ItemText.Lines(def, count))
-            : "Hover an item to see what it does.";
+        if (id != null && _inv.Catalog.TryGet(id, out ItemDef def))
+        {
+            List<string> lines = ItemText.Lines(def, count, roll, LootRulesData.SharedRules);
+            _detailsName.Text = lines[0];
+            _detailsName.LabelSettings.FontColor = LootRulesData.NameColorOf(roll);
+            _details.Text = string.Join("\n", lines.GetRange(1, lines.Count - 1));
+        }
+        else
+        {
+            _detailsName.Text = "";
+            _details.Text = "Hover an item to see what it does.";
+        }
     }
 }

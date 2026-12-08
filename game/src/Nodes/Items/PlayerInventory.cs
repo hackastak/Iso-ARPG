@@ -109,14 +109,15 @@ public partial class PlayerInventory : Node
         string? id = Register(p.Item);
         if (id == null) return false;
 
-        int left = Items.Add(id, p.Count);
+        int left = Items.Add(id, p.Count, p.Roll);
         int taken = p.Count - left;
         if (taken <= 0)
         {
             Hud.Message("Inventory full");
             return false;
         }
-        Hud.Message(taken > 1 ? $"Picked up {p.Item.DisplayName} x{taken}" : $"Picked up {p.Item.DisplayName}");
+        string tier = p.Roll != null && LootRulesData.SharedRules.RarityOf(p.Roll) is { } r ? $" ({r.Name})" : "";
+        Hud.Message(taken > 1 ? $"Picked up {p.Item.DisplayName} x{taken}{tier}" : $"Picked up {p.Item.DisplayName}{tier}");
         GameEvents.Publish(new ItemPickedUp(id, taken));
         if (left > 0) p.SetCount(left);
         else
@@ -172,7 +173,7 @@ public partial class PlayerInventory : Node
         if (Items[slot] is not { } stack || Find(stack.ItemId) is not { } data) return;
         Items.TakeAt(slot);
         Vector2 offset = new Vector2(GD.Randf() * 24f - 12f, 10f + GD.Randf() * 6f);
-        ItemPickup.Spawn(level, data, stack.Count, player.GlobalPosition + offset);
+        ItemPickup.Spawn(level, data, stack.Count, player.GlobalPosition + offset, stack.Roll);
     }
 
     private ItemPickup? FindNearest(Vector2 feet)

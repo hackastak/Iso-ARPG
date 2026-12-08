@@ -1,4 +1,5 @@
 using Game.Core.Combat;
+using Game.Core.Stats;
 using Godot;
 
 namespace Game.Data;
@@ -18,9 +19,16 @@ public partial class EnemyData : Resource
     public string ResolvedId => !string.IsNullOrWhiteSpace(Id) ? Id.Trim() : ResourcePath.GetFile().GetBaseName();
 
     [ExportGroup("Stats")]
-    [Export(PropertyHint.Range, "1,10000,1,or_greater")] public float MaxHealth { get; set; } = 40f;
-    /// <summary>Top speed in px/s along the fastest screen direction (same convention as the player's Speed).</summary>
-    [Export(PropertyHint.Range, "0,1000,1")] public float MoveSpeed { get; set; } = 90f;
+    /// <summary>
+    /// Max health, damage bonus, armour and move-speed multiplier: the same <see cref="StatsData"/> the player uses
+    /// (sample: resources/stats/bandit_stats.tres). Empty = <see cref="FallbackStats"/>.
+    /// </summary>
+    [Export] public StatsData? Stats { get; set; }
+    /// <summary>
+    /// Base top speed in px/s along the fastest screen direction (same convention as Player.Speed). The Stats MoveSpeed
+    /// multiplier scales it.
+    /// </summary>
+    [Export(PropertyHint.Range, "0,1000,1")] public float Speed { get; set; } = 90f;
     /// <summary>0 = full knockback, 1 = immune.</summary>
     [Export(PropertyHint.Range, "0,1,0.01")] public float KnockbackResistance { get; set; } = 0.2f;
     /// <summary>Seconds of flinch after a hit (interrupts its attack). 0 = never flinches.</summary>
@@ -53,6 +61,12 @@ public partial class EnemyData : Resource
     [ExportGroup("Placeholder look")]
     /// <summary>Colour of the old polygon body; only used if the enemy scene still has a Visual/Body polygon.</summary>
     [Export] public Color BodyColor { get; set; } = new(0.55f, 0.22f, 0.2f);
+
+    /// <summary>Used when <see cref="Stats"/> is empty: 40 health, no bonuses (the old EnemyData defaults).</summary>
+    public static BaseStats FallbackStats => new(40f, 0f, 0f, 1f);
+
+    /// <summary>The base stats this enemy starts from.</summary>
+    public BaseStats BaseStats => Stats?.ToCore() ?? FallbackStats;
 
     public EnemyBrainConfig ToBrainConfig()
     {

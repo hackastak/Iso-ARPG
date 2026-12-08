@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="LootRulesData" load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://src/Data/LootRulesData.cs" id="1_rules"]
+[ext_resource type="Script" path="res://src/Data/RarityData.cs" id="2_rarity"]
+[ext_resource type="Script" path="res://src/Data/AffixData.cs" id="3_affix"]
+[ext_resource type="Resource" path="res://resources/loot/rarities/common.tres" id="4_common"]
+[ext_resource type="Resource" path="res://resources/loot/rarities/magic.tres" id="5_magic"]
+[ext_resource type="Resource" path="res://resources/loot/rarities/rare.tres" id="6_rare"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_keen.tres" id="7_test_keen"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_vital.tres" id="8_test_vital"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_swift.tres" id="9_test_swift"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_guarded.tres" id="10_test_guarded"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_brawn.tres" id="11_test_brawn"]
+[ext_resource type="Resource" path="res://resources/loot/affixes/test_bulwark.tres" id="12_test_bulwark"]
+
+[resource]
+script = ExtResource("1_rules")
+Rarities = Array[ExtResource("2_rarity")]([ExtResource("4_common"), ExtResource("5_magic"), ExtResource("6_rare")])
+Affixes = Array[ExtResource("3_affix")]([ExtResource("7_test_keen"), ExtResource("8_test_vital"), ExtResource("9_test_swift"), ExtResource("10_test_guarded"), ExtResource("11_test_brawn"), ExtResource("12_test_bulwark")])

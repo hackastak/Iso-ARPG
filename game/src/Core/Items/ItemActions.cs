@@ -1,6 +1,6 @@
 namespace Game.Core.Items;
 
-/// <summary>Operations that move items between an <see cref="Inventory"/> and <see cref="Equipment"/>.</summary>
+/// <summary>Operations that move items between an <see cref="Inventory"/> and <see cref="Equipment"/>. Rolls travel with the item.</summary>
 public static class ItemActions
 {
     /// <summary>
@@ -12,18 +12,17 @@ public static class ItemActions
         if (inventory[slot] is not { } stack || !inventory.Catalog.TryGet(stack.ItemId, out ItemDef def) || !def.IsEquipment)
             return false;
         inventory.TakeAt(slot, 1);
-        string? previous = equipment.Equip(def.Id);
-        if (previous != null) inventory.SetSlot(slot, new ItemStack(previous, 1));
+        ItemStack? previous = equipment.Equip(stack with { Count = 1 });
+        if (previous is { } p) inventory.SetSlot(slot, p with { Count = 1 });
         return true;
     }
 
     /// <summary>Moves an equipped item into the first free inventory space. False if the slot is empty or there is no room.</summary>
     public static bool UnequipToInventory(Equipment equipment, EquipSlot slot, Inventory inventory)
     {
-        string? id = equipment.Get(slot);
-        if (id == null || inventory.RoomFor(id) < 1) return false;
-        equipment.Unequip(slot);
-        inventory.Add(id, 1);
+        if (equipment.GetStack(slot) is not { } item || inventory.RoomFor(item.ItemId, item.Roll) < 1) return false;
+        equipment.UnequipStack(slot);
+        inventory.Add(item.ItemId, 1, item.Roll);
         return true;
     }
 

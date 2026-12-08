@@ -5,6 +5,7 @@ using Game.Core.Animation;
 using Game.Core.Audio;
 using Game.Core.Combat;
 using Game.Core.Events;
+using Game.Core.Stats;
 using Game.Data;
 using Game.Nodes.Audio;
 using Game.Nodes.Combat;
@@ -16,7 +17,8 @@ namespace Game.Nodes.Enemies;
 
 /// <summary>
 /// Thin adapter around <see cref="EnemyBrain"/> (Idle / Chase / Attack / Hurt / Dead), configured by an
-/// <see cref="EnemyData"/>. Chases along the level's baked navigation map with a NavigationAgent2D (target refreshed
+/// <see cref="EnemyData"/>. Health, armour, move speed and attack damage come from <see cref="EnemyData.Stats"/> (the
+/// shared <see cref="StatsData"/>) through a Core <see cref="StatBlock"/>, exactly like the player's. Chases along the level's baked navigation map with a NavigationAgent2D (target refreshed
 /// every <see cref="PathUpdateInterval"/> s), keeps a little distance from other enemies, attacks with a hitbox on
 /// the player's hurtbox layer, flinches and gets knocked back when hit, drops loot from <see cref="EnemyData.Loot"/>
 /// and plays its death animation, then fades out and frees itself. The look is a Gridwright character
@@ -52,6 +54,12 @@ public partial class Enemy : CharacterBody2D
     public MapData? Map { get; set; }
 
     public EnemyState State => _brain?.State ?? EnemyState.Idle;
+
+    /// <summary>Final stats: <see cref="EnemyData.Stats"/> as the base, plus any modifier sources added later (buffs, elites).</summary>
+    public StatBlock Stats { get; } = new();
+
+    /// <summary>Top speed in px/s: EnemyData.Speed x the MoveSpeed stat.</summary>
+    public float TopSpeed { get; private set; }
 
     private EnemyBrain? _brain;
     private Knockback _knockback;
@@ -101,7 +109,10 @@ public partial class Enemy : CharacterBody2D
             _baseColor = Data.BodyColor;
             _body.Color = _baseColor;
         }
-        _health?.Configure(Data.MaxHealth);
+        Data.BaseStats.ApplyTo(Stats);
+        _health?.Configure(Stats.Get(StatId.MaxHealth));
+        ApplyStats();
+        Stats.Changed += ApplyStats;
         if (_health != null)
         {
             _health.Died += OnDied;
@@ -168,7 +179,10 @@ public partial class Enemy : CharacterBody2D
             BeginAttack(me, them);
         if (_brain.Attack.JustEnteredActive && _hitbox != null)
         {
-            _hitbox.BeginSwing(Data.Attack!.ToHit(_attackDir, Faction.Enemy));
+            _hitbox.BeginSwing(Data.Attack!.ToHit(_attackDir, Faction.Enemy) with
+            {
+                Damage = CombatantStats.AttackDamage(Stats, Data.Attack.Damage),
+            });
             AudioDirector.PlayAt(CueIds.EnemySwing, GlobalPosition);
         }
         if (_hitbox != null)
@@ -273,7 +287,7 @@ public partial class Enemy : CharacterBody2D
         if (dir == System.Numerics.Vector2.Zero) return Vector2.Zero;
         // Same speed convention as the player: full speed horizontally, vertical squashed onto the ground plane.
         System.Numerics.Vector2 ground = System.Numerics.Vector2.Normalize(IsoMath.GroundToPerceived(dir));
-        return new Vector2(ground.X, ground.Y * IsoMath.DefaultYScale) * Data.MoveSpeed;
+        return new Vector2(ground.X, ground.Y * IsoMath.DefaultYScale) * TopSpeed;
     }
 
     /// <summary>Normal of the most recent wall/pillar contact (zero if none).</summary>
@@ -325,6 +339,14 @@ public partial class Enemy : CharacterBody2D
                 ? _baseColor.Lerp(new Color(1f, 0.85f, 0.6f), 0.7f * _brain.Attack.PhaseProgress)
                 : _baseColor;
         }
+    }
+
+    /// <summary>Pushes the current stats into the components that use them (max health keeps current health, like the player).</summary>
+    private void ApplyStats()
+    {
+        TopSpeed = CombatantStats.MoveSpeedPx(Stats, Data?.Speed ?? 0f);
+        if (_hurtbox != null) _hurtbox.Armor = Stats.Get(StatId.Armor);
+        _health?.SetMax(Stats.Get(StatId.MaxHealth));
     }
 
     private void OnHitReceived(HitData hit, DamageResult result, Node2D? source)

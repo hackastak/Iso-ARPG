@@ -77,3 +77,4 @@ script = ExtResource("1_table")
 Rolls = 2
 NothingWeight = 6.0
 Entries = Array[ExtResource("2_entry")]([SubResource("Resource_bread"), SubResource("Resource_dried_meat"), SubResource("Resource_firewood"), SubResource("Resource_flint"), SubResource("Resource_rusty_sword"), SubResource("Resource_iron_sword"), SubResource("Resource_wooden_shield"), SubResource("Resource_leather_cap"), SubResource("Resource_gambeson"), SubResource("Resource_leather_gloves"), SubResource("Resource_leather_boots")])
+RollRarity = true

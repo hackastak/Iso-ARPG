@@ -5,8 +5,8 @@ using Game.Core.Save;
 
 namespace Game.Core.World;
 
-/// <summary>An item stack lying on the ground of an area.</summary>
-public readonly record struct GroundItem(string ItemId, int Count, float X, float Y);
+/// <summary>An item stack lying on the ground of an area. <paramref name="Roll"/> = its rarity and affixes (null = plain).</summary>
+public readonly record struct GroundItem(string ItemId, int Count, float X, float Y, Items.ItemRoll? Roll = null);
 
 /// <summary>
 /// Persistent state of a placed world object, keyed by <see cref="WorldState.ObjectKey"/> (area id + object id).
@@ -113,7 +113,10 @@ public sealed class WorldState
             {
                 Visited = s.Visited,
                 DefeatedEnemies = s.DefeatedSpawns.OrderBy(k => k, StringComparer.Ordinal).ToList(),
-                GroundItems = s.GroundItems.Select(g => new GroundItemSaveData { Id = g.ItemId, Count = g.Count, X = g.X, Y = g.Y }).ToList(),
+                GroundItems = s.GroundItems.Select(g => new GroundItemSaveData
+                {
+                    Id = g.ItemId, Count = g.Count, X = g.X, Y = g.Y, Roll = SaveSerializer.RollToSave(g.Roll),
+                }).ToList(),
             };
         return r;
     }
@@ -132,7 +135,7 @@ public sealed class WorldState
             foreach (string k in a.DefeatedEnemies ?? new List<string>()) if (!string.IsNullOrEmpty(k)) s.MarkDefeated(k);
             s.SetGroundItems((a.GroundItems ?? new List<GroundItemSaveData>())
                 .Where(g => g != null)
-                .Select(g => new GroundItem(g.Id, g.Count, g.X, g.Y)));
+                .Select(g => new GroundItem(g.Id, g.Count, g.X, g.Y, SaveSerializer.RollFromSave(g.Roll))));
         }
         return w;
     }

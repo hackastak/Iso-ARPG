@@ -93,7 +93,7 @@ public partial class Player : CharacterBody2D
     public StatBlock Stats { get; } = new();
 
     /// <summary>Attack damage after the Damage stat.</summary>
-    public float AttackDamage => (Attack?.Damage ?? 0f) + Stats.Get(StatId.Damage);
+    public float AttackDamage => CombatantStats.AttackDamage(Stats, Attack?.Damage ?? 0f);
 
     private Node2D? _facingMarker;
     private Node2D? _visual;

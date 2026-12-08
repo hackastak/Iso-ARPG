@@ -486,8 +486,7 @@ public class ObjectiveTrackingTests
         Assert.Equal("", d!.TrackedQuest);
         List<string> notes = SaveSerializer.Migrate(d, "village", id => id is "village" or "harbor");
         Assert.Contains(notes, n => n.Contains("v6"));
-        Assert.Equal(6, d.Version);
-        Assert.Equal(SaveSerializer.CurrentVersion, d.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d.Version); // v6 then v7 (loot pass)
         Assert.Single(d.Quests);
         Assert.Equal(new[] { "met_smith" }, d.Flags);
 
@@ -500,7 +499,7 @@ public class ObjectiveTrackingTests
 
         Assert.True(SaveSerializer.TryFromJson("{\"version\":6, \"area\":\"village\", \"trackedQuest\": null}", out SaveGameData? n6, out _));
         Assert.Equal("", n6!.TrackedQuest);
-        Assert.False(SaveSerializer.TryFromJson("{\"version\":7}", out _, out _)); // from the future
+        Assert.False(SaveSerializer.TryFromJson($"{{\"version\":{SaveSerializer.CurrentVersion + 1}}}", out _, out _)); // from the future
     }
 
     [Fact]

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RarityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/RarityData.cs" id="1_rarity"]
+
+[resource]
+script = ExtResource("1_rarity")
+Id = "common"
+DisplayName = "Common"
+NameColor = Color(0.92, 0.9, 0.85, 1)
+MinAffixes = 0
+MaxAffixes = 0
+Weight = 70.0
