@@ -5,5 +5,7 @@ village_old_tower_inn.ogg           "Medieval: The Old Tower Inn" (loop version)
 interior_old_tower_inn_muffled.ogg  the same loop, low-passed at 1.1 kHz and 6 dB quieter (derived by us; CC0 allows edits)
 harbor_rejoicing.ogg                "Medieval: Rejoicing" (loop version) by RandomMind
                                     https://opengameart.org/content/medieval-rejoicing
+combat_medieval_battle.ogg          "Medieval: Battle" by RandomMind (the first 70 s of battle.wav, last 0.2 s faded; it has no loop
+                                    version, so it loops by restarting) https://opengameart.org/content/medieval-battle
 
-Converted from the WAV loops on OpenGameArt with ffmpeg (see docs/audio.md).
+Converted from the WAVs on OpenGameArt with ffmpeg (see docs/audio.md).

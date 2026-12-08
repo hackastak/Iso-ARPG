@@ -29,6 +29,8 @@ public partial class AreaData : Resource
     [ExportGroup("Audio")]
     /// <summary>Background music: entering the area crossfades to it. Empty = keep whatever is playing. See docs/audio.md.</summary>
     [Export] public MusicData? Music { get; set; }
+    /// <summary>Music while an enemy is after the player in this area. Empty = the sound library's default combat track (none there = no combat music).</summary>
+    [Export] public MusicData? CombatMusic { get; set; }
     /// <summary>Cue id for the player's footsteps here ("" = the outdoor "footstep"; dock decks always use "footstep_deck").</summary>
     [Export] public string FootstepCue { get; set; } = "";
 

@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="AudioLibraryData" load_steps=90 format=3]
+[gd_resource type="Resource" script_class="AudioLibraryData" load_steps=91 format=3]
 
 [ext_resource type="Script" path="res://src/Data/AudioLibraryData.cs" id="1_lib"]
 [ext_resource type="Script" path="res://src/Data/SfxData.cs" id="2_sfx"]
+[ext_resource type="Resource" path="res://resources/audio/music/combat_medieval_battle.tres" id="3_combat"]
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_000.ogg" id="s_1"]
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_001.ogg" id="s_2"]
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_impact_sounds/footstep_grass_002.ogg" id="s_3"]
@@ -355,3 +356,6 @@ Positional = false
 [resource]
 script = ExtResource("1_lib")
 Cues = Array[ExtResource("2_sfx")]([SubResource("Resource_player_swing"), SubResource("Resource_enemy_swing"), SubResource("Resource_hit_enemy"), SubResource("Resource_player_hurt"), SubResource("Resource_enemy_death"), SubResource("Resource_footstep"), SubResource("Resource_footstep_deck"), SubResource("Resource_footstep_interior"), SubResource("Resource_item_pickup"), SubResource("Resource_chest_open"), SubResource("Resource_door_open"), SubResource("Resource_door_close"), SubResource("Resource_travel_depart"), SubResource("Resource_travel_arrive"), SubResource("Resource_dialogue_open"), SubResource("Resource_dialogue_advance"), SubResource("Resource_quest_start"), SubResource("Resource_quest_progress"), SubResource("Resource_quest_complete"), SubResource("Resource_inventory_open"), SubResource("Resource_inventory_close"), SubResource("Resource_journal_open"), SubResource("Resource_journal_close"), SubResource("Resource_ui_click")])
+DefaultCombatMusic = ExtResource("3_combat")
+CombatHoldSeconds = 5.0
+CombatEnterDelay = 0.3

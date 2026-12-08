@@ -39,7 +39,8 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - sound and music: every AudioLibraryData cue (SfxData) has a unique id, at least one stream that exists, pitch > 0 with
     min <= max, no negative variance/cooldown/voices, max distance > 0, and the library defines every id in
     src/Core/Audio/CueIds.cs; every MusicData has an id (unique) and a stream; every AreaData Music is a MusicData, an
-    area's FootstepCue and a route's DepartCue/ArriveCue name a cue in the library (or are empty); every file under
+    area's FootstepCue and a route's DepartCue/ArriveCue name a cue in the library (or are empty); the library's
+    DefaultCombatMusic and every area's CombatMusic are MusicData resources, the combat hold/enter times are sane; every file under
     game/audio/ sits in a folder that CREDITS.md names (as "game/audio/<folder>/")
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
@@ -613,6 +614,14 @@ for res, full, text in tres_files("AudioLibraryData"):
 if required_cues and not library_cues: errors.append("no AudioLibraryData found, but src/Core/Audio/CueIds.cs lists cues")
 
 music_ids, music_paths = {}, set()
+# the library's combat settings (GD-19): collected here, checked once the MusicData paths are known below
+combat_libs = []
+for res, full, text in tres_files("AudioLibraryData"):
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    combat_libs.append((os.path.relpath(full, ROOT), ext, main))
+
 for res, full, text in tres_files("MusicData"):
     rel = os.path.relpath(full, ROOT)
     main = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
@@ -624,6 +633,14 @@ for res, full, text in tres_files("MusicData"):
     if not array_refs(main.get("Stream"), "ExtResource"): errors.append(f"{rel}: music track {mid} has no Stream")
     if num(main, "FadeSeconds", 2.0) < 0: errors.append(f"{rel}: music track {mid} has a negative fade")
 
+for rel, ext, main in combat_libs:
+    for ref in array_refs(main.get("DefaultCombatMusic"), "ExtResource"):
+        if ext.get(ref) not in music_paths: errors.append(f"{rel}: DefaultCombatMusic {ext.get(ref)} is not a MusicData")
+    hold, delay = num(main, "CombatHoldSeconds", 5.0), num(main, "CombatEnterDelay", 0.3)
+    if not 0 <= hold <= 30: errors.append(f"{rel}: CombatHoldSeconds {hold} is outside 0-30")
+    if not 0 <= delay <= 5: errors.append(f"{rel}: CombatEnterDelay {delay} is outside 0-5")
+    if "DefaultCombatMusic" in main: infos.append(f"audio: combat music holds {hold:g} s after the last aggroed enemy")
+
 def cue_ok(v): return v == "" or v in library_cues
 for res, full, text in tres_files("AreaData"):
     rel = os.path.relpath(full, ROOT)
@@ -632,6 +649,8 @@ for res, full, text in tres_files("AreaData"):
     main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
     for ref in array_refs(main.get("Music"), "ExtResource"):
         if ext.get(ref) not in music_paths: errors.append(f"{rel}: Music {ext.get(ref)} is not a MusicData")
+    for ref in array_refs(main.get("CombatMusic"), "ExtResource"):
+        if ext.get(ref) not in music_paths: errors.append(f"{rel}: CombatMusic {ext.get(ref)} is not a MusicData")
     if not cue_ok(unq(main.get("FootstepCue"))): errors.append(f"{rel}: FootstepCue '{unq(main.get('FootstepCue'))}' is not in the sound library")
 for res, full, text in tres_files("TravelRouteData"):
     rel = os.path.relpath(full, ROOT)

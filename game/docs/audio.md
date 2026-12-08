@@ -71,10 +71,39 @@ Current assignment:
 | Village, East Meadow | `village_old_tower_inn` | RandomMind, "Medieval: The Old Tower Inn" (CC0) |
 | Harbor | `harbor_rejoicing` | RandomMind, "Medieval: Rejoicing" (CC0) |
 | Cottage, Stone house, Log cabin | `interior_muffled` | the Old Tower Inn loop, low-passed and quieter |
+| Combat (every area, via the library default) | `combat_medieval_battle` | RandomMind, "Medieval: Battle" (CC0) |
 
 To add a track: put the OGG in `game/audio/music/` (loop=true in its `.import`; the director also sets `Loop` on OGG
 streams when `MusicData.Loop` is on), add a `MusicData` in `resources/audio/music/`, credit it, and set it on the
 `AreaData`. To change what an area plays, change its `Music`.
+
+### Combat music (GD-19)
+
+While any enemy is after the player, the director crossfades from the area's track to a combat track, and back again
+afterwards.
+
+- **Aggroed** means the enemy's state machine is in `Chase`, `Attack` or `Hurt` (`CombatMusicState.IsAggroed`; Idle and
+  Dead don't count). The director counts them every 0.2 s (real time, not scaled by hit-stop) over the `enemies` group.
+- **Starting:** combat begins once there has been at least one aggroed enemy continuously for `CombatEnterDelay` seconds
+  (default 0.3, so an enemy that notices you for an instant doesn't flip the music). The fade into the combat track is
+  that track's own `FadeSeconds` (1.2 s for the shipped one).
+- **Ending:** combat ends after `CombatHoldSeconds` (default 5, in the 4-6 s range asked for) with no aggroed enemy. Any
+  enemy aggroing again in that time restarts the wait. Enemies lose sight of you after about 4 s before giving up the chase
+  (`LoseSightTime`), so the music usually lasts about 9 s after you break away. The fade back is the area track's
+  `FadeSeconds` (2.5 s).
+- **Resuming:** when combat starts, the area track's playback position is remembered; when the music returns to that same
+  track it starts from there (the track the crossfade may still have playing is simply faded back in). If you moved to a
+  different track in the meantime (a door into an interior), it starts from the beginning.
+- **Area changes:** walking across a seamless join with enemies still on you keeps the combat music (it switches to the
+  new area's combat track if that is a different one, else it carries on). A door, boat trip, load or restart that leaves
+  the enemies behind ends combat at once (no 5 s wait), because the freed enemies no longer count.
+- **Data:** `AudioLibraryData.DefaultCombatMusic` (a `MusicData`) is the combat track for every area, with
+  `CombatHoldSeconds` and `CombatEnterDelay` beside it; `AreaData.CombatMusic` overrides it for one area. No track at
+  all means no combat music (the timing still runs). Shipped: `combat_medieval_battle` (RandomMind, "Medieval: Battle",
+  CC0) as the library default, `VolumeDb` -6 (its mean level is about -15.7 dB, against -19.8 for the Village track and
+  -14.7 for the Harbor track at -3 and -9 dB).
+- The timing is Core (`src/Core/Audio/CombatMusicState.cs`, tests in `CombatMusicTests.cs`); the director only counts
+  enemies and applies the result (`AudioDirector.InCombat` tells whether it is on).
 
 ### Where the music came from
 
@@ -85,7 +114,13 @@ repo; `tools/gen_audio_resources.py` copies the results from `~/Developer/GODOT/
 ffmpeg -i Loop_The_Old_Tower_Inn.wav -c:a libvorbis -q:a 4 village_old_tower_inn.ogg
 ffmpeg -i Loop_Rejoicing.wav         -c:a libvorbis -q:a 4 harbor_rejoicing.ogg
 ffmpeg -i Loop_The_Old_Tower_Inn.wav -af "lowpass=f=1100,volume=-6dB" -c:a libvorbis -q:a 3 interior_old_tower_inn_muffled.ogg
+ffmpeg -i battle_1.wav -t 70.0 -af "afade=t=out:st=69.8:d=0.2" -c:a libvorbis -q:a 4 combat_medieval_battle.ogg   # GD-19
 ```
+
+"Medieval: Battle" is a single 1 min 19 s file with no loop version: its music runs for the first 70 s, then a 9 s
+silent tail. The OGG keeps those 70 s (the last 0.2 s faded so the restart doesn't click) and loops by starting over, which
+is not seamless: there is a short gap where the ending chord stops and the intro starts. The sources (the WAV and MP3
+from the page) are in `~/Developer/GODOT/assets/audio-gd19/`; `tools/gen_audio_resources.py` copies the OGG from there.
 
 ## Which event plays which cue
 
@@ -124,6 +159,7 @@ involved, so the save version stays at 5. On macOS the file is in `~/Library/App
 - The director is an autoload (`project.godot`), so music carries on through R restarts. If an editor drops the autoload
   line, `LevelBuilder` adds a director to itself (with a warning) and the music restarts with the scene.
 - Hit-stop (`Engine.TimeScale`) does not slow sounds or crossfades (the director uses real time).
+- Combat music doesn't duck for dialogue (the world isn't paused during a conversation, so a fight can go on behind it).
 - No voice, ambience loops (wind, water) or per-material footsteps beyond grass/wood yet; no pause menu exists, so the
   sound window is the only options UI.
 - The Kenney packs have no sword-swing "whoosh"; `player_swing` uses the knife slices.

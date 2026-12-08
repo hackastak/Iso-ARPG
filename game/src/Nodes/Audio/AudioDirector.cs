@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core.Audio;
 using Game.Core.Events;
 using Game.Data;
+using Game.Nodes.Enemies;
 using Godot;
 
 namespace Game.Nodes.Audio;
@@ -34,6 +35,9 @@ public partial class AudioDirector : Node
     /// <summary>The track id that is playing (or fading in), or null.</summary>
     public string? CurrentMusic => _fader.Current;
 
+    /// <summary>True while the combat music is on (an enemy has been after the player; see <see cref="CombatMusicState"/>).</summary>
+    public bool InCombat => _combat.InCombat;
+
     private readonly Dictionary<string, SfxData> _cues = new();
     private readonly Dictionary<string, CueDef> _defs = new();
     private readonly CueScheduler _scheduler = new();
@@ -45,6 +49,13 @@ public partial class AudioDirector : Node
     private int _currentSlot = -1;
     private int _previousSlot = -1;
     private WorldData? _world;
+    private AudioLibraryData? _library;
+    private readonly CombatMusicState _combat = new();
+    private MusicData? _areaTrack;          // the current area's music (what plays outside combat)
+    private MusicData? _areaCombatTrack;    // the current area's own combat track (null: the library default)
+    private float _combatAccum;
+    private string? _resumeId;              // the area track we left for combat, and where it was
+    private float _resumePos;
     private string _areaFootstep = CueIds.Footstep;
     private ulong _lastTicks;
     private readonly List<IDisposable> _subscriptions = new();
@@ -129,6 +140,7 @@ public partial class AudioDirector : Node
 
         ReleaseFinishedVoices();
         TickMusic(dt);
+        TickCombat(dt);
     }
 
     // --- cues ---------------------------------------------------------------------------------------------------
@@ -141,6 +153,9 @@ public partial class AudioDirector : Node
             GD.PushWarning($"AudioDirector: no sound library at {LibraryPath}; the game is silent.");
             return;
         }
+        _library = lib;
+        _combat.HoldSeconds = lib.CombatHoldSeconds;
+        _combat.EnterDelay = lib.CombatEnterDelay;
         foreach (string problem in lib.Validate()) GD.PushError($"AudioDirector: sound library: {problem}");
         foreach ((string id, SfxData cue) in lib.ByCueId())
         {
@@ -230,13 +245,74 @@ public partial class AudioDirector : Node
         AreaData? area = _world?.Find(areaId);
         if (area == null) return;
         _areaFootstep = string.IsNullOrEmpty(area.FootstepCue) ? CueIds.Footstep : area.FootstepCue;
-        if (area.Music is { Stream: not null } track) PlayMusic(track);
+        if (area.Music is { Stream: not null } track) _areaTrack = track;
+        _areaCombatTrack = area.CombatMusic;
+        _combat.AreaChanged(CountAggroed()); // a swap that left the enemies behind ends combat at once; a chase across a join goes on
+        ApplyMusic();
     }
 
-    /// <summary>Crossfades to a track (nothing happens if it is already the current one).</summary>
-    public void PlayMusic(MusicData track)
+    // --- combat music ---------------------------------------------------------------------------------------------
+
+    /// <summary>The track that plays in combat here: the area's own, else the library's default, else none.</summary>
+    private MusicData? CombatTrack()
+        => _areaCombatTrack is { Stream: not null } own ? own
+         : _library?.DefaultCombatMusic is { Stream: not null } shared ? shared : null;
+
+    /// <summary>Plays what should be playing now: the combat track in combat (if there is one), else the area's track.</summary>
+    private void ApplyMusic()
     {
-        string id = string.IsNullOrEmpty(track.Id) ? track.ResourcePath : track.Id;
+        MusicData? combat = _combat.InCombat ? CombatTrack() : null;
+        MusicData? want = combat ?? _areaTrack;
+        if (want == null) return;
+        string wantId = TrackId(want);
+        if (wantId == _fader.Current) return;
+        float from = 0f;
+        if (combat != null)
+        {
+            // Leaving the area's track for combat: remember where it was, to pick up there afterwards.
+            if (_areaTrack != null && _fader.Current == TrackId(_areaTrack) && _currentSlot >= 0 && _music[_currentSlot] is { } playing)
+            {
+                _resumeId = _fader.Current;
+                _resumePos = playing.GetPlaybackPosition();
+            }
+        }
+        else
+        {
+            if (_resumeId == wantId) from = _resumePos;
+            _resumeId = null;
+        }
+        PlayMusic(want, from);
+    }
+
+    private void TickCombat(float dt)
+    {
+        _combatAccum += dt;
+        if (_combatAccum < 0.2f) return; // a few polls a second is plenty for music
+        float elapsed = _combatAccum;
+        _combatAccum = 0f;
+        if (_combat.Tick(elapsed, CountAggroed()) != CombatChange.None) ApplyMusic();
+    }
+
+    /// <summary>How many enemies are after the player right now (chasing, attacking or flinching).</summary>
+    private int CountAggroed()
+    {
+        if (!IsInsideTree()) return 0;
+        int n = 0;
+        foreach (Node node in GetTree().GetNodesInGroup(Enemy.Group))
+            if (node is Enemy e && IsInstanceValid(e) && e.IsInsideTree() && !e.IsQueuedForDeletion() && CombatMusicState.IsAggroed(e.State)) n++;
+        return n;
+    }
+
+    private static string TrackId(MusicData track) => string.IsNullOrEmpty(track.Id) ? track.ResourcePath : track.Id;
+
+    /// <summary>Crossfades to a track (nothing happens if it is already the current one).</summary>
+    public void PlayMusic(MusicData track) => PlayMusic(track, 0f);
+
+    /// <summary>Crossfades to a track, starting it <paramref name="fromSeconds"/> in (used to pick the area music back up
+    /// where combat interrupted it; ignored if the track is still fading out and just comes back).</summary>
+    private void PlayMusic(MusicData track, float fromSeconds)
+    {
+        string id = TrackId(track);
         CrossfadeResult result = _fader.Request(id, track.FadeSeconds);
         if (result == CrossfadeResult.Unchanged) return;
         int oldCurrent = _currentSlot, oldPrevious = _previousSlot;
@@ -256,7 +332,7 @@ public partial class AudioDirector : Node
             if (oldPrevious >= 0 && oldPrevious != slot) _music[oldPrevious]?.Stop(); // the fader no longer tracks it
             player.Stream = track.Stream;
             player.VolumeDb = VolumeMath.SilenceDb;
-            player.Play();
+            player.Play(Mathf.Max(0f, fromSeconds));
             _musicData[slot] = track;
             _previousSlot = oldCurrent;
             _currentSlot = slot;

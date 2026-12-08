@@ -9,7 +9,8 @@ Sources (all free, CC0, no account; they stay outside the repo, never commit the
   <assets>/audio-gd17/village_old_tower_inn.ogg      RandomMind "Medieval: The Old Tower Inn" (loop version)
   <assets>/audio-gd17/harbor_rejoicing.ogg           RandomMind "Medieval: Rejoicing" (loop version)
   <assets>/audio-gd17/interior_old_tower_inn_muffled.ogg   the Old Tower Inn loop, low-passed (derived work, CC0)
-The three music files are made from the WAV loops on OpenGameArt with ffmpeg (see docs/audio.md, "Where the music came
+  <assets>/audio-gd19/combat_medieval_battle.ogg     RandomMind "Medieval: Battle" (trimmed to 70 s; GD-19)
+The music files are made from the WAVs on OpenGameArt with ffmpeg (see docs/audio.md, "Where the music came
 from"). Default <assets> is ~/Developer/GODOT/assets.
 
 Writes:
@@ -25,6 +26,7 @@ import hashlib, os, random, re, sys, zipfile
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game"))
 ASSETS = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else "~/Developer/GODOT/assets")
 AUDIO_SRC = os.path.join(ASSETS, "audio-gd17")
+COMBAT_DEFAULT = "combat_medieval_battle"  # the MUSIC id the sound library uses for areas without their own combat track
 
 PACKS = {  # key -> (zip name, folder in game/audio/sfx)
     "rpg": ("rpg-audio.zip", "kenney_rpg_audio"),
@@ -67,6 +69,8 @@ MUSIC = [  # id, source file in AUDIO_SRC, volume_db, fade seconds
     dict(id="village_old_tower_inn", file="village_old_tower_inn.ogg", vol=-3.0, fade=2.5),
     dict(id="harbor_rejoicing", file="harbor_rejoicing.ogg", vol=-9.0, fade=2.5),
     dict(id="interior_muffled", file="interior_old_tower_inn_muffled.ogg", vol=-1.0, fade=1.5),
+    # GD-19: the combat track (source folder audio-gd19: RandomMind's WAV trimmed to its 70 s of music and encoded)
+    dict(id="combat_medieval_battle", file="combat_medieval_battle.ogg", vol=-6.0, fade=1.2, src="audio-gd19"),
 ]
 
 IMPORT = """[remap]
@@ -144,7 +148,7 @@ def main():
         if lic: write(f"audio/sfx/{folder}/LICENSE.txt", zips[pack].read(lic).decode("utf-8").replace("\r\n", "\n"))
 
     for t in MUSIC:
-        src = os.path.join(AUDIO_SRC, t["file"])
+        src = os.path.join(ASSETS, t.get("src", "audio-gd17"), t["file"])
         if not os.path.exists(src): sys.exit(f"missing music file {src}")
         rel = f"audio/music/{t['file']}"
         write(rel, open(src, "rb").read(), binary=True)
@@ -157,16 +161,19 @@ village_old_tower_inn.ogg           "Medieval: The Old Tower Inn" (loop version)
 interior_old_tower_inn_muffled.ogg  the same loop, low-passed at 1.1 kHz and 6 dB quieter (derived by us; CC0 allows edits)
 harbor_rejoicing.ogg                "Medieval: Rejoicing" (loop version) by RandomMind
                                     https://opengameart.org/content/medieval-rejoicing
+combat_medieval_battle.ogg          "Medieval: Battle" by RandomMind (the first 70 s of battle.wav, last 0.2 s faded; it has no loop
+                                    version, so it loops by restarting) https://opengameart.org/content/medieval-battle
 
-Converted from the WAV loops on OpenGameArt with ffmpeg (see docs/audio.md).
+Converted from the WAVs on OpenGameArt with ffmpeg (see docs/audio.md).
 """)
 
     # --- the library ---
     paths = sorted(set(used.values()))
     ids = {p: f"s_{i + 1}" for i, p in enumerate(paths)}
-    out = [f'[gd_resource type="Resource" script_class="AudioLibraryData" load_steps={len(paths) + len(CUES) + 3} format=3]', ""]
+    out = [f'[gd_resource type="Resource" script_class="AudioLibraryData" load_steps={len(paths) + len(CUES) + 4} format=3]', ""]
     out.append('[ext_resource type="Script" path="res://src/Data/AudioLibraryData.cs" id="1_lib"]')
     out.append('[ext_resource type="Script" path="res://src/Data/SfxData.cs" id="2_sfx"]')
+    out.append(f'[ext_resource type="Resource" path="res://resources/audio/music/{COMBAT_DEFAULT}.tres" id="3_combat"]')
     for p in paths: out.append(f'[ext_resource type="AudioStream" path="{p}" id="{ids[p]}"]')
     out.append("")
     for c in CUES:
@@ -188,6 +195,9 @@ Converted from the WAV loops on OpenGameArt with ffmpeg (see docs/audio.md).
     out.append("[resource]")
     out.append('script = ExtResource("1_lib")')
     out.append("Cues = Array[ExtResource(\"2_sfx\")]([" + ", ".join(f'SubResource("Resource_{c["id"]}")' for c in CUES) + "])")
+    out.append('DefaultCombatMusic = ExtResource("3_combat")')
+    out.append("CombatHoldSeconds = 5.0")
+    out.append("CombatEnterDelay = 0.3")
     out.append("")
     write("resources/audio/audio_library.tres", "\n".join(out))
 

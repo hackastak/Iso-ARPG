@@ -11,6 +11,14 @@ public partial class AudioLibraryData : Resource
 {
     [Export] public Godot.Collections.Array<SfxData> Cues { get; set; } = new();
 
+    [ExportGroup("Combat music")]
+    /// <summary>The combat track for every area that has no <see cref="AreaData.CombatMusic"/> of its own. Empty = no combat music.</summary>
+    [Export] public MusicData? DefaultCombatMusic { get; set; }
+    /// <summary>Seconds with no aggroed enemy before the music crossfades back to the area's track.</summary>
+    [Export(PropertyHint.Range, "0,30,0.5")] public float CombatHoldSeconds { get; set; } = 5f;
+    /// <summary>Seconds an enemy must stay aggroed before the combat music starts (a passing growl doesn't count).</summary>
+    [Export(PropertyHint.Range, "0,5,0.05")] public float CombatEnterDelay { get; set; } = 0.3f;
+
     /// <summary>Id to cue (the first one wins if an id is repeated; validation reports repeats).</summary>
     public Dictionary<string, SfxData> ByCueId()
     {

@@ -45,7 +45,7 @@ before publishing the source). Never commit the downloaded zips (`~/Developer/GO
 The files are copied out of the zips by `tools/gen_gridwright_resources.py` (only 2x; no 1x, 3x, Preview or
 per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about 0.3 MB each).
 
-## Sound and music (free, CC0, $0; added with GD-17)
+## Sound and music (free, CC0, $0; added with GD-17 and GD-19)
 
 Everything here downloads without an account or payment and is CC0 (public domain): no attribution is required, but
 credit is appreciated, so the game's credits screen (not built yet) should say "Sound effects by Kenney (kenney.nl)" and
@@ -62,10 +62,13 @@ resources; how the cues and tracks fit together is in `game/docs/audio.md`.
 | "Medieval: The Old Tower Inn" (the 50 s loop version) | RandomMind | CC0 1.0 | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-the-old-tower-inn | `game/audio/music/village_old_tower_inn.ogg` (Village and East Meadow music); converted from WAV to OGG |
 | "Medieval: The Old Tower Inn", muffled | RandomMind (derived by us) | CC0 1.0 (the licence allows edits) | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-the-old-tower-inn | `game/audio/music/interior_old_tower_inn_muffled.ogg` (interiors): the same loop, low-passed at 1.1 kHz and 6 dB quieter, as if heard through walls |
 | "Medieval: Rejoicing" (the 42 s loop version) | RandomMind | CC0 1.0 | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-rejoicing | `game/audio/music/harbor_rejoicing.ogg` (Harbor music); converted from WAV to OGG |
+| "Medieval: Battle" (1 min 19 s; no loop version is offered, so the first 70 s of music are used and it loops by restarting) | RandomMind | CC0 1.0 | $0 | Not required (appreciated) | https://opengameart.org/content/medieval-battle | `game/audio/music/combat_medieval_battle.ogg` (the combat music for every area; GD-19); battle.wav trimmed to 70 s with a 0.2 s fade-out and converted to OGG |
 
 The Kenney packs' licence files say "Creative Commons Zero, CC0" (http://creativecommons.org/publicdomain/zero/1.0/).
 RandomMind's pages say CC0 ("can be freely used for any purpose"; credits appreciated but not required).
-The downloaded zips and WAVs are kept outside the repo in `~/Developer/GODOT/assets/audio-gd17/`.
+The downloaded zips and WAVs are kept outside the repo in `~/Developer/GODOT/assets/audio-gd17/`; the combat track's
+source files (`battle_1.wav`, `battle_8.mp3` from the "Medieval: Battle" page, and the encoded `combat_medieval_battle.ogg`)
+are in `~/Developer/GODOT/assets/audio-gd19/`.
 
 ### Sound candidates seen but not downloaded (paid or not CC0)
 
