@@ -40,7 +40,7 @@ centre on screen, and in front when they are south of it.
 Press `N` in the running game to toggle the overlay (nav mesh in cyan). While it is on, left-click to set point B: the
 path from the player to B is drawn in yellow, with the straight line dashed in red for comparison.
 
-While the overlay is on, left-click belongs to the probe and does not attack (Space still attacks). See phase3-combat.md.
+While the overlay is on, left-click belongs to the probe and does not click-move or attack (Space still attacks). See phase3-combat.md and controls.md.
 
 Launch args (after `--`): `--nav`, `--pathto=GX,GY`, `--probe` (self-test, prints PASS/FAIL, exits with a status code;
 enemies are not spawned in this mode), `--no-enemies` (skip enemy spawns),

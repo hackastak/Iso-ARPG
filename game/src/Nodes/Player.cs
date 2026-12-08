@@ -2,6 +2,7 @@ using Game.Core;
 using Game.Core.Animation;
 using Game.Core.Audio;
 using Game.Core.Combat;
+using Game.Core.Pointer;
 using Game.Core.Stats;
 using Game.Data;
 using Game.Nodes.Audio;
@@ -9,12 +10,15 @@ using Game.Nodes.Combat;
 using Game.Nodes.Items;
 using Game.Nodes.Visual;
 using Godot;
+using System;
 
 namespace Game.Nodes;
 
 /// <summary>
 /// Thin Godot adapter: reads input, asks <see cref="IsoMath"/> for a direction, moves the body, and runs the basic
-/// attack (startup / active / recovery from an <see cref="AttackData"/>) in the facing direction.
+/// attack (startup / active / recovery from an <see cref="AttackData"/>) aimed at the mouse cursor (see
+/// <see cref="MouseAimTimeout"/> for when it falls back to the facing direction). The click-to-move controller drives
+/// <see cref="ClickMoveDirection"/> and <see cref="RequestAttack"/>; WASD always wins over a click move.
 /// Stats: <see cref="BaseStats"/> plus whatever the child <see cref="PlayerInventory"/> has equipped, combined in a Core
 /// <see cref="StatBlock"/> (<see cref="Stats"/>) that drives max health, attack damage, armour and move speed.
 /// Node origin is at the character's feet (Y-sort friendly). The look is a Gridwright character
@@ -59,6 +63,12 @@ public partial class Player : CharacterBody2D
     [Export] public Hitbox? Hitbox { get; set; }
     [Export] public SwingArc? Swing { get; set; }
 
+    [ExportGroup("Mouse aim")]
+    /// <summary>Attacks aim at the mouse cursor once the mouse has been used. After this many seconds with no mouse
+    /// movement, clicks or attacks they follow the facing instead (keyboard-only play never uses the cursor). 0 = the
+    /// cursor keeps steering once used. Attacking keeps it alive, so standing still and attacking at a parked cursor works.</summary>
+    [Export(PropertyHint.Range, "0,30,0.5")] public float MouseAimTimeout { get; set; } = 6f;
+
     /// <summary>Current 8-direction facing: 0 E, 1 SE, 2 S, 3 SW, 4 W, 5 NW, 6 N, 7 NE.</summary>
     public int FacingIndex { get; private set; } = 2;
 
@@ -67,6 +77,17 @@ public partial class Player : CharacterBody2D
     /// <summary>While true (e.g. during a door fade) movement input is ignored and attacks can't start.</summary>
     public bool InputLocked { get; set; }
     public bool IsAttacking => _attack.IsRunning;
+
+    /// <summary>Set every physics tick by the click-to-move controller: the velocity direction (length at most 1, the
+    /// game's movement convention) to walk in when no movement key is held. Zero = no click move.</summary>
+    public System.Numerics.Vector2 ClickMoveDirection { get; set; }
+
+    /// <summary>Optional: maps the cursor's world position to the point an attack should aim at (the controller returns the
+    /// feet of the enemy under the cursor, so aiming at an enemy's body hits the enemy). Null result = the cursor itself.</summary>
+    public Func<Vector2, Vector2?>? AimAssist { get; set; }
+
+    /// <summary>Where the swing would go now if it started: the mouse cursor if mouse aim is active, else the facing.</summary>
+    public System.Numerics.Vector2 CurrentAim => AimMath.Choose(_requestedAim, MouseAim(), FacingIndex);
 
     /// <summary>Final stats (base + equipment). Read-only use outside the player; changes go through items.</summary>
     public StatBlock Stats { get; } = new();
@@ -89,6 +110,8 @@ public partial class Player : CharacterBody2D
     private Vector2 _moveVelocity;
     private float _attackBuffer;
     private System.Numerics.Vector2 _swingDir = new(0, 1);
+    private readonly MouseAimTracker _mouseAim = new();
+    private System.Numerics.Vector2? _requestedAim;
     private float _speedMultiplier = 1f;
 
     public override void _Ready()
@@ -129,18 +152,46 @@ public partial class Player : CharacterBody2D
         Velocity = Vector2.Zero;
     }
 
+    public override void _Input(InputEvent @event)
+    {
+        // Any mouse movement or click switches mouse aim on (tiny jitters of under a pixel don't).
+        if (@event is InputEventMouseMotion motion && motion.Relative.LengthSquared() >= 1f) _mouseAim.Notify();
+        else if (@event is InputEventMouseButton { Pressed: true }) _mouseAim.Notify();
+    }
+
     public override void _UnhandledInput(InputEvent @event)
     {
         if (IsDead || InputLocked || !@event.IsActionPressed(InputSetup.Attack)) return;
-        // While the nav overlay is on, left-click is the path probe's (it marks the event handled too).
-        if (@event is InputEventMouseButton && PathProbe.CapturesMouse) return;
+        RequestAttack(null);
+    }
+
+    /// <summary>
+    /// Asks for an attack: it starts as soon as the cooldown allows (a request up to <see cref="AttackBufferTime"/> early
+    /// still counts). <paramref name="aim"/> is the perceived direction to swing in (a unit vector, see
+    /// <see cref="AimMath"/>); null = the mouse cursor if mouse aim is active, else the facing.
+    /// </summary>
+    public void RequestAttack(System.Numerics.Vector2? aim)
+    {
+        if (IsDead || InputLocked) return;
+        _requestedAim = aim;
         _attackBuffer = AttackBufferTime > 0f ? AttackBufferTime : 0.0001f;
+    }
+
+    /// <summary>The direction from the feet to the mouse cursor (or the assisted point), or null when mouse aim is off or the cursor is on the player.</summary>
+    private System.Numerics.Vector2? MouseAim()
+    {
+        if (!_mouseAim.Active) return null;
+        Vector2 cursor = GetGlobalMousePosition();
+        Vector2 point = AimAssist?.Invoke(cursor) ?? cursor;
+        return AimMath.Direction(GlobalPosition.ToNumerics(), point.ToNumerics(), VerticalScale);
     }
 
     public override void _PhysicsProcess(double delta)
     {
         float dt = (float)delta;
         _knockback.Tick(dt, KnockbackDeceleration);
+        _mouseAim.Timeout = MouseAimTimeout;
+        _mouseAim.Tick(dt);
 
         if (IsDead)
         {
@@ -155,14 +206,18 @@ public partial class Player : CharacterBody2D
         Vector2 input = InputLocked ? Vector2.Zero : Input.GetVector("move_left", "move_right", "move_up", "move_down");
         System.Numerics.Vector2 dir = IsoMath.MoveDirection(
             new System.Numerics.Vector2(input.X, input.Y), MoveMode, VerticalScale);
+        // Movement keys win; with none held, a click move (already a ground-plane velocity direction) steers.
+        bool keys = input.LengthSquared() > 0.0001f;
+        if (!keys && !InputLocked && ClickMoveDirection != System.Numerics.Vector2.Zero) dir = ClickMoveDirection;
+        bool moving = dir != System.Numerics.Vector2.Zero;
 
         float speed = Speed * _speedMultiplier * (_attack.IsRunning && Attack != null ? Attack.MoveSpeedMultiplier : 1f);
         Vector2 target = new Vector2(dir.X, dir.Y) * speed;
-        float rate = input.LengthSquared() > 0.0001f ? Acceleration : Friction;
+        float rate = moving ? Acceleration : Friction;
         _moveVelocity = _moveVelocity.MoveToward(target, rate * dt);
         Velocity = _moveVelocity + _knockback.Velocity.ToGodot();
         MoveAndSlide();
-        EscapeGapIfStuck(dt, input.LengthSquared() > 0.0001f ? target.Length() : 0f);
+        EscapeGapIfStuck(dt, moving ? target.Length() : 0f);
         if (_footsteps.Update(GetRealVelocity().Length(), dt)) AudioDirector.Footstep(GlobalPosition, StandingOnDeck());
 
         // Facing is locked during a swing so the hit goes where the swing started.
@@ -218,7 +273,11 @@ public partial class Player : CharacterBody2D
     private void UpdateAttack(float dt)
     {
         _cooldown.Tick(dt);
-        if (_attackBuffer > 0f) _attackBuffer = Mathf.Max(0f, _attackBuffer - dt);
+        if (_attackBuffer > 0f)
+        {
+            _attackBuffer = Mathf.Max(0f, _attackBuffer - dt);
+            if (_attackBuffer <= 0f) _requestedAim = null; // an unused request must not steer a later attack
+        }
 
         if (_attack.IsRunning)
             _attack.Tick(dt);
@@ -243,7 +302,18 @@ public partial class Player : CharacterBody2D
         _cooldown.Duration = Attack.Cooldown;
         _cooldown.TryTrigger();
         _attack.Configure(Attack.Startup, Attack.Active, Attack.Recovery);
-        _swingDir = IsoMath.DirectionVector(FacingIndex);
+        // Swing toward the request / cursor / facing. The hitbox and swing arc use the exact direction; the sprite faces
+        // the nearest of its 8 directions.
+        _swingDir = AimMath.Choose(_requestedAim, MouseAim(), FacingIndex);
+        _requestedAim = null;
+        _mouseAim.Touch();
+        int swingFacing = AimMath.FacingIndex(_swingDir, FacingIndex);
+        if (swingFacing != FacingIndex)
+        {
+            FacingIndex = swingFacing;
+            UpdateMarker();
+            EmitSignal(SignalName.FacingChanged, swingFacing);
+        }
         if (Hitbox != null)
         {
             Hitbox.SetRadius(Attack.HitboxRadius);

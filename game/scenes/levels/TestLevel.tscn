@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="TileSet" path="res://resources/tilesets/gridwright_2x.tres" id="1_tileset"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://scenes/chests/Chest.tscn" id="19_chest"]
 [ext_resource type="Script" path="res://src/Nodes/Interaction/InteractDirector.cs" id="20_interact"]
 [ext_resource type="Script" path="res://src/Nodes/Quests/ObjectiveGuide.cs" id="21_guide"]
+[ext_resource type="Script" path="res://src/Nodes/Pointer/ClickController.cs" id="22_click"]
 
 [node name="TestLevel" type="Node2D" node_paths=PackedStringArray("Floor", "Walls", "NavRegion", "Player", "Camera")]
 texture_filter = 1
@@ -102,6 +103,12 @@ Level = NodePath("..")
 
 [node name="InteractDirector" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Dialogue")]
 script = ExtResource("20_interact")
+Player = NodePath("../Player")
+Level = NodePath("..")
+Dialogue = NodePath("../DialogueController")
+
+[node name="ClickController" type="Node" parent="." node_paths=PackedStringArray("Player", "Level", "Dialogue")]
+script = ExtResource("22_click")
 Player = NodePath("../Player")
 Level = NodePath("..")
 Dialogue = NodePath("../DialogueController")

@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD move   LMB/Space attack   E interact   I inventory   J journal   T track quest   O sound   F5 save   F9 load",
+                Text = "WASD / left-click move, attack, use   Shift+click attack in place   Space attack   E interact   I inventory   J journal   T track quest   O sound   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },

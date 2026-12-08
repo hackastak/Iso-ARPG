@@ -96,8 +96,16 @@ public partial class PlayerInventory : Node
     public bool TryPickupNearest()
     {
         if (PlayerNode is not { } player) return false;
-        ItemPickup? p = FindNearest(player.GlobalPosition);
-        if (p?.Item == null) return false;
+        return TryPickup(FindNearest(player.GlobalPosition));
+    }
+
+    /// <summary>Takes this pickup if it is still on the ground and within reach of the player (as much as fits). True if anything was taken.</summary>
+    public bool TryPickup(ItemPickup? p)
+    {
+        if (p?.Item == null || p.IsQueuedForDeletion() || !p.IsInGroup(ItemPickup.Group)) return false;
+        if (PlayerNode is not { } player) return false;
+        Vector2 d = p.GlobalPosition - player.GlobalPosition;
+        if (new Vector2(d.X, d.Y * 2f).Length() > PickupRange) return false;
         string? id = Register(p.Item);
         if (id == null) return false;
 

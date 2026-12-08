@@ -17,14 +17,27 @@ public static class InputSetup
     public const string Journal = "journal";
     public const string Options = "options";
     public const string TrackQuest = "track_quest";
+    /// <summary>The left mouse button: click-to-move, click-to-attack and click-to-interact (see ClickController). Not
+    /// the attack action: attacking is Space (aimed at the cursor) or a click on an enemy.</summary>
+    public const string Pointer = "pointer_primary";
 
     public static void EnsureDefaults()
     {
         if (!InputMap.HasAction(Attack))
         {
             InputMap.AddAction(Attack);
-            InputMap.ActionAddEvent(Attack, new InputEventMouseButton { ButtonIndex = MouseButton.Left });
             InputMap.ActionAddEvent(Attack, new InputEventKey { PhysicalKeycode = Key.Space });
+        }
+        else
+        {
+            // Older project settings bound the left mouse button to attack; it belongs to the pointer action now.
+            foreach (InputEvent e in InputMap.ActionGetEvents(Attack))
+                if (e is InputEventMouseButton) InputMap.ActionEraseEvent(Attack, e);
+        }
+        if (!InputMap.HasAction(Pointer))
+        {
+            InputMap.AddAction(Pointer);
+            InputMap.ActionAddEvent(Pointer, new InputEventMouseButton { ButtonIndex = MouseButton.Left });
         }
         if (!InputMap.HasAction(Restart))
         {

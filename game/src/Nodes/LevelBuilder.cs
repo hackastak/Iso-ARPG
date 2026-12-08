@@ -144,6 +144,7 @@ public partial class LevelBuilder : Node2D
     private Label? _promptLabel;
     private Label? _card;
     private List<TravelRouteDef> _routes = new();
+    private List<Vector2>? _interactCells;
 
     public static string GroupOf(string areaId) => "area:" + areaId;
 
@@ -240,22 +241,59 @@ public partial class LevelBuilder : Node2D
     /// </summary>
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!@event.IsActionPressed(InputSetup.Interact) || _travelling) return;
+        if (!@event.IsActionPressed(InputSetup.Interact)) return;
+        if (TryUseHere(yieldToPickups: true)) GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>
+    /// Uses the door or travel stop the player is standing on, like E there (a click that walked onto it calls this).
+    /// <paramref name="yieldToPickups"/>: with an item in reach, E takes the item first, so the door waits; a click that
+    /// asked for the door passes false. True if a door or trip started.
+    /// </summary>
+    public bool TryUseHere(bool yieldToPickups)
+    {
+        if (_travelling) return false;
         AreaExitDef? door = DoorHere();
         (string Area, char Marker)? stop = door == null ? StopHere() : null;
-        if (door == null && stop == null) return;
-        if (Player is Player { Inventory: { HasPickupInReach: true } }) return;
-        GetViewport().SetInputAsHandled();
+        if (door == null && stop == null) return false;
+        if (yieldToPickups && Player is Player { Inventory: { HasPickupInReach: true } }) return false;
         if (door != null) BeginTravel(door);
         else if (stop is { } s) BeginTrip(s.Area, s.Marker);
+        return true;
+    }
+
+    /// <summary>
+    /// The doors and travel stops of the loaded areas, as the pixel centre of each of their cells: what a click can walk
+    /// to and use with <see cref="TryUseHere"/>. Walk-through exits and area joins are not listed (you just walk).
+    /// </summary>
+    public IReadOnlyList<Vector2> InteractCells()
+    {
+        if (_interactCells != null) return _interactCells;
+        var cells = new List<Vector2>();
+        if (Map != null && Layout != null && CurrentArea != null)
+        {
+            foreach (char marker in Map.ExitMarkers)
+                foreach ((int x, int y) in Map.ExitCells(marker))
+                {
+                    System.Numerics.Vector2 at = MapData.CellToWorld(x, y);
+                    if (DoorAt(at) != null || StopAt(at) != null) cells.Add(ToGodot(at));
+                }
+        }
+        _interactCells = cells;
+        return cells;
     }
 
     /// <summary>The travel stop (area, marker) the player is standing on, if any.</summary>
     private (string Area, char Marker)? StopHere()
     {
-        if (Map == null || CurrentArea == null || Layout == null || Player == null || _routes.Count == 0) return null;
-        if (Player is Player { IsDead: true }) return null;
-        var feet = new System.Numerics.Vector2(Player.Position.X, Player.Position.Y);
+        if (Player == null || Player is Player { IsDead: true }) return null;
+        return StopAt(new System.Numerics.Vector2(Player.Position.X, Player.Position.Y));
+    }
+
+    /// <summary>The travel stop (area, marker) at a world position (the player's feet, or a cell centre), if any.</summary>
+    private (string Area, char Marker)? StopAt(System.Numerics.Vector2 feet)
+    {
+        if (Map == null || CurrentArea == null || Layout == null || _routes.Count == 0) return null;
         if (Map.ExitAt(feet) is not { } marker) return null;
         string areaId = Layout.AreaAt(feet, _loaded, CurrentArea.Id) ?? CurrentArea.Id;
         if (World?.Find(areaId)?.ToCore().ExitByMarker(marker) != null) return null; // an exit, not a stop
@@ -331,9 +369,14 @@ public partial class LevelBuilder : Node2D
     /// <summary>The door (Interact exit) the player is standing on, if any.</summary>
     private AreaExitDef? DoorHere()
     {
-        if (Map == null || CurrentArea == null || World == null || Layout == null || Player == null) return null;
-        if (Player is Player { IsDead: true }) return null;
-        var feet = new System.Numerics.Vector2(Player.Position.X, Player.Position.Y);
+        if (Player == null || Player is Player { IsDead: true }) return null;
+        return DoorAt(new System.Numerics.Vector2(Player.Position.X, Player.Position.Y));
+    }
+
+    /// <summary>The door (Interact exit) at a world position (the player's feet, or a cell centre), if any.</summary>
+    private AreaExitDef? DoorAt(System.Numerics.Vector2 feet)
+    {
+        if (Map == null || CurrentArea == null || World == null || Layout == null) return null;
         if (Map.ExitAt(feet) is not { } marker) return null;
         string areaId = Layout.AreaAt(feet, _loaded, CurrentArea.Id) ?? CurrentArea.Id;
         AreaExitDef? exit = World.Find(areaId)?.ToCore().ExitByMarker(marker);
@@ -568,6 +611,7 @@ public partial class LevelBuilder : Node2D
         }
         _loaded = want.ToList();
         Map = Layout.Compose(_loaded);
+        _interactCells = null;
 
         PaintTiles(Map);
         if (Player is Player p) p.Map = Map; // for the stuck-in-a-gap safety net
@@ -629,6 +673,7 @@ public partial class LevelBuilder : Node2D
         Floor?.Clear();
         Walls?.Clear();
         Map = null;
+        _interactCells = null;
     }
 
     private static MapData? LoadMap(string path)

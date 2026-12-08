@@ -9,9 +9,9 @@ nodes are thin adapters.
 | Input | Action |
 | ----- | ------ |
 | WASD / arrows | Move |
-| Left mouse / Space | Attack in the facing direction (`attack` action) |
+| Space | Attack toward the mouse cursor (the facing if the mouse isn't in use; `attack` action). Left click now moves / attacks / uses: see [controls.md](controls.md) |
 | R | Restart after death (`restart` action) |
-| N | Toggle the nav overlay. While it is on, **left-click sets the path-probe point and does not attack**. Space still attacks |
+| N | Toggle the nav overlay. While it is on, **left-click sets the path-probe point and does not click-move or attack**. Space still attacks |
 | Mouse wheel | Zoom |
 
 `attack` and `restart` are in `project.godot`. `InputSetup.EnsureDefaults()` also adds them at runtime if they're
@@ -137,7 +137,7 @@ node or resource is a real `[Export]` (catches typos and renames).
 ## Known placeholders and limits
 
 - Art is polygons and `_Draw` only. The swing is an arc, the Bandit is a red block with a visor.
-- The attack goes in the facing direction (the last movement direction), not toward the mouse.
+- Attacks aim at the mouse cursor once the mouse is used (falling back to the facing direction), and left-click moves / attacks (GD-19, see controls.md). The swing arc and hitbox use the exact direction; the sprite snaps to 8 facings.
 - Player damage, armor and move speed now also come from equipped items (phase 4). Enemies still use `EnemyData` for health and speed.
 - No enemy avoidance (RVO). Separation and body collision are enough for a handful of enemies.
 - No sound yet.

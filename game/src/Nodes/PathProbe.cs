@@ -7,7 +7,7 @@ namespace Game.Nodes;
 /// <summary>
 /// Navigation debug tool (proves the nav region works; enemies chase along the same nav map).
 /// Press N to toggle the overlay. While it is on, left-click sets point B; the path from the player (A)
-/// to B is drawn in yellow (while the overlay is on, left-click does not attack; Space does) (red if the straight line A-B would cross an obstacle but the path doesn't,
+/// to B is drawn in yellow (while the overlay is on, left-click does not click-move or attack; Space does) (red if the straight line A-B would cross an obstacle but the path doesn't,
 /// shown for contrast). The nav mesh outline is drawn in cyan.
 /// Extra launch args: --nav (overlay on at start), --pathto=GX,GY.
 /// Headless self-test: run with `-- --probe` (see docs/phase2-world.md); prints PASS/FAIL and exits.
@@ -20,7 +20,7 @@ public partial class PathProbe : Node2D
 
     /// <summary>
     /// True while the overlay is on. Left-click then belongs to the probe (sets point B) and does NOT attack;
-    /// Space still attacks. The Player checks this.
+    /// Space still attacks. The ClickController checks this.
     /// </summary>
     public static bool CapturesMouse { get; private set; }
 
