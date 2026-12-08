@@ -35,6 +35,21 @@ public static class Steering
         return len > 1f ? sum / len : sum;
     }
 
+    /// <summary>
+    /// Velocity direction (length 1 at most) for walking from <paramref name="from"/> towards <paramref name="to"/> in
+    /// the game's movement convention: the ground direction is unit length, then its screen y is squashed by
+    /// <paramref name="yScale"/> (full speed horizontally, half vertically). Zero if the points coincide. This is what
+    /// enemies use to chase and what click-to-move uses to follow a path.
+    /// </summary>
+    public static Vector2 GroundMoveDirection(Vector2 from, Vector2 to, float yScale = IsoMath.DefaultYScale)
+    {
+        Vector2 ground = IsoMath.GroundToPerceived(to - from, yScale);
+        float len = ground.Length();
+        if (len < 1e-4f) return Vector2.Zero;
+        ground /= len;
+        return new Vector2(ground.X, ground.Y * yScale);
+    }
+
     /// <summary>Unit vector from <paramref name="from"/> to <paramref name="to"/>, or zero if they coincide.</summary>
     public static Vector2 DirectionTo(Vector2 from, Vector2 to)
     {
