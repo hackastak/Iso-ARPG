@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTableData" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="LootTableData" load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://src/Data/LootTableData.cs" id="1_table"]
 [ext_resource type="Script" path="res://src/Data/LootEntryData.cs" id="2_entry"]
@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://resources/items/gambeson.tres" id="11_gambeson"]
 [ext_resource type="Resource" path="res://resources/items/leather_gloves.tres" id="12_leather_gloves"]
 [ext_resource type="Resource" path="res://resources/items/leather_boots.tres" id="13_leather_boots"]
+[ext_resource type="Resource" path="res://resources/items/test_raw_meat.tres" id="14_raw"]
 
 [sub_resource type="Resource" id="Resource_bread"]
 script = ExtResource("2_entry")
@@ -72,9 +73,15 @@ script = ExtResource("2_entry")
 Item = ExtResource("13_leather_boots")
 Weight = 1.0
 
+[sub_resource type="Resource" id="Resource_raw"]
+script = ExtResource("2_entry")
+Item = ExtResource("14_raw")
+Weight = 2.0
+MaxCount = 2
+
 [resource]
 script = ExtResource("1_table")
 Rolls = 2
 NothingWeight = 6.0
-Entries = Array[ExtResource("2_entry")]([SubResource("Resource_bread"), SubResource("Resource_dried_meat"), SubResource("Resource_firewood"), SubResource("Resource_flint"), SubResource("Resource_rusty_sword"), SubResource("Resource_iron_sword"), SubResource("Resource_wooden_shield"), SubResource("Resource_leather_cap"), SubResource("Resource_gambeson"), SubResource("Resource_leather_gloves"), SubResource("Resource_leather_boots")])
+Entries = Array[ExtResource("2_entry")]([SubResource("Resource_bread"), SubResource("Resource_dried_meat"), SubResource("Resource_firewood"), SubResource("Resource_flint"), SubResource("Resource_rusty_sword"), SubResource("Resource_iron_sword"), SubResource("Resource_wooden_shield"), SubResource("Resource_leather_cap"), SubResource("Resource_gambeson"), SubResource("Resource_leather_gloves"), SubResource("Resource_leather_boots"), SubResource("Resource_raw")])
 RollRarity = true

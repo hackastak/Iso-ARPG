@@ -78,6 +78,10 @@ public partial class Player : CharacterBody2D
     public Survival.HungerController? Hunger => _hunger ??= GetNodeOrNull<Survival.HungerController>("Hunger");
     private Survival.HungerController? _hunger;
 
+    /// <summary>The camp actions (child node "Camp"): setting up a camp from a kit and resting at it. Null if the scene has none.</summary>
+    public Camp.CampController? Camp => _camp ??= GetNodeOrNull<Camp.CampController>("Camp");
+    private Camp.CampController? _camp;
+
     /// <summary>While true (e.g. during a door fade) movement input is ignored and attacks can't start.</summary>
     public bool InputLocked { get; set; }
     public bool IsAttacking => _attack.IsRunning;

@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Core.Audio;
+using Game.Core.Camp;
 using Game.Core.Events;
 using Game.Core.Tiles;
 using Game.Core.World;
 using Game.Data;
 using Game.Nodes.Audio;
+using Game.Nodes.Camp;
 using Game.Nodes.Enemies;
 using Game.Nodes.Items;
 using Game.Nodes.Chests;
@@ -645,6 +647,7 @@ public partial class LevelBuilder : Node2D
         SpawnEnemies(areaId, m, ox, oy, group, st.DefeatedSpawns);
         SpawnNpcs(areaId, area, ox, oy, group);
         SpawnChests(areaId, area, ox, oy, group);
+        SpawnCamps(areaId, group);
         if (!firstVisit) SpawnGroundItems(areaId, st.GroundItems);
     }
 
@@ -721,6 +724,40 @@ public partial class LevelBuilder : Node2D
         }
         foreach ((System.Numerics.Vector2 a, System.Numerics.Vector2 b) in map.VoidEdges())
             _edge.AddChild(new CollisionShape2D { Shape = new SegmentShape2D { A = ToGodot(a), B = ToGodot(b) } });
+    }
+
+    /// <summary>
+    /// Sets up a camp where <paramref name="world"/> is (the player's feet): records it in the run state (the oldest camp goes when
+    /// there are more than <c>MaxCamps</c>, so by default the camp moves), frees every camp node and spawns the state's camps in the
+    /// loaded areas. False if the position belongs to no loaded area.
+    /// </summary>
+    public bool PlaceCamp(Vector2 world, CampData data)
+    {
+        if (Layout == null || OwnerAt(world) is not { } areaId) return false;
+        Vector2 local = ToAreaLocal(areaId, world);
+        State.PlaceCamp(new CampSpot(areaId, local.X, local.Y), data.ToSettings().MaxCamps);
+        foreach (Node n in GetChildren())
+        {
+            if (n is not CampSite) continue;
+            RemoveChild(n);
+            n.QueueFree();
+        }
+        foreach (string id in _loaded) SpawnCamps(id, GroupOf(id));
+        return true;
+    }
+
+    /// <summary>Spawns the camps the player set up in an area (from the run state, so loads and area swaps bring them back).</summary>
+    private void SpawnCamps(string areaId, string group)
+    {
+        if (Layout == null) return;
+        CampData data = CampData.Shared ?? new CampData();
+        CampSettings settings = data.ToSettings();
+        foreach (CampSpot spot in State.CampsIn(areaId))
+        {
+            CampSite site = CampSite.Create(data, settings);
+            site.Position = ToGodot(Layout.ToWorld(areaId, new System.Numerics.Vector2(spot.X, spot.Y)));
+            AddAreaChild(site, group);
+        }
     }
 
     private void SpawnGroundItems(string areaId, IReadOnlyList<GroundItem> ground)

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="LootTableData" load_steps=11 format=3]
+[gd_resource type="Resource" script_class="LootTableData" load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/Data/LootTableData.cs" id="1_table"]
 [ext_resource type="Script" path="res://src/Data/LootEntryData.cs" id="2_entry"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://resources/items/flint.tres" id="4_flint"]
 [ext_resource type="Resource" path="res://resources/items/firewood.tres" id="5_firewood"]
 [ext_resource type="Resource" path="res://resources/items/dried_meat.tres" id="6_meat"]
+[ext_resource type="Resource" path="res://resources/items/test_raw_meat.tres" id="7_raw"]
 
 [sub_resource type="Resource" id="e_bread"]
 script = ExtResource("2_entry")
@@ -31,8 +32,15 @@ script = ExtResource("2_entry")
 Item = ExtResource("6_meat")
 Weight = 2.0
 
+[sub_resource type="Resource" id="e_raw"]
+script = ExtResource("2_entry")
+Item = ExtResource("7_raw")
+Weight = 2.0
+MinCount = 1
+MaxCount = 2
+
 [resource]
 script = ExtResource("1_table")
 Rolls = 2
 NothingWeight = 0.5
-Entries = Array[ExtResource("2_entry")]([SubResource("e_bread"), SubResource("e_flint"), SubResource("e_firewood"), SubResource("e_meat")])
+Entries = Array[ExtResource("2_entry")]([SubResource("e_bread"), SubResource("e_flint"), SubResource("e_firewood"), SubResource("e_meat"), SubResource("e_raw")])

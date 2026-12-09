@@ -6,7 +6,8 @@
 script = ExtResource("1_item")
 Id = "test_campfire_kit"
 DisplayName = "Campfire kit (test)"
-Description = "TEST DATA: crafted from firewood and flint. Placing it comes with the camp slice."
+Description = "TEST DATA: crafted from firewood and flint. Right-click it in the bag to set up a campfire at your feet: rest there (H) to heal and save, and cook food with C. Setting up another moves the camp."
 MaxStack = 5
+PlacesStation = "campfire"
 IconColor = Color(0.82, 0.38, 0.16, 1)
 ShortName = "Kit"

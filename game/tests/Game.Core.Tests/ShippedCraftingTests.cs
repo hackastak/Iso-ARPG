@@ -57,18 +57,23 @@ public class ShippedCraftingTests
     }
 
     [Fact]
-    public void StarterRecipes_AreClearlyTestData_AndUseFirewoodAndFlint()
+    public void StarterRecipes_AreClearlyTestData_AndUseTheTestMaterials()
     {
         ItemCatalog catalog = LoadCatalog();
         foreach ((RecipeDef def, _) in LoadRecipes(catalog))
         {
             Assert.StartsWith("test_", def.Id);
             Assert.EndsWith("(test)", def.Name);
-            Assert.EndsWith("(test)", catalog.Get(def.Output.ItemId).Name);
-            Assert.StartsWith("test_", def.Output.ItemId);
+            // Cooking may turn test meat into the existing Dried meat; everything else makes a test item.
+            if (def.Output.ItemId != "dried_meat")
+            {
+                Assert.EndsWith("(test)", catalog.Get(def.Output.ItemId).Name);
+                Assert.StartsWith("test_", def.Output.ItemId);
+            }
             Assert.True(def.Unlocked);
-            Assert.All(def.Inputs, i => Assert.Contains(i.ItemId, new[] { "firewood", "flint" }));
-            Assert.False(def.NeedsStation); // no station object ships yet, so the starter recipes work anywhere
+            Assert.All(def.Inputs, i => Assert.Contains(i.ItemId, new[] { "firewood", "flint", "test_raw_meat" }));
+            // The only station that can exist in the world is the camp (docs/camp.md); the rest work anywhere.
+            if (def.NeedsStation) Assert.Equal("campfire", def.StationId);
         }
     }
 
@@ -90,8 +95,12 @@ public class ShippedCraftingTests
         var inv = new Inventory(24, catalog);
         inv.Add("firewood", 7);
         inv.Add("flint", 5);
-        Assert.Equal(recipes.Count, CraftingRules.Available(recipes, inv, null).Count);
-        foreach (RecipeDef r in recipes) Assert.Equal(CraftResult.Ok, CraftingRules.Craft(r, inv, null));
+        inv.Add("test_raw_meat", 3);
+        var camp = new[] { "campfire" };
+        Assert.Equal(recipes.Count, CraftingRules.Available(recipes, inv, camp).Count);
+        // Without a camp nearby only the recipes that need no station can be made.
+        Assert.Equal(recipes.Count(r => !r.NeedsStation), CraftingRules.Available(recipes, inv, null).Count);
+        foreach (RecipeDef r in recipes) Assert.Equal(CraftResult.Ok, CraftingRules.Craft(r, inv, camp));
         Assert.All(Enumerable.Range(0, inv.Size).Select(i => inv[i]).Where(s => s != null), s => Assert.Null(s!.Value.Roll));
     }
 

@@ -19,17 +19,18 @@ public partial class PropInstance : StaticBody2D
     private Vector2 _baseOffset;
     private float _time, _bob, _bobPeriod, _bobPhase;
 
-    /// <summary>Builds the node. <paramref name="footprint"/> is the blocking outline relative to the origin.</summary>
-    public static PropInstance Create(PropData data, int cols, int rows, Vector2[] footprint)
+    /// <summary>Builds the node. <paramref name="footprint"/> is the blocking outline relative to the origin. With
+    /// <paramref name="blocking"/> false there is no collision at all (something the player can stand on, like a camp).</summary>
+    public static PropInstance Create(PropData data, int cols, int rows, Vector2[] footprint, bool blocking = true)
     {
         var p = new PropInstance
         {
             _data = data,
-            CollisionLayer = CollisionLayers.World,
+            CollisionLayer = blocking ? CollisionLayers.World : 0,
             CollisionMask = 0,
             TextureFilter = TextureFilterEnum.Nearest,
         };
-        p.AddChild(new CollisionPolygon2D { Name = "Footprint", Polygon = footprint });
+        if (blocking) p.AddChild(new CollisionPolygon2D { Name = "Footprint", Polygon = footprint });
 
         if (data.Shadow != null)
         {

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/Data/ItemData.cs" id="1_item"]
+
+[resource]
+script = ExtResource("1_item")
+Id = "test_raw_meat"
+DisplayName = "Raw meat (test)"
+Description = "TEST DATA: not safe to eat as it is. Cook it at a campfire."
+MaxStack = 10
+IconColor = Color(0.72, 0.3, 0.3, 1)
+ShortName = "Raw"

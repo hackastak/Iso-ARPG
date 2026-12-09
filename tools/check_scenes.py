@@ -51,6 +51,9 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - hunger: resources/survival/hunger.tres exists, is a HungerData, and its numbers make sense (max > 0, minutes > 0,
     0 <= HungryBelow <= PeckishBelow <= 1, WellFedAtOrAbove >= PeckishBelow, starvation damage >= 0, interval > 0); the Player scene
     has a Hunger node using it; every ItemData has HungerRestore >= 0, and every Consumable heals and/or feeds
+  - camp: resources/survival/camp.tres exists, is a CampData, and its numbers make sense (station id set with no spaces, radius > 0,
+    RestHealFraction 0..1, hunger cost and cooldown >= 0, MaxCamps >= 1, a Prop that is a PropData); the Player scene has a Camp node
+    (CampController) using it; and every ItemData PlacesStation names the camp's station id
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -792,6 +795,46 @@ for res, full, text in tres_files("ItemData"):
     feed, heal = num(iprops, "HungerRestore", 0), num(iprops, "HealAmount", 0)
     if feed < 0: errors.append(f"{rel}: HungerRestore must be >= 0")
     if iprops.get("Category") == "1" and feed <= 0 and heal <= 0: errors.append(f"{rel}: a Consumable must have HealAmount and/or HungerRestore")
+
+# --- camp -------------------------------------------------------------------------------------------------
+camp_path = os.path.join(ROOT, "resources", "survival", "camp.tres")
+camp_station = None
+if not os.path.exists(camp_path):
+    errors.append("resources/survival/camp.tres is missing")
+else:
+    ctext = open(camp_path, encoding="utf-8").read()
+    if 'script_class="CampData"' not in ctext: errors.append("resources/survival/camp.tres is not a CampData")
+    cext = {m.group(2): m.group(1) for m in re.finditer(r'\[ext_resource [^\]]*path="(res://[^"]+)" id="([^"]+)"\]', ctext)}
+    cmain = next((x["props"] for x in parse(camp_path) if x["kind"] == "resource"), {})
+    camp_station = unq(cmain.get("StationId", '"campfire"')).strip()
+    if not camp_station or " " in camp_station: errors.append("camp.tres: StationId must be set and have no spaces")
+    if num(cmain, "StationRadius", 96) <= 0: errors.append("camp.tres: StationRadius must be > 0")
+    if not (0 <= num(cmain, "RestHealFraction", 1) <= 1): errors.append("camp.tres: RestHealFraction must be 0..1")
+    if num(cmain, "RestHungerCost", 15) < 0: errors.append("camp.tres: RestHungerCost must be >= 0")
+    if num(cmain, "RestCooldownSeconds", 30) < 0: errors.append("camp.tres: RestCooldownSeconds must be >= 0")
+    if num(cmain, "MaxCamps", 1) < 1: errors.append("camp.tres: MaxCamps must be >= 1")
+    pm = re.search(r'ExtResource\("([^"]+)"\)', cmain.get("Prop", ""))
+    pfs = res_to_fs(cext.get(pm.group(1), "")) if pm else None
+    if not pfs or not os.path.exists(pfs): errors.append("camp.tres: Prop must be a PropData resource")
+    elif 'script_class="PropData"' not in open(pfs, encoding="utf-8").read(): errors.append("camp.tres: Prop is not a PropData")
+    infos.append(f"camp: station '{camp_station}', radius {num(cmain, 'StationRadius', 96):g}, rest heals {num(cmain, 'RestHealFraction', 1):g} of max for {num(cmain, 'RestHungerCost', 15):g} hunger, cooldown {num(cmain, 'RestCooldownSeconds', 30):g} s, max {num(cmain, 'MaxCamps', 1):g} camp(s)")
+if os.path.exists(player_scene):
+    ptext = open(player_scene, encoding="utf-8").read()
+    if 'name="Camp"' not in ptext or "CampController.cs" not in ptext: errors.append("scenes/player/Player.tscn has no Camp node (CampController)")
+    if "resources/survival/camp.tres" not in ptext: errors.append("scenes/player/Player.tscn: the Camp node does not use resources/survival/camp.tres")
+placers = 0
+for res, full, text in tres_files("ItemData"):
+    rel = os.path.relpath(full, ROOT)
+    iprops = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
+    places = unq(iprops.get("PlacesStation", '""')).strip()
+    if places:
+        placers += 1
+        if camp_station is not None and places != camp_station: errors.append(f"{rel}: PlacesStation '{places}' is not the camp's station id '{camp_station}' (the camp is the only placeable thing)")
+cooked = 0
+for res, full, text in tres_files("RecipeData"):
+    rprops = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
+    if camp_station and unq(rprops.get("StationId", '""')).strip() == camp_station: cooked += 1
+infos.append(f"camp: {placers} placeable item(s), {cooked} recipe(s) cooked at the camp")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

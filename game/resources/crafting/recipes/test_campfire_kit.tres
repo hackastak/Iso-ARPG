@@ -20,6 +20,6 @@ Count = 2
 script = ExtResource("1_recipe")
 Id = "test_campfire_kit"
 DisplayName = "Campfire kit (test)"
-Description = "TEST DATA: a kit for a campfire. Placing it comes with the camp slice."
+Description = "TEST DATA: a kit for a campfire. Right-click the kit in your bag to set up the campfire."
 Inputs = Array[ExtResource("2_ing")]([SubResource("Resource_in0"), SubResource("Resource_in1")])
 Output = ExtResource("5_test_campfire_kit")

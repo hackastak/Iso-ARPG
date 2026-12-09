@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RecipeData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/Data/RecipeData.cs" id="1_recipe"]
+[ext_resource type="Script" path="res://src/Data/RecipeIngredientData.cs" id="2_ing"]
+[ext_resource type="Resource" path="res://resources/items/test_raw_meat.tres" id="3_raw"]
+[ext_resource type="Resource" path="res://resources/items/test_roast_meat.tres" id="9_out"]
+
+[sub_resource type="Resource" id="Resource_in0"]
+script = ExtResource("2_ing")
+Item = ExtResource("3_raw")
+Count = 1
+
+[resource]
+script = ExtResource("1_recipe")
+Id = "test_roast_meat"
+DisplayName = "Roast meat (test)"
+Description = "TEST DATA: roast raw meat over a campfire. Needs a campfire nearby."
+Inputs = Array[ExtResource("2_ing")]([SubResource("Resource_in0")])
+Output = ExtResource("9_out")
+OutputCount = 1
+StationId = "campfire"

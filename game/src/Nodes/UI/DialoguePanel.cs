@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Core.Audio;
 using Game.Core.Dialogue;
+using Game.Core.Interaction;
 using Game.Nodes.Audio;
 using Game.Nodes.Dialogues;
 using Godot;
@@ -56,9 +57,17 @@ public partial class DialoguePanel : PanelContainer
             else if (@event.IsActionPressed(InputSetup.Interact) || @event.IsActionPressed("ui_accept")) Confirm();
             else if (@event.IsActionPressed("ui_up") || @event.IsActionPressed("move_up")) Move(-1);
             else if (@event.IsActionPressed("ui_down") || @event.IsActionPressed("move_down")) Move(1);
-            else if (!@event.IsActionPressed(InputSetup.Inventory) && !@event.IsActionPressed(InputSetup.Journal)) return; // F5, F9, ... pass
+            else if (!IsBlockedAction(@event)) return; // F5, F9, ... pass; the windows and the camp key are swallowed
             GetViewport().SetInputAsHandled();
         }
+    }
+
+    /// <summary>The windows (I, J, C, O) and the camp key (H) do nothing behind the dialogue box: see <see cref="ConversationInput"/>.</summary>
+    private static bool IsBlockedAction(InputEvent @event)
+    {
+        foreach (string action in ConversationInput.BlockedActions)
+            if (InputMap.HasAction(action) && @event.IsActionPressed(action)) return true;
+        return false;
     }
 
     public override void _GuiInput(InputEvent @event)

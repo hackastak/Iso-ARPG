@@ -134,6 +134,13 @@ public partial class PlayerInventory : Node
     public void UseSlot(int slot)
     {
         if (Items[slot] is not { } stack || !Catalog.TryGet(stack.ItemId, out ItemDef def)) return;
+        if (def.IsPlaceable)
+        {
+            // A camp kit: set it up at the player's feet; the kit is only used up when that worked.
+            if (PlayerNode?.Camp is not { } camp) Hud.Message("Can't set that up here");
+            else if (camp.TryPlace(def.PlacesStation)) ItemActions.UsePlaceable(Items, slot);
+            return;
+        }
         if (def.IsEquipment)
         {
             ItemActions.EquipFromInventory(Items, slot, Equipment);

@@ -62,7 +62,7 @@ public partial class HungerController : Node
     public override void _PhysicsProcess(double delta)
     {
         if (PlayerNode is not { IsDead: false }) return;
-        bool paused = GetTree().GetFirstNodeInGroup(DialogueController.Group) is DialogueController { IsOpen: true };
+        bool paused = ConversationOpen();
         HungerTick t = State.Tick((float)delta, paused);
         if (t.LevelChanged) OnLevelChanged(t.Previous, t.Level);
         if (t.Damage > 0f) Starve(t.Damage);
@@ -72,10 +72,20 @@ public partial class HungerController : Node
     public override void _UnhandledInput(InputEvent @event)
     {
         if (!DebugKeys || !OS.IsDebugBuild() || @event is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (ConversationOpen()) return; // like the windows: nothing behind the dialogue box
         if (key.PhysicalKeycode == Key.F6) SetWithEffects(key.ShiftPressed ? 0f : State.Current - DebugStep);
         else if (key.PhysicalKeycode == Key.F7) SetWithEffects(State.Max);
         else return;
         GetViewport().SetInputAsHandled();
+    }
+
+    private bool ConversationOpen()
+        => GetTree().GetFirstNodeInGroup(DialogueController.Group) is DialogueController { IsOpen: true };
+
+    /// <summary>Spends hunger (resting at a camp): lowers the meter, clamped at empty, with the usual level warnings. Never kills by itself.</summary>
+    public void Drain(float amount)
+    {
+        if (amount > 0f) SetWithEffects(State.Current - amount);
     }
 
     /// <summary>Eats: adds hunger (clamped) and shows level changes. Returns the amount actually added.</summary>

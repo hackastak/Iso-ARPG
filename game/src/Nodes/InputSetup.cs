@@ -18,6 +18,8 @@ public static class InputSetup
     public const string Options = "options";
     public const string TrackQuest = "track_quest";
     public const string Crafting = "crafting";
+    /// <summary>Rest and save at a camp (H).</summary>
+    public const string Rest = "rest";
     /// <summary>The left mouse button: click-to-move, click-to-attack and click-to-interact (see ClickController). Not
     /// the attack action: attacking is Space (aimed at the cursor) or a click on an enemy.</summary>
     public const string Pointer = "pointer_primary";
@@ -53,6 +55,7 @@ public static class InputSetup
         AddKey(Options, Key.O);
         AddKey(TrackQuest, Key.T);
         AddKey(Crafting, Key.C);
+        AddKey(Rest, Key.H);
     }
 
     private static void AddKey(string action, Key key)

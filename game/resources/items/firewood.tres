@@ -6,7 +6,7 @@
 script = ExtResource("1_item")
 Id = "firewood"
 DisplayName = "Firewood"
-Description = "Dry branches. Useful once there is a campfire."
+Description = "Dry branches. Useful for crafting, and for a campfire kit."
 MaxStack = 20
 IconColor = Color(0.52, 0.36, 0.2, 1)
 ShortName = "Wd"
