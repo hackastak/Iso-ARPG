@@ -53,6 +53,7 @@ public static class ItemText
         foreach (StatModifier m in def.Modifiers) lines.Add(StatText.Describe(m));
         lines.AddRange(AffixLines(roll));
         if (def.HealAmount > 0f) lines.Add($"Restores {StatText.Number(def.HealAmount)} health");
+        if (def.HungerRestore > 0f) lines.Add(Survival.HungerText.TooltipLine(def.HungerRestore));
         if (def.MaxStack > 1) lines.Add($"Stacks to {def.MaxStack}");
         if (!string.IsNullOrWhiteSpace(def.Description)) lines.Add(def.Description.Trim());
         return lines;

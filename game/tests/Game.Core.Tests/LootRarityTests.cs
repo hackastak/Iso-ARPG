@@ -464,7 +464,7 @@ public class LootSaveTests
         Assert.True(SaveSerializer.TryFromJson(v6, out SaveGameData? d, out string err), err);
         List<string> notes = SaveSerializer.Migrate(d!, "village", _ => true);
         Assert.Contains(notes, n => n.Contains("v7") && n.Contains("Common"));
-        Assert.Equal(7, d!.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d!.Version); // v7 (loot pass), then v8 (hunger)
         Assert.Equal("q", d.TrackedQuest);
 
         ItemCatalog c = TestItems.Catalog();

@@ -1,10 +1,12 @@
+using Game.Core.Survival;
 using Game.Nodes.Combat;
 using Godot;
 
 namespace Game.Nodes.UI;
 
 /// <summary>
-/// Minimal HUD (built in code, no theme): player health bar top-left, a "you died" panel with restart on R,
+/// Minimal HUD (built in code, no theme): player health bar top-left with the hunger bar under it (colour and label
+/// follow the <see cref="HungerLevel"/>; it pulses while starving), a "you died" panel with restart on R,
 /// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
 /// <see cref="Toast"/>, the tracked objective's line and compass (<see cref="ObjectiveHud"/>), a controls hint, the <see cref="InventoryPanel"/> (I), the <see cref="CraftingPanel"/> (C) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
 /// </summary>
@@ -16,6 +18,13 @@ public partial class Hud : CanvasLayer
     /// <summary>Seconds a message stays on screen.</summary>
     [Export(PropertyHint.Range, "0.5,10,0.1")] public float MessageTime { get; set; } = 2.2f;
     [Export] public bool ShowControlsHint { get; set; } = true;
+    /// <summary>Size of the hunger bar under the health bar.</summary>
+    [Export] public Vector2 HungerBarSize { get; set; } = new(220, 12);
+    [Export] public Color HungerFedColor { get; set; } = new(0.72f, 0.55f, 0.24f);
+    [Export] public Color HungerWellFedColor { get; set; } = new(0.88f, 0.72f, 0.28f);
+    [Export] public Color HungerPeckishColor { get; set; } = new(0.92f, 0.82f, 0.3f);
+    [Export] public Color HungerHungryColor { get; set; } = new(0.95f, 0.5f, 0.15f);
+    [Export] public Color HungerStarvingColor { get; set; } = new(0.85f, 0.14f, 0.1f);
 
     private static Hud? _instance;
 
@@ -33,6 +42,10 @@ public partial class Hud : CanvasLayer
 
     private ColorRect? _fill;
     private Label? _text;
+    private ColorRect? _hungerBack;
+    private ColorRect? _hungerFill;
+    private Label? _hungerText;
+    private Tween? _hungerPulse;
     private Control? _gameOver;
     private bool _dead;
     private Label? _message;
@@ -56,6 +69,12 @@ public partial class Hud : CanvasLayer
             OnHealthChanged(h.Current, h.Max);
         }
         if (Player != null) Player.Died += OnPlayerDied;
+        if (Player?.Hunger is { } hunger)
+        {
+            hunger.Changed += OnHungerChanged;
+            OnHungerChanged(hunger.Current, hunger.Max, hunger.Level);
+        }
+        else if (_hungerBack != null) _hungerBack.Visible = false; // a scene without a Hunger node
     }
 
     public void ShowMessage(string text)
@@ -109,9 +128,40 @@ public partial class Hud : CanvasLayer
         if (_text != null) _text.Text = $"{Mathf.CeilToInt(current)} / {Mathf.CeilToInt(max)}";
     }
 
+    private void OnHungerChanged(float current, float max, HungerLevel level)
+    {
+        if (_hungerFill == null || _hungerText == null) return;
+        _hungerFill.Size = new Vector2(HungerBarSize.X * Mathf.Clamp(current / Mathf.Max(1f, max), 0f, 1f), HungerBarSize.Y);
+        _hungerFill.Color = level switch
+        {
+            HungerLevel.WellFed => HungerWellFedColor,
+            HungerLevel.Fed => HungerFedColor,
+            HungerLevel.Peckish => HungerPeckishColor,
+            HungerLevel.Hungry => HungerHungryColor,
+            _ => HungerStarvingColor,
+        };
+        _hungerText.Text = level >= HungerLevel.Peckish
+            ? $"{HungerText.LevelName(level)}  {HungerText.Meter(current, max)}"
+            : $"Hunger  {HungerText.Meter(current, max)}";
+        // Starving: the whole bar pulses until you eat.
+        if (level == HungerLevel.Starving && _hungerPulse == null && _hungerBack != null)
+        {
+            _hungerPulse = CreateTween().SetLoops();
+            _hungerPulse.TweenProperty(_hungerBack, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0.45f), 0.45f);
+            _hungerPulse.TweenProperty(_hungerBack, CanvasItem.PropertyName.Modulate.ToString(), Colors.White, 0.45f);
+        }
+        else if (level != HungerLevel.Starving && _hungerPulse != null)
+        {
+            _hungerPulse.Kill();
+            _hungerPulse = null;
+            if (_hungerBack != null) _hungerBack.Modulate = Colors.White;
+        }
+    }
+
     private void OnPlayerDied()
     {
         _dead = true;
+        if (_gameOver is Label over && Player?.Hunger is { DiedOfStarvation: true }) over.Text = "You starved\nPress R to restart";
         if (_gameOver != null) _gameOver.Visible = true;
     }
 
@@ -147,6 +197,34 @@ public partial class Hud : CanvasLayer
             LabelSettings = new LabelSettings { FontSize = 12, OutlineSize = 3, OutlineColor = Colors.Black },
         };
         back.AddChild(_text);
+
+        // Hunger bar, just under the health bar; colour, label and pulse are set in OnHungerChanged.
+        _hungerBack = new ColorRect
+        {
+            Color = new Color(0, 0, 0, 0.6f),
+            Position = new Vector2(16, 16 + BarSize.Y + 8),
+            Size = HungerBarSize + new Vector2(4, 4),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        root.AddChild(_hungerBack);
+        _hungerFill = new ColorRect
+        {
+            Color = HungerFedColor,
+            Position = new Vector2(2, 2),
+            Size = HungerBarSize,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _hungerBack.AddChild(_hungerFill);
+        _hungerText = new Label
+        {
+            Position = Vector2.Zero,
+            Size = HungerBarSize + new Vector2(4, 4),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            LabelSettings = new LabelSettings { FontSize = 10, OutlineSize = 3, OutlineColor = Colors.Black },
+        };
+        _hungerBack.AddChild(_hungerText);
 
         var over = new Label
         {

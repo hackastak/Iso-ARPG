@@ -14,10 +14,10 @@ namespace Game.Core.Save;
 public static class SaveSerializer
 {
     /// <summary>
-    /// 7: item rarity and rolled affixes per item instance. 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
+    /// 8: the hunger meter (<see cref="PlayerSaveData.HungerFraction"/>). 7: item rarity and rolled affixes per item instance. 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
     /// <see cref="Migrate"/>.
     /// </summary>
-    public const int CurrentVersion = 7;
+    public const int CurrentVersion = 8;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -137,6 +137,13 @@ public static class SaveSerializer
                     if (g != null) g.Roll = null;
             data.Version = 7;
         }
+        if (data.Version < 8)
+        {
+            notes.Add($"Migrated a v{data.Version} save to v8: hunger starts full.");
+            data.Player ??= new PlayerSaveData();
+            data.Player.HungerFraction = 1f;
+            data.Version = 8;
+        }
         if (string.IsNullOrEmpty(data.Area))
         {
             notes.Add($"Save had no area; using '{startArea}'.");
@@ -151,6 +158,10 @@ public static class SaveSerializer
         }
         return notes;
     }
+
+    /// <summary>A saved hunger fraction made safe: NaN or infinity = full (1), otherwise clamped to 0..1.</summary>
+    public static float RepairHungerFraction(float fraction) =>
+        float.IsFinite(fraction) ? Math.Clamp(fraction, 0f, 1f) : 1f;
 
     /// <summary>Copies inventory slots and equipment into <paramref name="into"/> (other fields are left alone).</summary>
     public static PlayerSaveData CaptureLoadout(Inventory inventory, Equipment equipment, PlayerSaveData? into = null)

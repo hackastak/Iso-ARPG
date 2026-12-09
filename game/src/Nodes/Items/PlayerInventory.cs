@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core.Combat;
 using Game.Core.Events;
 using Game.Core.Items;
+using Game.Core.Survival;
 using Game.Data;
 using Game.Nodes.UI;
 using Godot;
@@ -142,15 +143,19 @@ public partial class PlayerInventory : Node
         {
             Player? player = PlayerNode;
             if (player?.Health is not { } health || player.IsDead) return;
-            if (def.HealAmount > 0f && health.Current >= health.Max)
+            // Eating must do something: it heals and/or feeds, and is refused (nothing used up) only when both would be wasted.
+            var hunger = player.Hunger;
+            FoodUse use = FoodRules.Evaluate(def, health.Current, health.Max, hunger?.Current, hunger?.Max);
+            if (!use.Allowed)
             {
-                Hud.Message("Already at full health");
+                Hud.Message(use.Refusal);
                 return;
             }
             if (ItemActions.Consume(Items, slot) is { } used)
             {
                 float healed = health.Heal(used.HealAmount);
-                Hud.Message($"Ate {used.Name} (+{DamageCalc.DisplayValue(healed)} health)");
+                float fed = hunger?.Restore(used.HungerRestore) ?? 0f;
+                Hud.Message(HungerText.Eaten(used.Name, healed, fed));
             }
             return;
         }

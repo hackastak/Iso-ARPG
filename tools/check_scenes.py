@@ -48,6 +48,9 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - crafting: every RecipeData is listed in resources/crafting/recipe_library.tres (which must exist if any recipe does); a
     recipe has a unique Id, a DisplayName, at least one input (an item in item_database.tres, Count >= 1, no item twice), an
     Output in item_database.tres, OutputCount >= 1 and no spaces in StationId; recipes with a test_ id are named "... (test)"
+  - hunger: resources/survival/hunger.tres exists, is a HungerData, and its numbers make sense (max > 0, minutes > 0,
+    0 <= HungryBelow <= PeckishBelow <= 1, WellFedAtOrAbove >= PeckishBelow, starvation damage >= 0, interval > 0); the Player scene
+    has a Hunger node using it; every ItemData has HungerRestore >= 0, and every Consumable heals and/or feeds
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -760,6 +763,35 @@ if lib_text is not None:
         if fs and os.path.exists(fs) and 'script_class="RecipeData"' not in open(fs, encoding="utf-8").read():
             errors.append(f"resources/crafting/recipe_library.tres: {m.group(1)} is not a RecipeData")
     infos.append(f"crafting: {len(recipe_files)} recipe(s)")
+
+# --- hunger -----------------------------------------------------------------------------------------------
+hunger_path = os.path.join(ROOT, "resources", "survival", "hunger.tres")
+player_scene = os.path.join(ROOT, "scenes", "player", "Player.tscn")
+if not os.path.exists(hunger_path):
+    errors.append("resources/survival/hunger.tres is missing")
+else:
+    htext = open(hunger_path, encoding="utf-8").read()
+    if 'script_class="HungerData"' not in htext: errors.append("resources/survival/hunger.tres is not a HungerData")
+    hmain = next((x["props"] for x in parse(hunger_path) if x["kind"] == "resource"), {})
+    hmax, hmin = num(hmain, "MaxHunger", 100), num(hmain, "MinutesFullToEmpty", 10)
+    peck, hung, well = num(hmain, "PeckishBelow", 0.6), num(hmain, "HungryBelow", 0.3), num(hmain, "WellFedAtOrAbove", 0.85)
+    if hmax <= 0: errors.append("hunger.tres: MaxHunger must be > 0")
+    if hmin <= 0: errors.append("hunger.tres: MinutesFullToEmpty must be > 0")
+    if not (0 <= hung <= peck <= 1): errors.append("hunger.tres: need 0 <= HungryBelow <= PeckishBelow <= 1")
+    if well < peck: errors.append("hunger.tres: WellFedAtOrAbove must be >= PeckishBelow")
+    if num(hmain, "StarvationDamage", 2) < 0: errors.append("hunger.tres: StarvationDamage must be >= 0")
+    if num(hmain, "StarvationInterval", 3) <= 0: errors.append("hunger.tres: StarvationInterval must be > 0")
+    infos.append(f"hunger: max {hmax:g}, {hmin:g} min full to empty, starvation {num(hmain, 'StarvationDamage', 2):g} per {num(hmain, 'StarvationInterval', 3):g} s")
+if os.path.exists(player_scene):
+    ptext = open(player_scene, encoding="utf-8").read()
+    if 'name="Hunger"' not in ptext or "HungerController.cs" not in ptext: errors.append("scenes/player/Player.tscn has no Hunger node (HungerController)")
+    if "resources/survival/hunger.tres" not in ptext: errors.append("scenes/player/Player.tscn: the Hunger node does not use resources/survival/hunger.tres")
+for res, full, text in tres_files("ItemData"):
+    rel = os.path.relpath(full, ROOT)
+    iprops = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
+    feed, heal = num(iprops, "HungerRestore", 0), num(iprops, "HealAmount", 0)
+    if feed < 0: errors.append(f"{rel}: HungerRestore must be >= 0")
+    if iprops.get("Category") == "1" and feed <= 0 and heal <= 0: errors.append(f"{rel}: a Consumable must have HealAmount and/or HungerRestore")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

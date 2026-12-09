@@ -10,5 +10,6 @@ Description = "Salted and smoked. Restores a good chunk of health."
 Category = 1
 MaxStack = 10
 HealAmount = 35.0
+HungerRestore = 50.0
 IconColor = Color(0.62, 0.26, 0.2, 1)
 ShortName = "Mt"

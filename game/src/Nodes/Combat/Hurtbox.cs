@@ -71,7 +71,8 @@ public partial class Hurtbox : Area2D
         return r;
     }
 
-    private void Flash()
+    /// <summary>The hit flash on <see cref="FlashTarget"/> (also used for damage that doesn't come from a hit, like starvation).</summary>
+    public void Flash()
     {
         if (FlashTarget == null || FlashTime <= 0f) return;
         _flash?.Kill();

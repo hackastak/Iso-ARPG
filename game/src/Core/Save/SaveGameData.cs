@@ -6,6 +6,7 @@ namespace Game.Core.Save;
 /// Everything a save file holds. Plain properties so System.Text.Json can read/write it; see
 /// <see cref="SaveSerializer"/> for the format and versioning. Items are stored by id, plus (v7+) an optional
 /// <see cref="ItemRollSaveData"/> with the instance's rarity and rolled affixes; a missing roll is a plain (Common) item.
+/// The player's hunger is saved as a fraction (v8+).
 /// </summary>
 public sealed class SaveGameData
 {
@@ -84,6 +85,11 @@ public sealed class PlayerSaveData
     public float X { get; set; }
     public float Y { get; set; }
     public float Health { get; set; }
+    /// <summary>
+    /// How full the hunger meter is, 0 (empty) to 1 (full) (v8+). A fraction, so retuning the meter's size keeps the
+    /// proportion. Older saves migrate to 1 (full); out-of-range or NaN values are repaired when restored.
+    /// </summary>
+    public float HungerFraction { get; set; } = 1f;
     /// <summary>Occupied inventory slots only.</summary>
     public List<SlotSaveData> Inventory { get; set; } = new();
     /// <summary>Equip slot name (e.g. "MainHand") to item id.</summary>

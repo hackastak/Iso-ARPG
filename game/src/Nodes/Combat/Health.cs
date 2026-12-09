@@ -63,6 +63,17 @@ public partial class Health : Node
         return r;
     }
 
+    /// <summary>Damage that ignores invulnerability frames (see <see cref="HealthState.ApplyUnblockableDamage"/>); used by starvation. Same signals as <see cref="TakeDamage"/>.</summary>
+    public DamageResult TakeUnblockableDamage(float amount)
+    {
+        DamageResult r = State.ApplyUnblockableDamage(amount);
+        if (!r.Applied) return r;
+        EmitSignal(SignalName.Damaged, r.Amount, Current, Max);
+        EmitSignal(SignalName.HealthChanged, Current, Max);
+        if (r.Died) EmitSignal(SignalName.Died);
+        return r;
+    }
+
     public float Heal(float amount)
     {
         float healed = State.Heal(amount);

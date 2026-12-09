@@ -24,6 +24,9 @@ public partial class ItemData : Resource
     [ExportGroup("Effects")]
     /// <summary>Health restored on use (consumables).</summary>
     [Export(PropertyHint.Range, "0,1000,1,or_greater")] public float HealAmount { get; set; } = 0f;
+    /// <summary>Hunger restored on use (consumables), on the same scale as <c>HungerData.MaxHunger</c> (100 by default).
+    /// A food can heal, feed or both.</summary>
+    [Export(PropertyHint.Range, "0,1000,1,or_greater")] public float HungerRestore { get; set; } = 0f;
     /// <summary>Stat changes while equipped.</summary>
     [Export] public Godot.Collections.Array<StatModifierData> Modifiers { get; set; } = new();
 
@@ -47,5 +50,6 @@ public partial class ItemData : Resource
         MaxStack,
         Modifiers.Where(m => m != null).Select(m => m.ToCore()),
         HealAmount,
-        Description);
+        Description,
+        HungerRestore);
 }

@@ -12,11 +12,11 @@ namespace Game.Nodes;
 /// <summary>
 /// Quick save (F5) and quick load (F9). Writes <see cref="SaveGameData"/> as JSON to <see cref="SavePath"/>
 /// (user:// = the per-user Godot data folder). Saves the current area, the player (position in that area, health,
-/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3), the dialogue flags (v4), opened world objects such as chests (v5) and the tracked quest (v6). Saving is refused during a conversation. Loading reloads the scene (a clean
+/// inventory, equipment), every area's state (defeated enemies, ground items), the quest log (v3), the dialogue flags (v4), opened world objects such as chests (v5) and the tracked quest (v6) and the hunger meter (v8). Saving is refused during a conversation. Loading reloads the scene (a clean
 /// slate, like R) and then rebuilds the saved area (and its seamless neighbours) from that state and restores the
 /// player. Positions are stored in the current area's own pixel coordinates, so they don't depend on where the area
 /// sits in the world layout. Version 1 saves (before areas) are migrated: they load in the world's start area with
-/// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, versions before 5 with no objects opened, and versions before 6 with the first active quest tracked.
+/// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, versions before 5 with no objects opened, and versions before 6 with the first active quest tracked, and versions before 8 with the hunger meter full.
 /// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
 /// </summary>
 public partial class SaveGame : Node
@@ -105,6 +105,7 @@ public partial class SaveGame : Node
         data.Player.X = at.X;
         data.Player.Y = at.Y;
         data.Player.Health = Player.Health.Current;
+        data.Player.HungerFraction = Player.Hunger is { } hunger ? hunger.State.Fraction : 1f;
 
         using FileAccess? file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Write);
         if (file == null)
@@ -170,6 +171,7 @@ public partial class SaveGame : Node
         List<string> warnings = SaveSerializer.RestoreLoadout(data.Player, Player.Inventory.Items, Player.Inventory.Equipment);
         foreach (string w in warnings) GD.PushWarning($"SaveGame: {w}");
         Player.Health?.SetCurrent(data.Player.Health);
+        Player.Hunger?.RestoreFraction(data.Player.HungerFraction);
         GetViewport().GetCamera2D()?.ResetSmoothing();
         Hud.Message(warnings.Count == 0 ? "Game loaded" : $"Game loaded ({warnings.Count} warning(s), see Output)");
     }

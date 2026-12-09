@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://src/Nodes/Player.cs" id="1_player"]
 [ext_resource type="Resource" path="res://resources/attacks/player_basic.tres" id="2_attack"]
@@ -14,6 +14,8 @@
 [ext_resource type="Resource" path="res://resources/items/leather_cap.tres" id="12_cap"]
 [ext_resource type="Script" path="res://src/Nodes/Visual/CharacterSprite.cs" id="13_sprite"]
 [ext_resource type="Resource" path="res://resources/characters/knight.tres" id="14_knight"]
+[ext_resource type="Script" path="res://src/Nodes/Survival/HungerController.cs" id="15_hunger"]
+[ext_resource type="Resource" path="res://resources/survival/hunger.tres" id="16_hungerdata"]
 
 [sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_feet"]
 points = PackedVector2Array(9.00, 0.00, 8.31, 1.72, 6.36, 3.18, 3.44, 4.16, 0.00, 4.50, -3.44, 4.16, -6.36, 3.18, -8.31, 1.72, -9.00, 0.00, -8.31, -1.72, -6.36, -3.18, -3.44, -4.16, -0.00, -4.50, 3.44, -4.16, 6.36, -3.18, 8.31, -1.72)
@@ -70,3 +72,7 @@ script = ExtResource("6_swing")
 script = ExtResource("8_inventory")
 Database = ExtResource("9_items")
 StartingItems = Array[ExtResource("10_itemdata")]([ExtResource("11_bread"), ExtResource("11_bread"), ExtResource("11_bread"), ExtResource("12_cap")])
+
+[node name="Hunger" type="Node" parent="."]
+script = ExtResource("15_hunger")
+Data = ExtResource("16_hungerdata")

@@ -9,7 +9,7 @@ public enum ItemCategory
 {
     /// <summary>Crafting/survival material (wood, flint, hide). No use yet.</summary>
     Material = 0,
-    /// <summary>Eaten/drunk: heals (more effects later).</summary>
+    /// <summary>Eaten/drunk: heals and/or restores hunger (more effects later).</summary>
     Consumable = 1,
     /// <summary>Worn or wielded in an <see cref="EquipSlot"/>; adds stat modifiers.</summary>
     Equipment = 2,
@@ -43,6 +43,8 @@ public sealed class ItemDef
     public int MaxStack { get; }
     /// <summary>Health restored when a consumable is used.</summary>
     public float HealAmount { get; }
+    /// <summary>Hunger restored when a consumable is used (0 = doesn't feed). See <c>Game.Core.Survival</c>.</summary>
+    public float HungerRestore { get; }
     /// <summary>Stat changes while equipped.</summary>
     public IReadOnlyList<StatModifier> Modifiers { get; }
 
@@ -57,7 +59,8 @@ public sealed class ItemDef
         int maxStack = 1,
         IEnumerable<StatModifier>? modifiers = null,
         float healAmount = 0f,
-        string description = "")
+        string description = "",
+        float hungerRestore = 0f)
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Item id must not be empty.", nameof(id));
         if (category == ItemCategory.Equipment && slot == EquipSlot.None)
@@ -69,6 +72,7 @@ public sealed class ItemDef
         Slot = category == ItemCategory.Equipment ? slot : EquipSlot.None;
         MaxStack = category == ItemCategory.Equipment ? 1 : Math.Max(1, maxStack);
         HealAmount = MathF.Max(0f, healAmount);
+        HungerRestore = float.IsFinite(hungerRestore) ? MathF.Max(0f, hungerRestore) : 0f;
         Modifiers = modifiers == null ? Array.Empty<StatModifier>() : new List<StatModifier>(modifiers);
     }
 }

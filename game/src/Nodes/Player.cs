@@ -74,6 +74,10 @@ public partial class Player : CharacterBody2D
 
     public bool IsDead { get; private set; }
 
+    /// <summary>The hunger meter (child node "Hunger"), or null if the scene has none.</summary>
+    public Survival.HungerController? Hunger => _hunger ??= GetNodeOrNull<Survival.HungerController>("Hunger");
+    private Survival.HungerController? _hunger;
+
     /// <summary>While true (e.g. during a door fade) movement input is ignored and attacks can't start.</summary>
     public bool InputLocked { get; set; }
     public bool IsAttacking => _attack.IsRunning;

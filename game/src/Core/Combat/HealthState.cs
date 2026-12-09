@@ -47,6 +47,24 @@ public sealed class HealthState
         return new DamageResult(true, dealt, false);
     }
 
+    /// <summary>
+    /// Damage that nothing blocks: it ignores invulnerability and doesn't start any (starvation, for example, must
+    /// still tick right after a hit). Armour is the caller's business and isn't applied either. No-op when dead or
+    /// amount &lt;= 0. Can kill.
+    /// </summary>
+    public DamageResult ApplyUnblockableDamage(float amount)
+    {
+        if (IsDead || !(amount > 0f) || !float.IsFinite(amount)) return DamageResult.Ignored;
+        float dealt = MathF.Min(amount, Current);
+        Current -= dealt;
+        if (Current <= 0f)
+        {
+            Current = 0f;
+            return new DamageResult(true, dealt, true);
+        }
+        return new DamageResult(true, dealt, false);
+    }
+
     /// <summary>Heals living targets up to <see cref="Max"/>. Returns the amount actually healed.</summary>
     public float Heal(float amount)
     {

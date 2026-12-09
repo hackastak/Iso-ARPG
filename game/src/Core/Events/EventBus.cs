@@ -27,6 +27,10 @@ public sealed record TalkedTo(string NpcId) : GameEvent;
 /// <summary>A chest was opened (loot is granted separately; pickups still raise <see cref="ItemPickedUp"/>).</summary>
 public sealed record ChestOpened(string ChestId, string AreaId) : GameEvent;
 
+/// <summary>The player's hunger level changed (a worse level as the meter drains, a better one after eating). Published by
+/// the <c>HungerController</c>; nothing subscribes yet (achievements, a status effect or an NPC remark could).</summary>
+public sealed record HungerLevelChanged(Survival.HungerLevel Previous, Survival.HungerLevel Level) : GameEvent;
+
 /// <summary>
 /// A small synchronous publish/subscribe hub. Subscribers get every event of the type they asked for (or a base type,
 /// e.g. <see cref="GameEvent"/> for all of them), in subscription order. Publishing while handling is fine (the
