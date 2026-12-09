@@ -92,7 +92,7 @@ vendors the files and rebuilds `audio_library.tres`. The window itself reuses `i
 
 ## Saves
 
-No save change: crafted items are ordinary bag items (save v7 stores them like any other), and recipes have no saved
+No save change: crafted items are ordinary bag items (saves store them like any other item), and recipes have no saved
 state because nothing unlocks them yet.
 
 ## Known limits

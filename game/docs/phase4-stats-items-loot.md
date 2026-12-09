@@ -41,14 +41,14 @@ whole whenever gear changes.
 
 - `ItemData` (one `.tres` per item in `resources/items/`): `Id` (stored in saves; don't rename once saves exist),
   name, description, `Category` (Material / Consumable / Equipment), `Slot` (MainHand, OffHand, Head, Body, Hands,
-  Feet), `MaxStack`, `HealAmount`, `Modifiers` (a list of `StatModifierData`: stat, Flat/Percent, value), and a
+  Feet), `MaxStack`, `HealAmount`, `HungerRestore` (hunger.md), `Modifiers` (a list of `StatModifierData`: stat, Flat/Percent, value), and a
   placeholder `IconColor` + `ShortName`.
 - `ItemDatabase` (`resources/items/item_database.tres`) lists every item. Saves store ids and use this to find the
   item again. `tools/check_scenes.py` fails if an item `.tres` is missing from it.
 - Core: `ItemDef` / `ItemCatalog` (id -> item), `Inventory` (24 slots, stacking, move/merge/swap),
   `Equipment` (one item per slot), `ItemActions` (equip from bag with swap-back, unequip into bag, consume).
 
-Sample items (medieval survival): bread, dried meat (food); firewood, flint (materials, no use yet); rusty sword,
+Sample items (medieval survival): bread, dried meat (food: they heal and restore hunger, see hunger.md); firewood, flint (materials, no use yet); rusty sword,
 iron sword (main hand), wooden shield (off hand), leather cap, gambeson, leather gloves, leather boots.
 
 The player starts with 3 bread and a leather cap in the bag (`Player.tscn` > Inventory > StartingItems).

@@ -19,6 +19,7 @@ scene), plus `ClickMarker` (the ground ring).
 | E | Interact (unchanged: item, then the door/dock you stand on, then the nearest NPC or chest) |
 | I / C / J / T / O | Inventory, crafting, journal, cycle the tracked quest, sound window |
 | F5 / F9 / R | Quick save / quick load / restart after dying |
+| F6 / Shift+F6 / F7 | Hunger debug keys, debug builds only (lower by 25 / empty / refill; see hunger.md) |
 | N | Debug nav overlay: while it is on, left click is the path probe's and does nothing else |
 | Mouse wheel | Zoom |
 

@@ -1,4 +1,4 @@
-# Loot pass: enemy stats, rarity tiers and affixes (save v7)
+# Loot pass: enemy stats, rarity tiers and affixes (save v7; the save is v8 now, see hunger.md)
 
 Three things changed together:
 
