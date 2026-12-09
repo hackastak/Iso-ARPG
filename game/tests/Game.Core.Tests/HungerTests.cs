@@ -422,18 +422,18 @@ public class HungerTests
         Assert.Equal(new HungerLevelChanged(HungerLevel.Hungry, HungerLevel.Starving), got);
     }
 
-    // --- save v8 ---------------------------------------------------------------------------------------------
+    // --- save v8 (the format is v9 now; the camp tests cover that step) ---------------------------------------------------------------------------------------------
 
     [Fact]
-    public void Save_IsVersion8_AndKeepsHunger()
+    public void Save_KeepsHunger_SinceVersion8()
     {
-        Assert.Equal(8, SaveSerializer.CurrentVersion);
+        Assert.True(SaveSerializer.CurrentVersion >= 8);
         var data = new SaveGameData { Area = "village" };
         data.Player.HungerFraction = 0.25f;
         string json = SaveSerializer.ToJson(data);
         Assert.Contains("\"hungerFraction\": 0.25", json);
         Assert.True(SaveSerializer.TryFromJson(json, out SaveGameData? back, out string err), err);
-        Assert.Equal(8, back!.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, back!.Version);
         Assert.Equal(0.25f, back.Player.HungerFraction);
     }
 
@@ -447,7 +447,7 @@ public class HungerTests
         Assert.True(SaveSerializer.TryFromJson(v7, out SaveGameData? d, out string err), err);
         List<string> notes = SaveSerializer.Migrate(d!, "village", _ => true);
         Assert.Contains(notes, n => n.Contains("v8") && n.Contains("hunger"));
-        Assert.Equal(8, d!.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d!.Version);
         Assert.Equal(1f, d.Player.HungerFraction);
         Assert.Equal(50f, d.Player.Health);
     }
@@ -457,7 +457,7 @@ public class HungerTests
     {
         Assert.True(SaveSerializer.TryFromJson("""{ "version": 1, "player": { "x": 1, "y": 2, "health": 80 } }""", out SaveGameData? d, out _));
         SaveSerializer.Migrate(d!, "village");
-        Assert.Equal(8, d!.Version);
+        Assert.Equal(SaveSerializer.CurrentVersion, d!.Version);
         Assert.Equal(1f, d.Player.HungerFraction);
     }
 
@@ -465,7 +465,7 @@ public class HungerTests
     public void AV8Save_KeepsItsHungerThroughMigrate()
     {
         Assert.True(SaveSerializer.TryFromJson("""{ "version": 8, "area": "village", "player": { "hungerFraction": 0.1 } }""", out SaveGameData? d, out _));
-        Assert.Empty(SaveSerializer.Migrate(d!, "village", _ => true));
+        Assert.DoesNotContain(SaveSerializer.Migrate(d!, "village", _ => true), n => n.Contains("hunger"));
         Assert.Equal(0.1f, d!.Player.HungerFraction);
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Game.Core.Camp;
 using Game.Core.Save;
 
 namespace Game.Core.World;
@@ -44,15 +45,52 @@ public sealed class AreaState
 /// Run state of the whole world (engine-free): the current area and each area's <see cref="AreaState"/>.
 /// Defeated enemies stay defeated (no respawn rule yet); ground items stay where they were dropped.
 /// Persistent objects (opened chests, ...) live in <see cref="Object"/>, keyed by area id + object id, and are saved
-/// separately from per-area state (save v5).
+/// separately from per-area state (save v5). Camps the player set up live in <see cref="Camps"/> (save v9).
 /// </summary>
 public sealed class WorldState
 {
     private readonly Dictionary<string, AreaState> _areas = new();
     private readonly Dictionary<string, ObjectState> _objects = new(StringComparer.Ordinal);
+    private readonly List<CampSpot> _camps = new();
 
     public string CurrentArea { get; set; } = "";
     public IReadOnlyDictionary<string, AreaState> Areas => _areas;
+    /// <summary>The camps the player has set up, oldest first.</summary>
+    public IReadOnlyList<CampSpot> Camps => _camps;
+
+    /// <summary>The camps in one area.</summary>
+    public IEnumerable<CampSpot> CampsIn(string areaId) => _camps.Where(c => c.AreaId == areaId);
+
+    /// <summary>
+    /// Sets up a camp. At most <paramref name="maxCamps"/> exist: the oldest ones beyond that are removed (with a limit of 1 the
+    /// camp simply moves). Returns the camps that were removed. A spot with no area or a non-finite position is ignored.
+    /// </summary>
+    public List<CampSpot> PlaceCamp(CampSpot spot, int maxCamps)
+    {
+        var removed = new List<CampSpot>();
+        if (string.IsNullOrEmpty(spot.AreaId) || !float.IsFinite(spot.X) || !float.IsFinite(spot.Y)) return removed;
+        _camps.Add(spot);
+        int limit = Math.Max(1, maxCamps);
+        while (_camps.Count > limit)
+        {
+            removed.Add(_camps[0]);
+            _camps.RemoveAt(0);
+        }
+        return removed;
+    }
+
+    public List<CampSaveData> CampsToSave()
+        => _camps.Select(c => new CampSaveData { Area = c.AreaId, X = c.X, Y = c.Y }).ToList();
+
+    /// <summary>Replaces the camps with saved ones (blank areas and non-finite positions are skipped; no limit is applied here).</summary>
+    public void LoadCamps(IEnumerable<CampSaveData?>? saved)
+    {
+        _camps.Clear();
+        if (saved == null) return;
+        foreach (CampSaveData? c in saved)
+            if (c != null && !string.IsNullOrEmpty(c.Area) && float.IsFinite(c.X) && float.IsFinite(c.Y))
+                _camps.Add(new CampSpot(c.Area, c.X, c.Y));
+    }
 
     /// <summary>The state of an area, created empty on first use.</summary>
     public AreaState Area(string id)
@@ -122,10 +160,11 @@ public sealed class WorldState
     }
 
     public static WorldState FromSave(string currentArea, Dictionary<string, AreaSaveData>? areas,
-        Dictionary<string, ObjectSaveData>? objects = null)
+        Dictionary<string, ObjectSaveData>? objects = null, List<CampSaveData>? camps = null)
     {
         var w = new WorldState { CurrentArea = currentArea ?? "" };
         w.LoadObjects(objects);
+        w.LoadCamps(camps);
         if (areas == null) return w;
         foreach ((string id, AreaSaveData a) in areas)
         {

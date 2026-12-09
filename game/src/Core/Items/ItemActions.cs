@@ -26,6 +26,16 @@ public static class ItemActions
         return true;
     }
 
+    /// <summary>Uses up one placeable item (a camp kit) from a slot after it was set up. Returns its definition, or null if the slot
+    /// holds nothing placeable.</summary>
+    public static ItemDef? UsePlaceable(Inventory inventory, int slot)
+    {
+        if (inventory[slot] is not { } stack || !inventory.Catalog.TryGet(stack.ItemId, out ItemDef def) || !def.IsPlaceable)
+            return null;
+        inventory.TakeAt(slot, 1);
+        return def;
+    }
+
     /// <summary>Uses up one consumable from a slot. Returns its definition (for the heal amount), or null if not consumable.</summary>
     public static ItemDef? Consume(Inventory inventory, int slot)
     {

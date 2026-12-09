@@ -11,7 +11,7 @@ public enum ObjectiveKind
     ReachArea = 1,
     /// <summary>Pick up <see cref="ObjectiveDef.Count"/> of item <see cref="ObjectiveDef.Target"/> (pickups after the quest starts).</summary>
     CollectItem = 2,
-    /// <summary>Talk to NPC <see cref="ObjectiveDef.Target"/>. Defined for dialogue later; nothing publishes it yet.</summary>
+    /// <summary>Talk to NPC <see cref="ObjectiveDef.Target"/>. Counted when the player starts a conversation with that NPC (<see cref="Events.TalkedTo"/>, published by the dialogue controller).</summary>
     TalkTo = 3,
 }
 

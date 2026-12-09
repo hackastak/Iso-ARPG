@@ -47,9 +47,13 @@ public sealed class ItemDef
     public float HungerRestore { get; }
     /// <summary>Stat changes while equipped.</summary>
     public IReadOnlyList<StatModifier> Modifiers { get; }
+    /// <summary>The crafting station id using this item (right-click in the bag) sets up in the world, e.g. "campfire"; empty = it
+    /// places nothing. See <c>Game.Core.Camp</c> and docs/camp.md.</summary>
+    public string PlacesStation { get; }
 
     public bool IsEquipment => Category == ItemCategory.Equipment;
     public bool IsConsumable => Category == ItemCategory.Consumable;
+    public bool IsPlaceable => PlacesStation.Length > 0;
 
     public ItemDef(
         string id,
@@ -60,7 +64,8 @@ public sealed class ItemDef
         IEnumerable<StatModifier>? modifiers = null,
         float healAmount = 0f,
         string description = "",
-        float hungerRestore = 0f)
+        float hungerRestore = 0f,
+        string placesStation = "")
     {
         if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("Item id must not be empty.", nameof(id));
         if (category == ItemCategory.Equipment && slot == EquipSlot.None)
@@ -73,6 +78,7 @@ public sealed class ItemDef
         MaxStack = category == ItemCategory.Equipment ? 1 : Math.Max(1, maxStack);
         HealAmount = MathF.Max(0f, healAmount);
         HungerRestore = float.IsFinite(hungerRestore) ? MathF.Max(0f, hungerRestore) : 0f;
+        PlacesStation = (placesStation ?? "").Trim();
         Modifiers = modifiers == null ? Array.Empty<StatModifier>() : new List<StatModifier>(modifiers);
     }
 }

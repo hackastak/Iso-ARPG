@@ -54,6 +54,7 @@ public static class ItemText
         lines.AddRange(AffixLines(roll));
         if (def.HealAmount > 0f) lines.Add($"Restores {StatText.Number(def.HealAmount)} health");
         if (def.HungerRestore > 0f) lines.Add(Survival.HungerText.TooltipLine(def.HungerRestore));
+        if (def.IsPlaceable) lines.Add("Right-click to set it up here");
         if (def.MaxStack > 1) lines.Add($"Stacks to {def.MaxStack}");
         if (!string.IsNullOrWhiteSpace(def.Description)) lines.Add(def.Description.Trim());
         return lines;

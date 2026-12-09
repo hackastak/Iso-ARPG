@@ -30,6 +30,11 @@ public partial class ItemData : Resource
     /// <summary>Stat changes while equipped.</summary>
     [Export] public Godot.Collections.Array<StatModifierData> Modifiers { get; set; } = new();
 
+    [ExportGroup("Placing")]
+    /// <summary>Crafting station id this item sets up in the world when used from the bag (e.g. "campfire" for a camp kit); empty =
+    /// not placeable. Must match <c>CampData.StationId</c> today (the only placeable thing is the camp).</summary>
+    [Export] public string PlacesStation { get; set; } = "";
+
     [ExportGroup("Placeholder look")]
     [Export] public Color IconColor { get; set; } = new(0.7f, 0.7f, 0.7f);
     /// <summary>Up to ~4 letters drawn on the slot icon. Empty = first three letters of the name.</summary>
@@ -51,5 +56,6 @@ public partial class ItemData : Resource
         Modifiers.Where(m => m != null).Select(m => m.ToCore()),
         HealAmount,
         Description,
-        HungerRestore);
+        HungerRestore,
+        PlacesStation);
 }

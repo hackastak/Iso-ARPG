@@ -6,7 +6,7 @@ namespace Game.Core.Save;
 /// Everything a save file holds. Plain properties so System.Text.Json can read/write it; see
 /// <see cref="SaveSerializer"/> for the format and versioning. Items are stored by id, plus (v7+) an optional
 /// <see cref="ItemRollSaveData"/> with the instance's rarity and rolled affixes; a missing roll is a plain (Common) item.
-/// The player's hunger is saved as a fraction (v8+).
+/// The player's hunger is saved as a fraction (v8+). Placed camps are saved by area and area-local position (v9+).
 /// </summary>
 public sealed class SaveGameData
 {
@@ -30,6 +30,17 @@ public sealed class SaveGameData
     public Dictionary<string, ObjectSaveData> Objects { get; set; } = new();
     /// <summary>Id of the quest the player is tracking (v6+); empty = none (older saves; the first active quest is tracked on load).</summary>
     public string TrackedQuest { get; set; } = "";
+    /// <summary>Camps the player has set up (v9+), each in an area's own pixel coordinates. Today at most one (placing again moves it).
+    /// Empty in older saves.</summary>
+    public List<CampSaveData> Camps { get; set; } = new();
+}
+
+/// <summary>A placed camp (v9+): the area id and the position in that area's own pixel coordinates.</summary>
+public sealed class CampSaveData
+{
+    public string Area { get; set; } = "";
+    public float X { get; set; }
+    public float Y { get; set; }
 }
 
 public sealed class QuestSaveData

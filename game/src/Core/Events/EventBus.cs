@@ -21,7 +21,8 @@ public sealed record ItemCrafted(string RecipeId, string ItemId, int Count) : Ga
 /// <summary>The current area changed to <paramref name="AreaId"/> (walking across a join, a door, a trip, a load or a new game).</summary>
 public sealed record EnteredArea(string AreaId) : GameEvent;
 
-/// <summary>The player talked to an NPC. Defined for dialogue later; nothing publishes it yet.</summary>
+/// <summary>The player talked to an NPC. Published by <c>DialogueController.Start</c> when a conversation opens; the quest
+/// tracker (TalkTo objectives) and the audio director (the opening cue) subscribe.</summary>
 public sealed record TalkedTo(string NpcId) : GameEvent;
 
 /// <summary>A chest was opened (loot is granted separately; pickups still raise <see cref="ItemPickedUp"/>).</summary>
@@ -30,6 +31,14 @@ public sealed record ChestOpened(string ChestId, string AreaId) : GameEvent;
 /// <summary>The player's hunger level changed (a worse level as the meter drains, a better one after eating). Published by
 /// the <c>HungerController</c>; nothing subscribes yet (achievements, a status effect or an NPC remark could).</summary>
 public sealed record HungerLevelChanged(Survival.HungerLevel Previous, Survival.HungerLevel Level) : GameEvent;
+
+/// <summary>The player set up a camp in <paramref name="AreaId"/> (possibly moving the old one). Published by the
+/// <c>CampController</c>; nothing subscribes yet.</summary>
+public sealed record CampPlaced(string AreaId) : GameEvent;
+
+/// <summary>The player rested at a camp (which also saves the game). <paramref name="Healed"/> is the health restored (0 when
+/// there was nothing to heal or the cooldown was running). Nothing subscribes yet.</summary>
+public sealed record RestedAtCamp(string AreaId, float Healed) : GameEvent;
 
 /// <summary>
 /// A small synchronous publish/subscribe hub. Subscribers get every event of the type they asked for (or a base type,

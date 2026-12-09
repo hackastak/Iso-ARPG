@@ -14,10 +14,10 @@ namespace Game.Core.Save;
 public static class SaveSerializer
 {
     /// <summary>
-    /// 8: the hunger meter (<see cref="PlayerSaveData.HungerFraction"/>). 7: item rarity and rolled affixes per item instance. 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
+    /// 9: placed camps (<see cref="SaveGameData.Camps"/>). 8: the hunger meter (<see cref="PlayerSaveData.HungerFraction"/>). 7: item rarity and rolled affixes per item instance. 6: the tracked quest. 5: opened world objects (chests). 4: dialogue flags. 3: quest state. 2: current area and per-area world state. Older saves load and are migrated by
     /// <see cref="Migrate"/>.
     /// </summary>
-    public const int CurrentVersion = 8;
+    public const int CurrentVersion = 9;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -74,6 +74,7 @@ public static class SaveSerializer
         data.Flags ??= new List<string>();
         data.Objects ??= new Dictionary<string, ObjectSaveData>();
         data.TrackedQuest ??= "";
+        data.Camps ??= new List<CampSaveData>();
         return true;
     }
 
@@ -81,7 +82,7 @@ public static class SaveSerializer
     /// Brings a parsed save up to <see cref="CurrentVersion"/>. v1 (player only, one level) becomes a v2 save in
     /// <paramref name="startArea"/> (where the old single map now lives) with no world state, which is exactly how v1
     /// loaded: every enemy back, nothing on the ground. v2 becomes v3 with no quests started (quests that start on
-    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened; v5 becomes v6 with no quest tracked (the first active one is tracked on load); v6 becomes v7 with every item plain (Common: no rolls). Also repairs a v2 save whose area no longer exists
+    /// entering an area then start the next time the player enters it); v3 becomes v4 with no flags set; v4 becomes v5 with no objects opened; v5 becomes v6 with no quest tracked (the first active one is tracked on load); v6 becomes v7 with every item plain (Common: no rolls); v7 becomes v8 with the hunger meter full; v8 becomes v9 with no camps set up. Also repairs a v2 save whose area no longer exists
     /// (<paramref name="areaExists"/>): it moves to the start area and the position is dropped (NaN) so the caller
     /// places the player at that map's start. Returns what was changed, for the log.
     /// </summary>
@@ -94,6 +95,7 @@ public static class SaveSerializer
         data.Flags ??= new List<string>();
         data.Objects ??= new Dictionary<string, ObjectSaveData>();
         data.TrackedQuest ??= "";
+        data.Camps ??= new List<CampSaveData>();
         if (data.Version < 2)
         {
             notes.Add($"Migrated a v{data.Version} save: area set to '{startArea}', no world state.");
@@ -143,6 +145,12 @@ public static class SaveSerializer
             data.Player ??= new PlayerSaveData();
             data.Player.HungerFraction = 1f;
             data.Version = 8;
+        }
+        if (data.Version < 9)
+        {
+            notes.Add($"Migrated a v{data.Version} save to v9: no camps set up.");
+            data.Camps.Clear();
+            data.Version = 9;
         }
         if (string.IsNullOrEmpty(data.Area))
         {
