@@ -32,6 +32,7 @@ public static class CueIds
     public const string InventoryClose = "inventory_close";
     public const string JournalOpen = "journal_open";
     public const string JournalClose = "journal_close";
+    public const string CraftItem = "craft_item";
     public const string UiClick = "ui_click";
 
     /// <summary>Every id above (the shipped library must define all of them).</summary>
@@ -39,6 +40,6 @@ public static class CueIds
     {
         PlayerSwing, EnemySwing, HitEnemy, PlayerHurt, EnemyDeath, Footstep, FootstepDeck, FootstepInterior, ItemPickup,
         ChestOpen, DoorOpen, DoorClose, TravelDepart, TravelArrive, DialogueOpen, DialogueAdvance, QuestStart,
-        QuestProgress, QuestComplete, InventoryOpen, InventoryClose, JournalOpen, JournalClose, UiClick,
+        QuestProgress, QuestComplete, InventoryOpen, InventoryClose, JournalOpen, JournalClose, CraftItem, UiClick,
     };
 }

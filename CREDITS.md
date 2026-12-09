@@ -45,17 +45,17 @@ before publishing the source). Never commit the downloaded zips (`~/Developer/GO
 The files are copied out of the zips by `tools/gen_gridwright_resources.py` (only 2x; no 1x, 3x, Preview or
 per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about 0.3 MB each).
 
-## Sound and music (free, CC0, $0; added with GD-17 and GD-19)
+## Sound and music (free, CC0, $0; added with GD-17 and GD-19, plus the crafting cue)
 
 Everything here downloads without an account or payment and is CC0 (public domain): no attribution is required, but
 credit is appreciated, so the game's credits screen (not built yet) should say "Sound effects by Kenney (kenney.nl)" and
 "Music by RandomMind (opengameart.org)". The Kenney licence texts are copied next to the files as `LICENSE.txt`.
-`tools/gen_audio_resources.py` copies only the files the sound cues use (63 of the roughly 390 in the four packs) and writes the Godot
+`tools/gen_audio_resources.py` copies only the files the sound cues use (65 of the roughly 390 in the four packs) and writes the Godot
 resources; how the cues and tracks fit together is in `game/docs/audio.md`.
 
 | Pack / track | Author | License | Price | Attribution | Link | Files (folder) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Kenney "RPG Audio" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/rpg-audio | 22 files in `game/audio/sfx/kenney_rpg_audio/` (door, chest creak, cloth/belt/book, leather and coin handling, knife slice) |
+| Kenney "RPG Audio" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/rpg-audio | 24 files in `game/audio/sfx/kenney_rpg_audio/` (door, chest creak, cloth/belt/book, leather and coin handling, knife slice, chop and metal latch for the crafting sound) |
 | Kenney "Impact Sounds" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/impact-sounds | 31 files in `game/audio/sfx/kenney_impact_sounds/` (grass and wood footsteps, punch/soft hits, plank and wood bumps) |
 | Kenney "Interface Sounds" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/interface-sounds | 6 files in `game/audio/sfx/kenney_interface_sounds/` (click, select, pluck) |
 | Kenney "Music Jingles" | Kenney Vleugels (kenney.nl) | CC0 1.0 | $0 | Not required (appreciated) | https://kenney.nl/assets/music-jingles | 4 files in `game/audio/sfx/kenney_music_jingles/` (quest start and complete) |

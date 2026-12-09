@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AudioLibraryData" load_steps=91 format=3]
+[gd_resource type="Resource" script_class="AudioLibraryData" load_steps=94 format=3]
 
 [ext_resource type="Script" path="res://src/Data/AudioLibraryData.cs" id="1_lib"]
 [ext_resource type="Script" path="res://src/Data/SfxData.cs" id="2_sfx"]
@@ -48,29 +48,31 @@
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/beltHandle2.ogg" id="s_43"]
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/bookClose.ogg" id="s_44"]
 [ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/bookOpen.ogg" id="s_45"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth2.ogg" id="s_46"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth3.ogg" id="s_47"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt.ogg" id="s_48"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt2.ogg" id="s_49"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak1.ogg" id="s_50"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak2.ogg" id="s_51"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak3.ogg" id="s_52"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_1.ogg" id="s_53"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_2.ogg" id="s_54"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_3.ogg" id="s_55"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_4.ogg" id="s_56"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_1.ogg" id="s_57"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_2.ogg" id="s_58"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleCoins2.ogg" id="s_59"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather.ogg" id="s_60"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather2.ogg" id="s_61"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice.ogg" id="s_62"]
-[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice2.ogg" id="s_63"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/chop.ogg" id="s_46"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth2.ogg" id="s_47"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/cloth3.ogg" id="s_48"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt.ogg" id="s_49"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/clothBelt2.ogg" id="s_50"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak1.ogg" id="s_51"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak2.ogg" id="s_52"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/creak3.ogg" id="s_53"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_1.ogg" id="s_54"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_2.ogg" id="s_55"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_3.ogg" id="s_56"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorClose_4.ogg" id="s_57"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_1.ogg" id="s_58"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/doorOpen_2.ogg" id="s_59"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleCoins2.ogg" id="s_60"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather.ogg" id="s_61"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/handleSmallLeather2.ogg" id="s_62"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice.ogg" id="s_63"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/knifeSlice2.ogg" id="s_64"]
+[ext_resource type="AudioStream" path="res://audio/sfx/kenney_rpg_audio/metalLatch.ogg" id="s_65"]
 
 [sub_resource type="Resource" id="Resource_player_swing"]
 script = ExtResource("2_sfx")
 Id = "player_swing"
-Streams = Array[AudioStream]([ExtResource("s_62"), ExtResource("s_63")])
+Streams = Array[AudioStream]([ExtResource("s_63"), ExtResource("s_64")])
 VolumeDb = -4.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.92
@@ -81,7 +83,7 @@ MaxDistance = 800.0
 [sub_resource type="Resource" id="Resource_enemy_swing"]
 script = ExtResource("2_sfx")
 Id = "enemy_swing"
-Streams = Array[AudioStream]([ExtResource("s_62"), ExtResource("s_63")])
+Streams = Array[AudioStream]([ExtResource("s_63"), ExtResource("s_64")])
 VolumeDb = -6.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.72
@@ -162,7 +164,7 @@ MaxDistance = 600.0
 [sub_resource type="Resource" id="Resource_item_pickup"]
 script = ExtResource("2_sfx")
 Id = "item_pickup"
-Streams = Array[AudioStream]([ExtResource("s_60"), ExtResource("s_61"), ExtResource("s_59")])
+Streams = Array[AudioStream]([ExtResource("s_61"), ExtResource("s_62"), ExtResource("s_60")])
 VolumeDb = 9.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -174,7 +176,7 @@ MaxDistance = 800.0
 [sub_resource type="Resource" id="Resource_chest_open"]
 script = ExtResource("2_sfx")
 Id = "chest_open"
-Streams = Array[AudioStream]([ExtResource("s_50"), ExtResource("s_51"), ExtResource("s_52")])
+Streams = Array[AudioStream]([ExtResource("s_51"), ExtResource("s_52"), ExtResource("s_53")])
 VolumeDb = 0.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -186,7 +188,7 @@ MaxDistance = 800.0
 [sub_resource type="Resource" id="Resource_door_open"]
 script = ExtResource("2_sfx")
 Id = "door_open"
-Streams = Array[AudioStream]([ExtResource("s_57"), ExtResource("s_58")])
+Streams = Array[AudioStream]([ExtResource("s_58"), ExtResource("s_59")])
 VolumeDb = -1.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -198,7 +200,7 @@ MaxDistance = 800.0
 [sub_resource type="Resource" id="Resource_door_close"]
 script = ExtResource("2_sfx")
 Id = "door_close"
-Streams = Array[AudioStream]([ExtResource("s_53"), ExtResource("s_54"), ExtResource("s_55"), ExtResource("s_56")])
+Streams = Array[AudioStream]([ExtResource("s_54"), ExtResource("s_55"), ExtResource("s_56"), ExtResource("s_57")])
 VolumeDb = -5.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -233,7 +235,7 @@ Positional = false
 [sub_resource type="Resource" id="Resource_dialogue_open"]
 script = ExtResource("2_sfx")
 Id = "dialogue_open"
-Streams = Array[AudioStream]([ExtResource("s_46"), ExtResource("s_47")])
+Streams = Array[AudioStream]([ExtResource("s_47"), ExtResource("s_48")])
 VolumeDb = 4.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -304,7 +306,7 @@ Positional = false
 [sub_resource type="Resource" id="Resource_inventory_close"]
 script = ExtResource("2_sfx")
 Id = "inventory_close"
-Streams = Array[AudioStream]([ExtResource("s_48"), ExtResource("s_49")])
+Streams = Array[AudioStream]([ExtResource("s_49"), ExtResource("s_50")])
 VolumeDb = 3.0
 VolumeVarianceDb = 1.0
 PitchMin = 0.95
@@ -340,6 +342,19 @@ Cooldown = 0.1
 MaxVoices = 1
 Positional = false
 
+[sub_resource type="Resource" id="Resource_craft_item"]
+script = ExtResource("2_sfx")
+Id = "craft_item"
+Streams = Array[AudioStream]([ExtResource("s_46"), ExtResource("s_65")])
+VolumeDb = -3.0
+VolumeVarianceDb = 1.0
+PitchMin = 0.95
+PitchMax = 1.05
+Bus = 1
+Cooldown = 0.08
+MaxVoices = 2
+Positional = false
+
 [sub_resource type="Resource" id="Resource_ui_click"]
 script = ExtResource("2_sfx")
 Id = "ui_click"
@@ -355,7 +370,7 @@ Positional = false
 
 [resource]
 script = ExtResource("1_lib")
-Cues = Array[ExtResource("2_sfx")]([SubResource("Resource_player_swing"), SubResource("Resource_enemy_swing"), SubResource("Resource_hit_enemy"), SubResource("Resource_player_hurt"), SubResource("Resource_enemy_death"), SubResource("Resource_footstep"), SubResource("Resource_footstep_deck"), SubResource("Resource_footstep_interior"), SubResource("Resource_item_pickup"), SubResource("Resource_chest_open"), SubResource("Resource_door_open"), SubResource("Resource_door_close"), SubResource("Resource_travel_depart"), SubResource("Resource_travel_arrive"), SubResource("Resource_dialogue_open"), SubResource("Resource_dialogue_advance"), SubResource("Resource_quest_start"), SubResource("Resource_quest_progress"), SubResource("Resource_quest_complete"), SubResource("Resource_inventory_open"), SubResource("Resource_inventory_close"), SubResource("Resource_journal_open"), SubResource("Resource_journal_close"), SubResource("Resource_ui_click")])
+Cues = Array[ExtResource("2_sfx")]([SubResource("Resource_player_swing"), SubResource("Resource_enemy_swing"), SubResource("Resource_hit_enemy"), SubResource("Resource_player_hurt"), SubResource("Resource_enemy_death"), SubResource("Resource_footstep"), SubResource("Resource_footstep_deck"), SubResource("Resource_footstep_interior"), SubResource("Resource_item_pickup"), SubResource("Resource_chest_open"), SubResource("Resource_door_open"), SubResource("Resource_door_close"), SubResource("Resource_travel_depart"), SubResource("Resource_travel_arrive"), SubResource("Resource_dialogue_open"), SubResource("Resource_dialogue_advance"), SubResource("Resource_quest_start"), SubResource("Resource_quest_progress"), SubResource("Resource_quest_complete"), SubResource("Resource_inventory_open"), SubResource("Resource_inventory_close"), SubResource("Resource_journal_open"), SubResource("Resource_journal_close"), SubResource("Resource_craft_item"), SubResource("Resource_ui_click")])
 DefaultCombatMusic = ExtResource("3_combat")
 CombatHoldSeconds = 5.0
 CombatEnterDelay = 0.3

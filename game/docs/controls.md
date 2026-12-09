@@ -17,7 +17,7 @@ scene), plus `ClickMarker` (the ground ring).
 | Left click on an NPC, chest, item, door or dock | Walk there, then do what E would do there |
 | Shift + left click (hold) | Attack toward the cursor without moving |
 | E | Interact (unchanged: item, then the door/dock you stand on, then the nearest NPC or chest) |
-| I / J / T / O | Inventory, journal, cycle the tracked quest, sound window |
+| I / C / J / T / O | Inventory, crafting, journal, cycle the tracked quest, sound window |
 | F5 / F9 / R | Quick save / quick load / restart after dying |
 | N | Debug nav overlay: while it is on, left click is the path probe's and does nothing else |
 | Mouse wheel | Zoom |

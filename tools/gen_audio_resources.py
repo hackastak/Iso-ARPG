@@ -62,6 +62,7 @@ CUES = [
     dict(id="inventory_close", streams=[("rpg", "clothBelt.ogg"), ("rpg", "clothBelt2.ogg")], vol=3.0, var=1.0, pitch=(0.95, 1.05), cd=0.1, voices=1, ui=True, positional=False),
     dict(id="journal_open", streams=[("rpg", "bookOpen.ogg")], vol=9.0, var=1.0, pitch=(0.95, 1.05), cd=0.1, voices=1, ui=True, positional=False),
     dict(id="journal_close", streams=[("rpg", "bookClose.ogg")], vol=-5.0, var=1.0, pitch=(0.95, 1.05), cd=0.1, voices=1, ui=True, positional=False),
+    dict(id="craft_item", streams=[("rpg", "chop.ogg"), ("rpg", "metalLatch.ogg")], vol=-3.0, var=1.0, pitch=(0.95, 1.05), cd=0.08, voices=2, ui=True, positional=False),
     dict(id="ui_click", streams=[("ui", "click_001.ogg"), ("ui", "select_003.ogg")], vol=0.0, var=0.5, pitch=(0.95, 1.05), cd=0.03, voices=2, ui=True, positional=False),
 ]
 

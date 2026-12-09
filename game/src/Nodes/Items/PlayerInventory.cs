@@ -154,7 +154,7 @@ public partial class PlayerInventory : Node
             }
             return;
         }
-        Hud.Message($"{def.Name}: nothing to do with it yet (crafting comes later)");
+        Hud.Message($"{def.Name}: nothing to do with it yet");
     }
 
     /// <summary>Equips the item in a bag slot (used when it is dropped onto an equipment slot).</summary>

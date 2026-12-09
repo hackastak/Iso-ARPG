@@ -141,6 +141,7 @@ from the page) are in `~/Developer/GODOT/assets/audio-gd19/`; `tools/gen_audio_r
 | `quest_start` / `quest_progress` / `quest_complete` | the quest toast shows | `QuestTracker` |
 | `inventory_open` / `inventory_close` | I toggles the bag | `InventoryPanel` |
 | `journal_open` / `journal_close` | J toggles the journal | `JournalPanel` |
+| `craft_item` | a craft succeeds (Kenney `chop` and `metalLatch`, mean about -19 dB, set to -3 dB on the UI bus) | `CraftingPanel` |
 | `ui_click` | the sound window opens/closes, an SFX slider is released | `AudioOptionsPanel` |
 
 Footsteps: `AreaData.FootstepCue` picks the area's cue ("" = `footstep`; the three interiors use `footstep_interior`),

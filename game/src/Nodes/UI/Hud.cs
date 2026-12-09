@@ -6,7 +6,7 @@ namespace Game.Nodes.UI;
 /// <summary>
 /// Minimal HUD (built in code, no theme): player health bar top-left, a "you died" panel with restart on R,
 /// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
-/// <see cref="Toast"/>, the tracked objective's line and compass (<see cref="ObjectiveHud"/>), a controls hint, the <see cref="InventoryPanel"/> (I) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
+/// <see cref="Toast"/>, the tracked objective's line and compass (<see cref="ObjectiveHud"/>), a controls hint, the <see cref="InventoryPanel"/> (I), the <see cref="CraftingPanel"/> (C) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -181,7 +181,7 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD / left-click move, attack, use   Shift+click attack in place   Space attack   E interact   I inventory   J journal   T track quest   O sound   F5 save   F9 load",
+                Text = "WASD / left-click move, attack, use   Shift+click attack in place   Space attack   E interact   I inventory   C crafting   J journal   T track quest   O sound   F5 save   F9 load",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
@@ -223,6 +223,13 @@ public partial class Hud : CanvasLayer
         journal.GrowVertical = Control.GrowDirection.Both;
         journal.OffsetRight = -16;
         root.AddChild(journal);
+
+        // Crafting window (C), docked left; hidden until opened. Recipes come from resources/crafting/recipe_library.tres.
+        var crafting = new CraftingPanel { Player = Player ?? GetTree().GetFirstNodeInGroup("player") as Player };
+        crafting.SetAnchorsPreset(Control.LayoutPreset.CenterLeft);
+        crafting.GrowVertical = Control.GrowDirection.Both;
+        crafting.OffsetLeft = 16;
+        root.AddChild(crafting);
 
         // Volume window (O), centred; hidden until opened. Settings live in user://settings.cfg, not in saves.
         var optionsCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
