@@ -22,6 +22,8 @@ Events (`GameEvent` records, `src/Core/Events/EventBus.cs`):
 | `ChestOpened` | `Chest` (when a chest is opened; see `chests.md`) | chest id and area id |
 | `ItemCrafted` | `CraftingPanel` (after a successful craft; see `crafting.md`) | recipe id, output item id and total count |
 | `HungerLevelChanged` | `HungerController` (see `hunger.md`) | previous and new hunger level |
+| `CampPlaced` | `CampController` (a camp was set up; see `camp.md`) | area id |
+| `RestedAtCamp` | `CampController` (H at a camp, which also saves; see `camp.md`) | area id and the health restored |
 
 The game's bus is `GameEvents.Bus` (`src/Nodes/GameEvents.cs`), a static that outlives scene reloads (F9, R), so a
 node that subscribes must dispose its subscription in `_ExitTree`. Area-change and kill events also stay available
@@ -75,7 +77,7 @@ completed quests are never rewarded again. Loading is forgiving: unknown quests 
 progress is padded/clamped to the current data; an active quest whose objectives are all done is marked completed
 without rewards.
 
-Save **v8** (hunger.md) adds the hunger meter. Save **v7** (loot.md) adds item rarity and affix rolls. Save **v6** adds `trackedQuest` (the quest the marker follows; empty in older saves, where the first active quest is
+Save **v9** (camp.md) adds the camps the player set up. Save **v8** (hunger.md) adds the hunger meter. Save **v7** (loot.md) adds item rarity and affix rolls. Save **v6** adds `trackedQuest` (the quest the marker follows; empty in older saves, where the first active quest is
 tracked). A **v2** (or v1) save migrates to v3 with no quests started. Quests that start on entering an area then start the
 next time the player enters it (including when the loaded save is already in that area).
 

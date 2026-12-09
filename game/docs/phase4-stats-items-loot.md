@@ -79,12 +79,12 @@ click before `_UnhandledInput`.
 
 ## Save and load (early part of phase 5)
 
-`SaveGame` node in `TestLevel.tscn`. F5 writes JSON (System.Text.Json, camelCase; `version: 8` now) to
+`SaveGame` node in `TestLevel.tscn`. F5 writes JSON (System.Text.Json, camelCase; `version: 9` now) to
 `user://savegame.json` (on macOS: `~/Library/Application Support/Godot/app_userdata/game/savegame.json`).
 This first version (v1) saved only the player's position, current health, bag slots and equipment. F9 reloads the level
 and then restores the saved state. Later versions added the area and per-area state (v2), quests (v3), dialogue flags
-(v4), opened chests (v5), the tracked quest (v6), item rolls (v7) and hunger (v8); see the saves sections of
-phase5-open-world.md, quests-and-events.md, loot.md and hunger.md.
+(v4), opened chests (v5), the tracked quest (v6), item rolls (v7), hunger (v8) and camps (v9); see the saves sections of
+phase5-open-world.md, quests-and-events.md, loot.md, hunger.md and camp.md.
 
 The format and restore rules are in `Core/Save/SaveSerializer.cs` and tested: unknown item ids are skipped, too-large
 stacks are split, gear in the wrong slot goes into the bag, and newer/broken files are rejected with a message.

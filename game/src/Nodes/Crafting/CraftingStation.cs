@@ -8,8 +8,8 @@ namespace Game.Nodes.Crafting;
 /// A crafting station in the world (a campfire, a workbench, ...). Put one under the level at the spot where the player
 /// should stand near; recipes whose StationId matches <see cref="StationId"/> become craftable within
 /// <see cref="Radius"/> ground pixels of it. It has no look and no collision: pair it with a prop for the picture. The
-/// crafting panel finds stations through the "crafting_stations" group (see <see cref="NearbyIds"/>). No station is
-/// placed in the world yet; the camp slice adds the campfire. See docs/crafting.md.
+/// crafting panel finds stations through the "crafting_stations" group (see <see cref="NearbyIds"/>). The campfire
+/// is the station that ships: <see cref="Camp.CampSite"/> (a subclass) is spawned when the player sets up a camp. See docs/crafting.md and docs/camp.md.
 /// </summary>
 [GlobalClass]
 public partial class CraftingStation : Node2D

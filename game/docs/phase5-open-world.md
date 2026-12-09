@@ -188,7 +188,7 @@ and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
-Save versions since then (the current save is **v8**, `SaveSerializer.CurrentVersion`):
+Save versions since then (the current save is **v9**, `SaveSerializer.CurrentVersion`):
 
 | Version | Adds | Older saves migrate with |
 | ------- | ---- | ------------------------ |
@@ -199,6 +199,7 @@ Save versions since then (the current save is **v8**, `SaveSerializer.CurrentVer
 | v6 | tracked quest (`trackedQuest`, `objective-tracking.md`) | the first active quest is tracked on load |
 | v7 | item rarity and affix rolls (`roll`, `equipmentRolls`, `loot.md`) | every item Common |
 | v8 | the hunger meter (`player.hungerFraction`, `hunger.md`) | hunger starts full |
+| v9 | placed camps (`camps`: area id + area-local x, y; `camp.md`) | no camps set up |
 
 `SaveSerializer.Migrate` applies these steps in order.
 

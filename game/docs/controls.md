@@ -18,6 +18,8 @@ scene), plus `ClickMarker` (the ground ring).
 | Shift + left click (hold) | Attack toward the cursor without moving |
 | E | Interact (unchanged: item, then the door/dock you stand on, then the nearest NPC or chest) |
 | I / C / J / T / O | Inventory, crafting, journal, cycle the tracked quest, sound window |
+| H | Rest at a nearby camp: heals, costs some hunger, and saves (see camp.md). Right-click a Campfire kit in the bag to set up a camp |
+| During a conversation | I, J, C, O and H do nothing (the dialogue box swallows them), and neither do F6 / Shift+F6 / F7; E, Esc, Enter, 1-9 and F5 / F9 behave as in dialogue.md |
 | F5 / F9 / R | Quick save / quick load / restart after dying |
 | F6 / Shift+F6 / F7 | Hunger debug keys, debug builds only (lower by 25 / empty / refill; see hunger.md) |
 | N | Debug nav overlay: while it is on, left click is the path probe's and does nothing else |

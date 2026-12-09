@@ -1,4 +1,4 @@
-# Hunger (save v8)
+# Hunger (save v8; the save is v9 now, see camp.md)
 
 A hunger meter that drains while you play, food that refills it, and starvation that hurts (and can kill) once it is
 empty. Everything is setting-agnostic. **Every number below is a first guess** to tune by feel: they all live in one
@@ -79,7 +79,8 @@ release build, and can be switched off with the `DebugKeys` export on the Player
 | Shift + F6 | Empty the meter (Starving right away; first damage 3 s later) |
 | F7 | Refill the meter |
 
-Nothing else uses F6 or F7 (a test checks `project.godot` and `InputSetup`).
+Nothing else uses F6 or F7 (a test checks `project.godot` and `InputSetup`). The keys are ignored while a conversation is open, like
+the windows (camp.md).
 
 ## Code map
 
@@ -104,8 +105,8 @@ no assets were added.
 
 - There is no real pause: windows and menus don't stop the drain, only conversations and death do.
 - Hunger is saved as a fraction only; the exact drain moment inside a starvation tick isn't (a load restarts the 3 s).
-- No campfire, cooking or resting yet (the camp is the next survival slice): food can't be cooked for more hunger, and
-  nothing refills the meter except eating.
+- Nothing refills the meter except eating. Cooking at a camp (camp.md) makes food, and resting there costs hunger
+  (15 by default, never more than you have); it never restores it.
 - Starvation damage shows no floating number (only the bar, the flash and the sound).
 - Enemies don't get hungry; only the player has the meter.
 - The well-fed bonus is switched on only by data (empty by default); it has a stat source named `hunger`.

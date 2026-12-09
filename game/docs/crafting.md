@@ -68,19 +68,22 @@ It has no collision and no art; put it where the player should stand near and pa
 radius reaches the player's feet. Distance is measured on the ground (the iso 2:1 squash is undone, as for item
 pickup). The panel polls this four times a second while it is open and passes the id set to `CraftingRules`.
 
-**No station is placed in the world yet.** The camp slice adds the campfire. To try one now, add a `CraftingStation`
-node under the level in the editor and give a recipe the same `StationId`.
+The shipped station is the **campfire**: `CampSite` (a `CraftingStation` subclass) is spawned when you set up a camp from a
+Campfire kit (right-click it in the bag), with `StationId = "campfire"` and the default 96 px radius. See camp.md. For another
+station, add a `CraftingStation` node under the level in the editor and give a recipe the same `StationId`.
 
 ## Starter recipes (TEST DATA)
 
-Placeholder recipes and items, all ids `test_*` and names ending "(test)". They use only the existing firewood and
-flint and work anywhere:
+Placeholder recipes and items, all ids `test_*` and names ending "(test)". The first three use only the existing firewood
+and flint and work anywhere; the two cooking recipes need a campfire nearby (camp.md):
 
 | Recipe | Inputs | Output |
 | --- | --- | --- |
 | `test_torch` "Torch (test)" | 1 firewood + 1 flint | 2 Torch (test) (material, stacks to 10) |
-| `test_campfire_kit` "Campfire kit (test)" | 3 firewood + 2 flint | 1 Campfire kit (test) (material, stacks to 5; placing it comes with the camp slice) |
+| `test_campfire_kit` "Campfire kit (test)" | 3 firewood + 2 flint | 1 Campfire kit (test) (material, stacks to 5; right-click it in the bag to set up a campfire, see camp.md) |
 | `test_flint_hatchet` "Flint hatchet (test)" | 2 firewood + 2 flint | 1 Flint hatchet (test) (main hand, +5 damage, Common) |
+| `test_roast_meat` "Roast meat (test)", **station: campfire** | 1 Raw meat (test) | 1 Roast meat (test) (food: +25 health, +40 hunger) |
+| `test_dry_meat` "Dried meat (test)", **station: campfire** | 2 Raw meat (test) | 1 Dried meat (the existing food) |
 
 The item icons are the usual placeholder gems and short names (Tch, Kit, Hat).
 
@@ -97,7 +100,7 @@ state because nothing unlocks them yet.
 
 ## Known limits
 
-- No station object ships yet, so station recipes can't be tried in the shipped game.
+- The campfire is the only station that ships, and it exists only after you set up a camp (camp.md).
 - No recipe unlocking, categories, search or crafting time.
 - Inputs match by item id only (no "any wood" groups, no minimum rarity).
 - The panel doesn't scroll to keep a hovered card in view and has no gamepad navigation.

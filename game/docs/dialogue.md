@@ -67,7 +67,7 @@ A box along the bottom (`DialoguePanel`): speaker, the line, the visible choices
 
 - **E / Enter / click**: continue a plain line, or pick the highlighted choice. **1-9 / click**: pick a choice. **Up/Down (or
   W/S)** move the highlight; the mouse hover highlights too. **Esc** closes the conversation.
-- While it is open the box handles input first, so E doesn't also pick things up and I/J don't open panels (F5 and F9 still
+- While it is open the box handles input first, so E doesn't also pick things up and I/J/C/O/H don't open panels or rest (`ConversationInput`, camp.md; the F6/F7 hunger debug keys are ignored too) (F5 and F9 still
   reach the game: F5 is refused, F9 loads).
 - **Behaviour while talking (kept simple):** the player can't move or attack (`Player.InputLocked`). The world is *not*
   paused: enemies keep running and can attack you, there is no invulnerability, and the conversation closes by itself if you
