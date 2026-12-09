@@ -157,6 +157,26 @@ public sealed class Inventory
         Changed?.Invoke();
     }
 
+    /// <summary>
+    /// An independent copy of the slots (same catalog, no event subscribers). Used to try a multi-step change, such as
+    /// crafting, and only apply it if it works: see <see cref="CopySlotsFrom"/>.
+    /// </summary>
+    public Inventory Clone()
+    {
+        var copy = new Inventory(_slots.Length, Catalog);
+        Array.Copy(_slots, copy._slots, _slots.Length);
+        return copy;
+    }
+
+    /// <summary>Overwrites every slot with the other inventory's (same size required) and raises <see cref="Changed"/> once.</summary>
+    public void CopySlotsFrom(Inventory other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        if (other._slots.Length != _slots.Length) throw new ArgumentException("Inventories differ in size.", nameof(other));
+        Array.Copy(other._slots, _slots, _slots.Length);
+        Changed?.Invoke();
+    }
+
     public void Clear()
     {
         Array.Clear(_slots);

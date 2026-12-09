@@ -14,6 +14,10 @@ public sealed record EnemyKilled(string EnemyType, string AreaId) : GameEvent;
 /// <summary>The player took <paramref name="Count"/> of an item off the ground (only what fit in the bag).</summary>
 public sealed record ItemPickedUp(string ItemId, int Count) : GameEvent;
 
+/// <summary>The player crafted <paramref name="Count"/> of an item (the total output of the craft, which may be several batches).
+/// Not an <see cref="ItemPickedUp"/>: crafted items don't count as picked up. Nothing subscribes yet.</summary>
+public sealed record ItemCrafted(string RecipeId, string ItemId, int Count) : GameEvent;
+
 /// <summary>The current area changed to <paramref name="AreaId"/> (walking across a join, a door, a trip, a load or a new game).</summary>
 public sealed record EnteredArea(string AreaId) : GameEvent;
 
