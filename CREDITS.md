@@ -49,7 +49,8 @@ per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about
 
 Everything here downloads without an account or payment and is CC0 (public domain): no attribution is required, but
 credit is appreciated, so the game's credits screen (not built yet) should say "Sound effects by Kenney (kenney.nl)" and
-"Music by RandomMind (opengameart.org)". The Kenney licence texts are copied next to the files as `LICENSE.txt`.
+"Music by RandomMind (opengameart.org)". The Kenney licence texts are copied next to the files as `LICENSE.txt`, and `game/audio/music/SOURCES.txt` (written by
+`tools/gen_audio_resources.py`) lists the source of each music file.
 `tools/gen_audio_resources.py` copies only the files the sound cues use (65 of the roughly 390 in the four packs) and writes the Godot
 resources; how the cues and tracks fit together is in `game/docs/audio.md`.
 

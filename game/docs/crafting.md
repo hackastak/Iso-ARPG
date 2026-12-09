@@ -64,7 +64,7 @@ A **station** is a `CraftingStation` node (`src/Nodes/Crafting/CraftingStation.c
 "crafting_stations" group) with a `StationId` (for example `campfire`) and a `Radius` in ground pixels (default 96).
 It has no collision and no art; put it where the player should stand near and pair it with a prop for the picture.
 
-`CraftingStation.NearbyIds(tree, feet)` collects every station and `Core StationProximity.Near` returns the ids whose
+`CraftingStation.NearbyIds(tree, feet)` collects every station and Core `StationProximity.Near` returns the ids whose
 radius reaches the player's feet. Distance is measured on the ground (the iso 2:1 squash is undone, as for item
 pickup). The panel polls this four times a second while it is open and passes the id set to `CraftingRules`.
 

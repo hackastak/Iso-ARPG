@@ -81,7 +81,7 @@ All use real items (no story or unique keys):
 
 - `RequiredItem` is unused (chests are never locked).
 - Enemies path through a chest's cell and push against its body (same as NPCs and props).
-- Opening is instant (no animation beyond the sprite swap, no lid sound).
+- Opening is instant (no lid animation beyond the sprite swap). It plays the `chest_open` sound cue (see audio.md).
 - Loot is not pre-rolled into the save: a v5 save remembers only that the chest is open, not the items it gave (those are
   already in the bag or on the ground).
 - Unique-enemy persistence is not in this slice.

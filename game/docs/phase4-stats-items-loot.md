@@ -48,8 +48,9 @@ whole whenever gear changes.
 - Core: `ItemDef` / `ItemCatalog` (id -> item), `Inventory` (24 slots, stacking, move/merge/swap),
   `Equipment` (one item per slot), `ItemActions` (equip from bag with swap-back, unequip into bag, consume).
 
-Sample items (medieval survival): bread, dried meat (food: they heal and restore hunger, see hunger.md); firewood, flint (materials, no use yet); rusty sword,
-iron sword (main hand), wooden shield (off hand), leather cap, gambeson, leather gloves, leather boots.
+Sample items (medieval survival): bread, dried meat (food: they heal and restore hunger, see hunger.md); firewood, flint (materials, used as crafting inputs, see crafting.md); rusty sword,
+iron sword (main hand), wooden shield (off hand), leather cap, gambeson, leather gloves, leather boots; and three test
+crafting outputs: Torch (test), Campfire kit (test), Flint hatchet (test) (see crafting.md).
 
 The player starts with 3 bread and a leather cap in the bag (`Player.tscn` > Inventory > StartingItems).
 
@@ -78,17 +79,19 @@ click before `_UnhandledInput`.
 
 ## Save and load (early part of phase 5)
 
-`SaveGame` node in `TestLevel.tscn`. F5 writes JSON (System.Text.Json, camelCase, `version: 1`) to
+`SaveGame` node in `TestLevel.tscn`. F5 writes JSON (System.Text.Json, camelCase; `version: 8` now) to
 `user://savegame.json` (on macOS: `~/Library/Application Support/Godot/app_userdata/game/savegame.json`).
-It saves the player's position, current health, bag slots and equipment. F9 reloads the level (enemies respawn, ground
-items vanish) and then restores the player, so it also works as "continue" after dying.
+This first version (v1) saved only the player's position, current health, bag slots and equipment. F9 reloads the level
+and then restores the saved state. Later versions added the area and per-area state (v2), quests (v3), dialogue flags
+(v4), opened chests (v5), the tracked quest (v6), item rolls (v7) and hunger (v8); see the saves sections of
+phase5-open-world.md, quests-and-events.md, loot.md and hunger.md.
 
 The format and restore rules are in `Core/Save/SaveSerializer.cs` and tested: unknown item ids are skipped, too-large
 stacks are split, gear in the wrong slot goes into the bag, and newer/broken files are rejected with a message.
 Saving while dead is refused.
 
-**Not saved yet:** enemies, items on the ground, and which level you are in (there is only one). Those come with
-phase 5's scene transitions.
+**Saved since phase 5 (v2):** the current area, and per area the defeated enemies and items on the ground
+(see phase5-open-world.md, Run state and saves).
 
 ## Files
 

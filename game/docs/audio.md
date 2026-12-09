@@ -129,7 +129,7 @@ from the page) are in `~/Developer/GODOT/assets/audio-gd19/`; `tools/gen_audio_r
 | `player_swing` | the player's swing becomes active | `Player.UpdateAttack` |
 | `enemy_swing` | an enemy's swing becomes active | `Enemy` |
 | `hit_enemy` | any enemy takes a hit | `Hurtbox.ReceiveHit` (enemy faction) |
-| `player_hurt` | the player takes a hit | `Hurtbox.ReceiveHit` (player faction) |
+| `player_hurt` | the player takes a hit; also the Starving warning and every starvation tick | `Hurtbox.ReceiveHit` (player faction), `HungerController` |
 | `enemy_death` | an enemy dies | `Enemy.OnDied` |
 | `footstep` / `footstep_interior` / `footstep_deck` | every stride while walking (outdoors / inside a building / on a dock deck) | `Player` (Core `FootstepTimer`, 54 px per step) |
 | `item_pickup` | an item is taken | EventBus `ItemPickedUp` |
@@ -138,11 +138,11 @@ from the page) are in `~/Developer/GODOT/assets/audio-gd19/`; `tools/gen_audio_r
 | `travel_depart` / `travel_arrive` | a boat trip starts / as the card fades, before the fade in | `LevelBuilder`; ids from `TravelRouteData.DepartCue/ArriveCue` |
 | `dialogue_open` | a conversation starts | EventBus `TalkedTo` |
 | `dialogue_advance` | each next line or choice | `DialoguePanel` |
-| `quest_start` / `quest_progress` / `quest_complete` | the quest toast shows | `QuestTracker` |
-| `inventory_open` / `inventory_close` | I toggles the bag | `InventoryPanel` |
+| `quest_start` / `quest_progress` / `quest_complete` | the quest toast shows (`quest_progress` is also the Hungry warning) | `QuestTracker` (`HungerController`) |
+| `inventory_open` / `inventory_close` | I toggles the bag; C toggles the crafting window | `InventoryPanel`, `CraftingPanel` |
 | `journal_open` / `journal_close` | J toggles the journal | `JournalPanel` |
 | `craft_item` | a craft succeeds (Kenney `chop` and `metalLatch`, mean about -19 dB, set to -3 dB on the UI bus) | `CraftingPanel` |
-| `ui_click` | the sound window opens/closes, an SFX slider is released | `AudioOptionsPanel` |
+| `ui_click` | the sound window opens/closes, an SFX slider is released, the tracked quest is cycled or picked | `AudioOptionsPanel`, `QuestTracker` |
 
 Footsteps: `AreaData.FootstepCue` picks the area's cue ("" = `footstep`; the three interiors use `footstep_interior`),
 and a dock deck cell always uses `footstep_deck`. A route's `DepartCue`/`ArriveCue` can be empty for silence.
@@ -153,7 +153,7 @@ Press **O** for the sound window: Master, Music and Sound effects sliders (0-100
 saved when a slider is released or the window closes (O or Esc). The values are linear amplitude (50 % is about -6 dB, 0 %
 mutes the bus). They live in `user://settings.cfg`, section `[audio]`, keys `master`, `music`, `sfx` (defaults 0.8, 0.6,
 0.8), in the same text format as Godot's `ConfigFile`; other sections in the file are kept. The game save is not
-involved, so the save version stays at 5. On macOS the file is in `~/Library/Application Support/Godot/app_userdata/game/`.
+involved, so the save format is not affected. On macOS the file is in `~/Library/Application Support/Godot/app_userdata/game/`.
 
 ## Notes and limits
 

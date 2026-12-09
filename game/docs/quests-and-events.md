@@ -19,6 +19,9 @@ Events (`GameEvent` records, `src/Core/Events/EventBus.cs`):
 | `ItemPickedUp` | `PlayerInventory.TryPickupNearest` | item id and how many went into the bag |
 | `EnteredArea` | `LevelBuilder` (area changes: new game, load, doors, seamless border, boat) | area id |
 | `TalkedTo` | `DialogueController` (when E starts a conversation with an NPC; see `dialogue.md`) | NPC id |
+| `ChestOpened` | `Chest` (when a chest is opened; see `chests.md`) | chest id and area id |
+| `ItemCrafted` | `CraftingPanel` (after a successful craft; see `crafting.md`) | recipe id, output item id and total count |
+| `HungerLevelChanged` | `HungerController` (see `hunger.md`) | previous and new hunger level |
 
 The game's bus is `GameEvents.Bus` (`src/Nodes/GameEvents.cs`), a static that outlives scene reloads (F9, R), so a
 node that subscribes must dispose its subscription in `_ExitTree`. Area-change and kill events also stay available
@@ -97,7 +100,7 @@ next time the player enters it (including when the loaded save is already in tha
 4. Run `python3 tools/check_scenes.py` and the tests.
 
 Dialogue can start quests and test quest state: see `dialogue.md`. Not done yet: gating (chapter requirements), quest givers and turn-in, XP/gold
-rewards, failure or timed quests, tracking a quest on screen.
+rewards, failure or timed quests (tracking a quest on screen is in: see `objective-tracking.md`).
 
 ## Test TalkTo quest (TEST DATA)
 

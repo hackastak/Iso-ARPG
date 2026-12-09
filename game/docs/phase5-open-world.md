@@ -3,7 +3,8 @@
 The world is a set of **areas** joined by named **exits**. Chapters are story structure, not levels: nothing here
 locks an area, and areas don't know about chapters. All three decided travel layers are in: layer 1 (seamless outdoor
 joins between neighbouring areas), layer 2 (a boat commute between regions, behind a fade with a travel card) and
-layer 3 (building doors into interiors, with a short fade). Quests, chapters and gating are not done yet. Links that aren't seamless are
+layer 3 (building doors into interiors, with a short fade). The quest backbone, chapters as data and dialogue are in too
+(`quests-and-events.md`, `dialogue.md`); chapter gating is not designed or built yet. Links that aren't seamless are
 swaps behind a short fade.
 
 ## Data
@@ -171,7 +172,7 @@ Small areas get camera limits of at least one screen around their middle, so a r
 ## Run state and saves
 
 `WorldState` (Core) holds, per area id: `Visited`, defeated enemy spawns (`"x,y"` map cell of the `e`) and ground
-items (item id, count, position). Defeated enemies stay dead (no respawn rule yet); an enemy you hurt but left alive
+items (item id, count, position, and since v7 the item's rarity and affix roll). Defeated enemies stay dead (no respawn rule yet); an enemy you hurt but left alive
 is back at full health next time. Loot and dropped items stay where they lie.
 
 Save format **v2** (`SaveGameData`) adds `area` (current area id) and `world` (per-area state); `player.x/y` are
@@ -187,7 +188,19 @@ and its neighbours.
 
 R after dying is a fresh run in the start area (run state isn't kept across a restart).
 
-Save **v3** adds quest state (`quests-and-events.md`), **v4** the dialogue flags (`dialogue.md`) and **v5** opened world objects (`chests.md`). v1 and v2 saves migrate with no quests started, anything older than v4 with no flags set, and anything older than v5 with no objects opened.
+Save versions since then (the current save is **v8**, `SaveSerializer.CurrentVersion`):
+
+| Version | Adds | Older saves migrate with |
+| ------- | ---- | ------------------------ |
+| v2 | current area (`area`) and per-area world state (`world`) | v1 loads in the start area with no world state |
+| v3 | quest state (`quests`, `quests-and-events.md`) | no quests started |
+| v4 | dialogue flags (`flags`, `dialogue.md`) | no flags set |
+| v5 | opened world objects (`objects`, `chests.md`) | no objects opened |
+| v6 | tracked quest (`trackedQuest`, `objective-tracking.md`) | the first active quest is tracked on load |
+| v7 | item rarity and affix rolls (`roll`, `equipmentRolls`, `loot.md`) | every item Common |
+| v8 | the hunger meter (`player.hungerFraction`, `hunger.md`) | hunger starts full |
+
+`SaveSerializer.Migrate` applies these steps in order.
 
 ## Not done yet (later slices)
 

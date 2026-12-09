@@ -11,6 +11,10 @@
 4. bakes the `NavRegion` NavigationPolygon (grid = traversable; wall/void cells and prop footprints = obstructions; agent radius 10 px),
 5. sets camera limits from the map bounds plus a margin.
 
+Since phase 5 the level is a set of areas: `LevelBuilder` loads the world's start area (`resources/world/world.tres`,
+`StartArea = village`, whose map is still `test_map.txt`) through `AreaData.MapPath`, plus its seamless neighbours
+(see `phase5-open-world.md`). The `MapPath` export above is the fallback when no world is set.
+
 The layers are empty in the editor until the game runs. The map is data: edit the text file to change the level.
 
 Map legend: `.` floor, `#` wall, `o` pillar on floor, `P` player start, `e` enemy spawn on floor (phase 3), space or `_` void.

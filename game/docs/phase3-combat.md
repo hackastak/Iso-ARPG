@@ -36,7 +36,8 @@ src/Core/Combat/          engine-free, System.Numerics only, tested in tests/Gam
 
 src/Data/                 Godot Resources ([GlobalClass], so they appear in "New Resource")
   AttackData              damage, knockback, startup/active/recovery/cooldown, reach, radius, arc, slowdown, hit-stop, shake
-  EnemyData               name, health, speed, knockback resistance, flinch, aggro/leash/attack range, AttackData, colour
+  EnemyData               id, name, Stats (StatsData: health, damage bonus, armour, move speed), Speed, knockback resistance,
+                          flinch, aggro/leash/attack range, AttackData, loot, sprite, colour
 
 src/Nodes/Combat/         reusable components
   Health (Node)           wraps HealthState. Signals: Damaged(amount, current, max), HealthChanged(current, max), Died
@@ -137,8 +138,11 @@ node or resource is a real `[Export]` (catches typos and renames).
 
 ## Known placeholders and limits
 
-- Art is polygons and `_Draw` only. The swing is an arc, the Bandit is a red block with a visor.
+- The player (knight) and the Bandit (skeleton) use Gridwright eight-direction sprites (see art-gridwright.md). The swing and the
+  Bandit's telegraph are still a `_Draw` arc (`SwingArc`). `EnemyData.BodyColor` only colours the old polygon body
+  (`Visual/Body`), which `Enemy.tscn` no longer has.
 - Attacks aim at the mouse cursor once the mouse is used (falling back to the facing direction), and left-click moves / attacks (GD-19, see controls.md). The swing arc and hitbox use the exact direction; the sprite snaps to 8 facings.
-- Player damage, armor and move speed now also come from equipped items (phase 4). Enemies still use `EnemyData` for health and speed.
+- Player damage, armor and move speed also come from equipped items (phase 4). Enemies use the same `StatsData` stats
+  through `EnemyData.Stats` since the loot pass (see loot.md).
 - No enemy avoidance (RVO). Separation and body collision are enough for a handful of enemies.
-- No sound yet.
+- Sound and music were added later (GD-17, GD-19; see audio.md): swing, hit, hurt and death cues, footsteps and combat music.

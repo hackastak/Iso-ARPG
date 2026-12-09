@@ -86,7 +86,7 @@ an item lying nearby (E would take the item first).
 - **Shift + left button** swings toward the cursor without moving and cancels any click move.
 - **WASD** cancels a click move at once; a button still held does nothing until it is released. Shift+click still swings toward the cursor while WASD is held.
 
-Clicks are ignored: over any UI (the inventory, journal, sound window and conversation box take them; checked with the
+Clicks are ignored: over any UI (the inventory, crafting, journal, sound window and conversation box take them; checked with the
 viewport's hovered control), while a conversation, door fade, boat trip or death is going on (and a click move is
 cancelled when one starts), and while the debug nav overlay (N) is on.
 

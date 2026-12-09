@@ -19,7 +19,7 @@ data-driven: nothing here knows about boats, bandits or any story. Pure logic li
 - You can pick any **active** quest (Track button) or cycle with T. Completed or unstarted quests can't be tracked.
 - When the tracked quest completes, tracking falls back to the most recently tracked or started quest that is still
   active, and to nothing when none is.
-- The tracked quest id is saved (save **v6**, `trackedQuest`; v7 later added item rolls, see loot.md). A v5 or older save loads fine and tracks the first active
+- The tracked quest id is saved (save **v6**, `trackedQuest`; v7 later added item rolls, see loot.md; the save is v8 now, see hunger.md). A v5 or older save loads fine and tracks the first active
   quest; a saved id that is no longer active is ignored the same way. The order of the other active quests is not saved
   (after a load they follow the quest book's order).
 
