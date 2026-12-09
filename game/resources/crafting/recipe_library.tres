@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RecipeLibraryData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Data/RecipeLibraryData.cs" id="1_lib"]
+[ext_resource type="Script" path="res://src/Data/RecipeData.cs" id="2_recipe"]
+[ext_resource type="Resource" path="res://resources/crafting/recipes/test_torch.tres" id="3_torch"]
+[ext_resource type="Resource" path="res://resources/crafting/recipes/test_campfire_kit.tres" id="4_kit"]
+[ext_resource type="Resource" path="res://resources/crafting/recipes/test_flint_hatchet.tres" id="5_hatchet"]
+
+[resource]
+script = ExtResource("1_lib")
+Recipes = Array[ExtResource("2_recipe")]([ExtResource("3_torch"), ExtResource("4_kit"), ExtResource("5_hatchet")])

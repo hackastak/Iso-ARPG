@@ -45,6 +45,9 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - enemies and loot: every EnemyData has Stats set to a StatsData resource and no leftover MaxHealth/MoveSpeed;
     resources/loot/loot_rules.tres exists if any LootTableData has RollRarity on; every RarityData/AffixData listed
     there has a unique id, min <= max affixes/values, weight >= 0, and at least one tier has no affixes (Common)
+  - crafting: every RecipeData is listed in resources/crafting/recipe_library.tres (which must exist if any recipe does); a
+    recipe has a unique Id, a DisplayName, at least one input (an item in item_database.tres, Count >= 1, no item twice), an
+    Output in item_database.tres, OutputCount >= 1 and no spaces in StationId; recipes with a test_ id are named "... (test)"
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -715,6 +718,48 @@ if os.path.exists(rules_path):
                 if num(props, "Step", 1) < 0: errors.append(f"{rel}: Step must be >= 0")
     if tiers and not has_plain: errors.append("resources/loot/loot_rules.tres: no rarity tier with 0 affixes (plain items need a Common tier)")
     infos.append(f"loot: {len(tiers)} rarity tier(s), {len(affix_ids)} affix(es)")
+
+# --- crafting recipes -------------------------------------------------------------------------------------
+lib_path = os.path.join(ROOT, "resources", "crafting", "recipe_library.tres")
+lib_text = open(lib_path, encoding="utf-8").read() if os.path.exists(lib_path) else None
+recipe_files = list(tres_files("RecipeData"))
+if recipe_files and lib_text is None: errors.append("resources/crafting/recipe_library.tres is missing but recipes exist")
+recipe_ids = {}
+for res, full, text in recipe_files:
+    rel = os.path.relpath(full, ROOT)
+    secs = parse(full)
+    ext = {x["attrs"]["id"]: x["attrs"].get("path", "") for x in secs if x["kind"] == "ext_resource"}
+    subs = {x["attrs"]["id"]: x["props"] for x in secs if x["kind"] == "sub_resource"}
+    main = next((x["props"] for x in secs if x["kind"] == "resource"), {})
+    rid = unq(main.get("Id")) or os.path.splitext(os.path.basename(full))[0]
+    if rid in recipe_ids: errors.append(f"{rel}: duplicate recipe id '{rid}' (also {recipe_ids[rid]})")
+    recipe_ids[rid] = rel
+    if lib_text is not None and f'path="{res}"' not in lib_text: errors.append(f"{res} is not listed in recipe_library.tres")
+    if not unq(main.get("DisplayName")).strip(): errors.append(f"{rel}: recipe {rid} has no DisplayName")
+    if rid.startswith("test_") and not unq(main.get("DisplayName")).endswith("(test)"): errors.append(f"{rel}: test recipe {rid} must be named '... (test)'")
+    if " " in unq(main.get("StationId")): errors.append(f"{rel}: StationId must not contain spaces")
+    inputs = array_refs(main.get("Inputs"), "SubResource")
+    if not inputs: errors.append(f"{rel}: recipe {rid} has no inputs")
+    seen_items = set()
+    for n, sid in enumerate(inputs, 1):
+        i = subs.get(sid, {})
+        ref = array_refs(i.get("Item"), "ExtResource")
+        if not ref: errors.append(f"{rel}: input {n} has no Item"); continue
+        path = ext.get(ref[0])
+        if path not in item_ids: errors.append(f"{rel}: input {n} item {path} is not in item_database.tres")
+        if path in seen_items: errors.append(f"{rel}: input item {path} is listed twice")
+        seen_items.add(path)
+        if int(i.get("Count", "1")) < 1: errors.append(f"{rel}: input {n} Count must be >= 1")
+    out = array_refs(main.get("Output"), "ExtResource")
+    if not out: errors.append(f"{rel}: recipe {rid} has no Output")
+    elif ext.get(out[0]) not in item_ids: errors.append(f"{rel}: Output {ext.get(out[0])} is not in item_database.tres")
+    if int(main.get("OutputCount", "1")) < 1: errors.append(f"{rel}: OutputCount must be >= 1")
+if lib_text is not None:
+    for m in re.finditer(r'\[ext_resource type="Resource" path="(res://[^"]+)"', lib_text):
+        fs = res_to_fs(m.group(1))
+        if fs and os.path.exists(fs) and 'script_class="RecipeData"' not in open(fs, encoding="utf-8").read():
+            errors.append(f"resources/crafting/recipe_library.tres: {m.group(1)} is not a RecipeData")
+    infos.append(f"crafting: {len(recipe_files)} recipe(s)")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)
