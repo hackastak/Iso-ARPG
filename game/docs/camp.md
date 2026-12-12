@@ -91,11 +91,12 @@ stays in the save but is never spawned.
 ## Keys blocked during a conversation
 
 `ConversationInput.BlockedActions` (`Core/Interaction`) lists the actions the dialogue box swallows: **I, J, C, O and H** (the
-inventory, journal, crafting, sound window and rest). The box already did this for I and J; C and O leaked through before. The
+inventory, journal, crafting, settings and rest). The box already did this for I and J; C and O leaked through before. The
 hunger debug keys **F6 / Shift+F6 / F7** are raw keys, so `HungerController` ignores them while a conversation is open, and
 `CampController` checks the same for H and for setting up a camp (a right-click in the bag during a conversation is refused too).
 E, Esc, Enter, 1-9 and the movement keys belong to the conversation; F5 passes (saving itself is refused during a
-conversation), F9 passes (loading is allowed). N (the debug nav overlay) is untouched.
+conversation), F9 passes (loading is allowed). N (the debug nav overlay) is a raw key too: `PathProbe` ignores it during a
+conversation and while paused. The world is paused during a conversation as well (game-shell.md).
 
 ## Known limits
 

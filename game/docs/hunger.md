@@ -8,8 +8,8 @@ data file, `resources/survival/hunger.tres` (a `HungerData`, edited in the Inspe
 ## How it plays
 
 - The meter starts **full (100)** and drains steadily: a full meter lasts **10 real minutes** (about 1 point every
-  6 seconds). It does not drain while you are dead or while a conversation is open (the world has no pause yet, so those
-  are the only two pauses; inventory, crafting and journal windows do not pause it).
+  6 seconds). It does not drain while you are dead, and it stands still while the world is paused: during a conversation and while the pause
+  menu or settings are open (game-shell.md). The inventory, crafting and journal windows do not pause it.
 - The level depends on the fraction of the meter left:
 
   | Level | When (defaults) | About how long after a full start | What you see |
@@ -103,7 +103,7 @@ no assets were added.
 
 ## Known limits
 
-- There is no real pause: windows and menus don't stop the drain, only conversations and death do.
+- The inventory, crafting and journal windows don't stop the drain; only death, conversations and the pause menu / settings do.
 - Hunger is saved as a fraction only; the exact drain moment inside a starvation tick isn't (a load restarts the 3 s).
 - Nothing refills the meter except eating. Cooking at a camp (camp.md) makes food, and resting there costs hunger
   (15 by default, never more than you have); it never restores it.

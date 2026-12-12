@@ -2,7 +2,7 @@
 
 ## How the level is built
 
-`scenes/levels/TestLevel.tscn` is the main scene. Its root script, `LevelBuilder`, reads
+`scenes/levels/TestLevel.tscn` is the game level (the project's main scene is now the main menu, see game-shell.md; New game and Continue load this scene, and the headless and screenshot commands below name it). Its root script, `LevelBuilder`, reads
 `data/maps/test_map.txt` (a plain-text map, parsed by the engine-free `Game.Core.MapData`) at startup and:
 
 1. fills `Floor` (TileMapLayer, 4 deterministic floor variants) and `Walls` (TileMapLayer, wall blocks),
@@ -52,7 +52,7 @@ enemies are not spawned in this mode), `--no-enemies` (skip enemy spawns),
 
 ```sh
 # self-test, no window
-Godot --headless --fixed-fps 60 --path game --quit-after 20000 -- --probe
+Godot --headless --fixed-fps 60 --path game res://scenes/levels/TestLevel.tscn --quit-after 20000 -- --probe
 # screenshot with the nav overlay and a path
-Godot --path game -- --shot=/tmp/path.png --at=3,15 --pathto=18,15 --zoom=1.2
+Godot --path game res://scenes/levels/TestLevel.tscn -- --shot=/tmp/path.png --at=3,15 --pathto=18,15 --zoom=1.2
 ```

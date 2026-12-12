@@ -11,9 +11,9 @@ A 2D isometric action RPG built in Godot 4.7 (.NET / C#).
 
 ## How the code is laid out
 
-- `game/src/Core/` — engine-free game rules (`System.Numerics` only, no Godot types): iso math, map data and legend, Gridwright tile/sprite placement, character animation choice, combat, stats, items, inventory, loot, save format, event bus, quests, dialogue logic, crafting recipes and rules, the hunger meter and food rules, world objects, mouse aim and click-to-move decisions, objective guidance, audio logic (cues, crossfades, combat music, settings file). Covered by xUnit tests.
-- `game/src/Data/` — `[GlobalClass]` Resources (`StatsData`, `ItemData`, `ItemDatabase`, `LootTableData`, `RarityData`, `AffixData`, `LootRulesData`, `RecipeData`, `RecipeLibraryData`, `EnemyData`, `AttackData`, `CharacterSpriteData`, `HungerData`, `SfxData`, `MusicData`, `AudioLibraryData`, `QuestData`, `DialogueData`, `NpcData`, `ChestData`, `PropData`, `PropSetData`, `AreaData`, `AreaExitData`, `WorldData`) edited in the Inspector. Sample `.tres` files are in `game/resources/`.
-- `game/src/Nodes/` — thin Godot adapters: player, camera, level builder and area loader, combat components, enemies, items/pickups, inventory UI, journal, conversation box and toasts, quest tracker and objective guide, NPCs, chests and dialogue controller, click-to-move controller, crafting window and stations, hunger controller, save/load, the audio director (sound cues, music crossfades, volume window).
+- `game/src/Core/` — engine-free game rules (`System.Numerics` only, no Godot types): iso math, map data and legend, Gridwright tile/sprite placement, character animation choice, combat, stats, items, inventory, loot, save format, event bus, quests, dialogue logic, crafting recipes and rules, the hunger meter and food rules, world objects, mouse aim and click-to-move decisions, objective guidance, audio logic (cues, crossfades, combat music, settings file), and the game shell's rules (pause reasons, save rules, menu flow, key bindings, display options). Covered by xUnit tests.
+- `game/src/Data/` — `[GlobalClass]` Resources (`StatsData`, `ItemData`, `ItemDatabase`, `LootTableData`, `RarityData`, `AffixData`, `LootRulesData`, `RecipeData`, `RecipeLibraryData`, `EnemyData`, `AttackData`, `CharacterSpriteData`, `HungerData`, `SfxData`, `MusicData`, `AudioLibraryData`, `QuestData`, `DialogueData`, `NpcData`, `ChestData`, `PropData`, `PropSetData`, `AreaData`, `AreaExitData`, `WorldData`, `CreditsData`) edited in the Inspector. Sample `.tres` files are in `game/resources/`.
+- `game/src/Nodes/` — thin Godot adapters: player, camera, level builder and area loader, combat components, enemies, items/pickups, inventory UI, journal, conversation box and toasts, quest tracker and objective guide, NPCs, chests and dialogue controller, click-to-move controller, crafting window and stations, hunger controller, save/load, the audio director (sound cues, music crossfades), and the game shell (main menu, pause menu, settings and credits screens, the settings autoload).
 - `game/scenes/` — node trees. A `.tscn` is not generated from its `.cs`; Inspector values that differ from code defaults are saved on the scene or resource and override them.
 - `game/data/maps/` — text maps (`test_map.txt` is the start area, the Village; `east_meadow.txt` its neighbour, joined to the Village's east side; `harbor.txt` the Harbor, reached by boat from the Village dock) that `LevelBuilder` turns into tiles, props, buildings, collision, nav, player start, enemy spawns and exit markers (legend in `game/docs/art-gridwright.md`; exits in `game/docs/phase5-open-world.md`). The areas and how their exits connect are in `game/resources/world/`.
 - `game/art/gridwright/` — the purchased Gridwright 2x art (see `CREDITS.md`; don't redistribute).
@@ -45,6 +45,7 @@ Phases 1–4 of the plan are in, plus an F5/F9 quick save (now save v9, covering
 | [crafting.md](game/docs/crafting.md) | Recipes, the crafting window (C), stations |
 | [hunger.md](game/docs/hunger.md) | Hunger meter, food, starvation, debug keys (F6/F7), save v8 |
 | [camp.md](game/docs/camp.md) | Placeable campfire, resting (H) and saving at camp, cooking, camps in save v9, keys blocked in conversations |
+| [game-shell.md](game/docs/game-shell.md) | Main menu (start scene), pause menu (Esc), settings (volume, key rebinding, display), credits, pausing the world, the settings file |
 
 ## Controls
 
@@ -55,19 +56,20 @@ Phases 1–4 of the plan are in, plus an F5/F9 quick save (now save v9, covering
 | Left click | On the ground: walk there (hold to keep walking toward the cursor). On an enemy: walk into range and attack it (hold keeps attacking). On an NPC, chest, item, door or dock: walk there and use it like E. Ignored over UI, during conversations, fades, boat trips and death. See `game/docs/controls.md` |
 | Shift + left click | Attack toward the cursor without moving |
 | E | Interact: pick up the highlighted item; at a door or dock, use it; next to an NPC ("[E] Talk to ..."), talk; next to a closed chest ("[E] Open ..."), open it. Priority: pickup, then the door/dock you stand on, then the nearest NPC or chest |
-| In a conversation | E / Enter / click continue or choose; 1-9 choose; Up/Down + E; Esc closes. Movement and attacks are blocked (enemies keep running); saving is refused |
+| In a conversation | E / Enter / click continue or choose; 1-9 choose; Up/Down + E; Esc closes. The world is paused (enemies, hunger and timers stand still) and movement and attacks are blocked; saving is refused |
 | Walk out of a room's doorway | Back outside, in front of the door |
 | I | Inventory and equipment (Esc closes) |
 | H | Rest at a nearby camp (heals, costs hunger, saves). Set a camp up by right-clicking a Campfire kit in the bag. See `game/docs/camp.md`. Does nothing during a conversation |
 | C | Crafting window: recipes with have/need counts, a Craft button (Shift+click or "All" crafts as many as you can); recipes can need a nearby station (Esc closes). See `game/docs/crafting.md` |
 | J | Quest journal: active and completed quests with progress; a Track button picks the tracked quest (Esc closes) |
 | T | Cycle the tracked quest (its objective gets a world marker, an edge compass arrow and a HUD line) |
-| O | Sound window: Master / Music / Sound effects volume, saved to `user://settings.cfg` (Esc closes) |
+| Esc | Closes an open window first (bag, journal, crafting, conversation); otherwise opens the pause menu, which freezes the world (Resume, Settings, Save, Load, Quit to main menu, Quit). See `game/docs/game-shell.md` |
+| O | Settings, opened straight from the game (the world freezes): volume, display and key rebinding, saved to `user://settings.cfg` (Esc goes back) |
 | Walk along the east road | Into the East Meadow and back (seamless; the area name shows as you cross) |
 | F5 / F9 | Quick save / quick load (`user://savegame.json`): area, player, loadout, defeated enemies and ground items in every visited area, quest progress, dialogue flags, opened chests, the tracked quest, the hunger meter, the camps you set up and each item's rarity and affixes (save v9); F5 is refused during a conversation |
 | R | Restart after dying (a fresh run in the start area) |
 | F6 / Shift+F6 / F7 | Hunger debug keys (debug builds only): lower hunger by 25 / empty it / refill it. See `game/docs/hunger.md` |
-| N | Toggle the navigation path probe (debug) |
+| N | Toggle the navigation path probe (debug; ignored in conversations and while paused) |
 | Mouse wheel | Zoom |
 
 ## Build, tests and checks
@@ -81,3 +83,5 @@ python3 tools/check_scenes.py   # from the repo root; also checks item/loot sub-
 ```
 
 `.uid` files next to scripts are Godot's and should be committed once the editor has created them.
+
+The project now starts on the main menu (`scenes/menu/MainMenu.tscn`). The level is `scenes/levels/TestLevel.tscn`; the headless and screenshot tools run it by path, for example `Godot --headless --path game res://scenes/levels/TestLevel.tscn -- --probe` (see `game/docs/phase2-world.md`).

@@ -28,8 +28,8 @@ License (same text for all four packs except attribution, see below; full text i
   models or in NFTs.
 - Attribution: appreciated, not required, for Tiles, Interiors and Characters. Suggested credit: "Art by Gridwright".
 - **Harbor: credit is REQUIRED.** Write "Art by Gridwright" with a link to https://gridwrightstudio.itch.io in the
-  game's credits or on its store page. The game has no credits screen yet, so add one (or put it on the store page)
-  before anything ships.
+  game's credits or on its store page. The game has a credits screen (main menu, Credits) with that line, built from
+  `game/resources/credits/credits.tres`; a test keeps it in step with this file (see below).
 - How it was made (from the packs): every sprite is drawn by code; no third-party art, fonts or textures.
 
 Because redistribution as assets is not allowed, keep this repository private (or strip `game/art/gridwright/`
@@ -48,7 +48,7 @@ per-frame PNGs). About 1.2 MB in total (the interiors and harbor parts are about
 ## Sound and music (free, CC0, $0; added with GD-17 and GD-19, plus the crafting cue)
 
 Everything here downloads without an account or payment and is CC0 (public domain): no attribution is required, but
-credit is appreciated, so the game's credits screen (not built yet) should say "Sound effects by Kenney (kenney.nl)" and
+credit is appreciated, so the game's credits screen says "Sound effects by Kenney (kenney.nl)" and
 "Music by RandomMind (opengameart.org)". The Kenney licence texts are copied next to the files as `LICENSE.txt`, and `game/audio/music/SOURCES.txt` (written by
 `tools/gen_audio_resources.py`) lists the source of each music file.
 `tools/gen_audio_resources.py` copies only the files the sound cues use (65 of the roughly 390 in the four packs) and writes the Godot
@@ -81,6 +81,14 @@ Nothing below was bought, downloaded or signed up for. Prices are as listed on t
 - alkakrab "30 Medieval Fantasy RPG Tracks": free on itch.io, "free for commercial use" (custom licence text, so not CC0; read it before using). https://alkakrab.itch.io/the-old-kingdom-medieval-music-pack
 - Sonniss #GameAudioGDC 2026 bundle: free, 7.47 GB of sound effects, no attribution, commercial use OK, custom "Unlimited User License" (no redistribution as sound effects, no AI training). https://gdc.sonniss.com/ (licence: https://sonniss.com/gdc-bundle-license/)
 - Already owned: "Retro Sound Effects" (8-bit/16-bit) is in `~/Developer/GODOT/assets/` from the Gridwright bundle, but it is chiptune-style and not used.
+
+## The credits screen
+
+The game's credits screen (main menu, Credits) is built from `game/resources/credits/credits.tres` (a `CreditsData` resource: sections of
+lines, each with text, an optional link and an optional note). When you add a pack or track to the tables above, add its link there too.
+`ShellWiringTests` fails if a pack or track link in the Gridwright and Sound and music tables is missing from the credits screen, if a
+link on the credits screen isn't in this file, or if the required "Art by Gridwright" line (linking https://gridwrightstudio.itch.io)
+is missing.
 
 ## Candidates (not downloaded, not used)
 

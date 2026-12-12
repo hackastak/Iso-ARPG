@@ -7,6 +7,8 @@ scene), plus `ClickMarker` (the ground ring).
 
 ## All controls
 
+The keys below are the defaults. Every gameplay key can be changed in Settings (O, or Settings in either menu): see game-shell.md. The mouse buttons, Esc, Enter, Delete, Backspace, N and the modifier keys are fixed.
+
 | Input | Action |
 | --- | --- |
 | WASD / arrow keys | Move. Cancels a click move |
@@ -17,12 +19,15 @@ scene), plus `ClickMarker` (the ground ring).
 | Left click on an NPC, chest, item, door or dock | Walk there, then do what E would do there |
 | Shift + left click (hold) | Attack toward the cursor without moving |
 | E | Interact (unchanged: item, then the door/dock you stand on, then the nearest NPC or chest) |
-| I / C / J / T / O | Inventory, crafting, journal, cycle the tracked quest, sound window |
+| I / C / J / T | Inventory, crafting, journal, cycle the tracked quest |
+| O | Settings (volume, display, key rebinding), straight from the game; the world freezes while it is open |
+| Esc | Closes an open window (bag, journal, crafting) or the conversation first; with nothing open it opens the pause menu (the world freezes). In a menu it goes back one step. Fixed: it can't be rebound |
 | H | Rest at a nearby camp: heals, costs some hunger, and saves (see camp.md). Right-click a Campfire kit in the bag to set up a camp |
-| During a conversation | I, J, C, O and H do nothing (the dialogue box swallows them), and neither do F6 / Shift+F6 / F7; E, Esc, Enter, 1-9 and F5 / F9 behave as in dialogue.md |
+| During a conversation | The world is paused. I, J, C, O and H do nothing (the dialogue box swallows them), and neither do F6 / Shift+F6 / F7 or N; E, Esc, Enter, 1-9 and F5 / F9 behave as in dialogue.md |
+| While the pause menu or settings are open | The world is paused and the game ignores everything except the menu (mouse, Esc, O); F5 / F9 do nothing (the menu has Save and Load) |
 | F5 / F9 / R | Quick save / quick load / restart after dying |
 | F6 / Shift+F6 / F7 | Hunger debug keys, debug builds only (lower by 25 / empty / refill; see hunger.md) |
-| N | Debug nav overlay: while it is on, left click is the path probe's and does nothing else |
+| N | Debug nav overlay: while it is on, left click is the path probe's and does nothing else. Ignored during conversations and while paused. Fixed: it can't be rebound |
 | Mouse wheel | Zoom |
 
 The `attack` action is now only Space (the left mouse button used to be bound to it); the left button is the
@@ -88,7 +93,7 @@ an item lying nearby (E would take the item first).
 - **Shift + left button** swings toward the cursor without moving and cancels any click move.
 - **WASD** cancels a click move at once; a button still held does nothing until it is released. Shift+click still swings toward the cursor while WASD is held.
 
-Clicks are ignored: over any UI (the inventory, crafting, journal, sound window and conversation box take them; checked with the
+Clicks are ignored: over any UI (the inventory, crafting, journal, the pause menu and settings, and the conversation box take them; checked with the
 viewport's hovered control), while a conversation, door fade, boat trip or death is going on (and a click move is
 cancelled when one starts), and while the debug nav overlay (N) is on.
 

@@ -67,12 +67,13 @@ A box along the bottom (`DialoguePanel`): speaker, the line, the visible choices
 
 - **E / Enter / click**: continue a plain line, or pick the highlighted choice. **1-9 / click**: pick a choice. **Up/Down (or
   W/S)** move the highlight; the mouse hover highlights too. **Esc** closes the conversation.
-- While it is open the box handles input first, so E doesn't also pick things up and I/J/C/O/H don't open panels or rest (`ConversationInput`, camp.md; the F6/F7 hunger debug keys are ignored too) (F5 and F9 still
+- While it is open the box handles input first, so E doesn't also pick things up and I/J/C/O/H don't open panels or rest (`ConversationInput`, camp.md; the F6/F7 hunger debug keys and the N overlay are ignored too) (F5 and F9 still
   reach the game: F5 is refused, F9 loads).
-- **Behaviour while talking (kept simple):** the player can't move or attack (`Player.InputLocked`). The world is *not*
-  paused: enemies keep running and can attack you, there is no invulnerability, and the conversation closes by itself if you
-  die. Talk to people away from enemies. **Saving is refused** during a conversation ("Can't save during a conversation"),
-  like during a door or boat trip. F9 loads normally (the scene reloads and the conversation is gone).
+- **Behaviour while talking:** the player can't move or attack (`Player.InputLocked`) and **the world is paused**
+  (`GamePause`, reason `Conversation`; see game-shell.md): enemies, hunger, camp timers and animations stand still, and only the
+  box (process mode "always"), the audio and F9 keep running. The pause ends with the conversation, also if the level is unloaded.
+  **Saving is refused** during a conversation ("Can't save during a conversation"), like during a door or boat trip. F9 loads
+  normally (the scene reloads and the conversation is gone). Esc closes the conversation; it does not also open the pause menu.
 
 ## Flags and the save (v4)
 
@@ -111,6 +112,5 @@ real content exists.
 
 - No portraits, typewriter text, voices, or per-NPC schedules; NPCs stand still. No shops or turn-in UI.
 - Enemies aren't told about NPCs for navigation: they path through an NPC's cell and push against its body (it blocks them).
-- Nothing pauses the world during a conversation (see above).
 - `Count` on conditions and actions only matters for items; quest rewards still are items only (no XP or gold).
 - Dialogue text isn't localised; there is no variable substitution (player name and so on).
