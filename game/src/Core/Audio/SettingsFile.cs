@@ -7,8 +7,9 @@ namespace Game.Core.Audio;
 
 /// <summary>
 /// A tiny reader/writer for the INI-style user settings file (user://settings.cfg, the same text format as Godot's
-/// ConfigFile). It keeps sections it doesn't know, so other systems can add theirs later. Values are plain text; this
-/// stores numbers only (strings would need Godot's quoting). Unreadable lines are skipped.
+/// ConfigFile). It keeps sections it doesn't know, so other systems can add theirs later (the audio, display and input
+/// sections of the settings file share one file this way). Numbers and booleans are plain text; strings are written in
+/// double quotes like ConfigFile does. Unreadable lines are skipped.
 /// </summary>
 public sealed class SettingsFile
 {
@@ -44,6 +45,34 @@ public sealed class SettingsFile
 
     public void SetFloat(string section, string key, float value)
         => Touch(section)[key] = value.ToString("0.###", CultureInfo.InvariantCulture);
+
+    public int GetInt(string section, string key, int fallback)
+    {
+        if (!_sections.TryGetValue(section, out Dictionary<string, string>? keys) || !keys.TryGetValue(key, out string? v)) return fallback;
+        return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n) ? n : fallback;
+    }
+
+    public void SetInt(string section, string key, int value)
+        => Touch(section)[key] = value.ToString(CultureInfo.InvariantCulture);
+
+    public bool GetBool(string section, string key, bool fallback)
+    {
+        if (!_sections.TryGetValue(section, out Dictionary<string, string>? keys) || !keys.TryGetValue(key, out string? v)) return fallback;
+        return v switch { "true" => true, "false" => false, _ => fallback };
+    }
+
+    public void SetBool(string section, string key, bool value) => Touch(section)[key] = value ? "true" : "false";
+
+    /// <summary>A string value (written in double quotes; <c>\\</c> and <c>\"</c> are escapes). An unquoted value is returned as it is.</summary>
+    public string GetString(string section, string key, string fallback)
+    {
+        if (!_sections.TryGetValue(section, out Dictionary<string, string>? keys) || !keys.TryGetValue(key, out string? v)) return fallback;
+        if (v.Length >= 2 && v[0] == '"' && v[^1] == '"') return v[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
+        return v;
+    }
+
+    public void SetString(string section, string key, string value)
+        => Touch(section)[key] = "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", " ").Replace("\r", " ") + "\"";
 
     public string Serialize()
     {
