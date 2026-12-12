@@ -54,6 +54,10 @@ Checks, for every .tscn/.tres under game/ (addons excluded):
   - camp: resources/survival/camp.tres exists, is a CampData, and its numbers make sense (station id set with no spaces, radius > 0,
     RestHealFraction 0..1, hunger cost and cooldown >= 0, MaxCamps >= 1, a Prop that is a PropData); the Player scene has a Camp node
     (CampController) using it; and every ItemData PlacesStation names the camp's station id
+  - game shell: project.godot's main scene is a scene that exists (scenes/menu/MainMenu.tscn) and the GameSettings and AudioDirector
+    autoloads point at scripts that exist; scenes/levels/TestLevel.tscn exists (New game loads it); resources/credits/credits.tres is a
+    CreditsData whose sections have headings and lines with text, whose links are http(s), and that has the required line "Art by Gridwright"
+    linking https://gridwrightstudio.itch.io (the C# tests also keep it in step with CREDITS.md)
 Usage: python3 tools/check_scenes.py   (from the repo root). Exit code 1 on errors.
 """
 import os, re, sys
@@ -835,6 +839,30 @@ for res, full, text in tres_files("RecipeData"):
     rprops = next((x["props"] for x in parse(full) if x["kind"] == "resource"), {})
     if camp_station and unq(rprops.get("StationId", '""')).strip() == camp_station: cooked += 1
 infos.append(f"camp: {placers} placeable item(s), {cooked} recipe(s) cooked at the camp")
+
+# --- game shell -------------------------------------------------------------------------------------------
+proj = open(os.path.join(ROOT, "project.godot"), encoding="utf-8").read()
+ms = re.search(r'^run/main_scene="([^"]+)"', proj, re.M)
+if not ms or not os.path.exists(res_to_fs(ms.group(1)) or ""): errors.append("project.godot: run/main_scene is missing or does not exist")
+elif "MainMenu.tscn" not in ms.group(1): errors.append(f"project.godot: the main scene should be the main menu (scenes/menu/MainMenu.tscn), not {ms.group(1)}")
+for name, path in re.findall(r'^(\w+)="\*(res://[^"]+)"', proj, re.M):
+    if not os.path.exists(res_to_fs(path)): errors.append(f"project.godot: autoload {name} -> {path} does not exist")
+    if name in ("GameSettings", "AudioDirector"): infos.append(f"autoload: {name}")
+if not os.path.exists(os.path.join(ROOT, "scenes", "levels", "TestLevel.tscn")): errors.append("scenes/levels/TestLevel.tscn is missing (New game loads it)")
+credits_path = os.path.join(ROOT, "resources", "credits", "credits.tres")
+if not os.path.exists(credits_path): errors.append("resources/credits/credits.tres is missing")
+else:
+    csecs = parse(credits_path)
+    if 'script_class="CreditsData"' not in open(credits_path, encoding="utf-8").read(): errors.append("credits.tres is not a CreditsData")
+    lines = [(unq(x["props"].get("Text")), unq(x["props"].get("Url"))) for x in csecs if x["kind"] == "sub_resource" and "Text" in x["props"]]
+    heads = [unq(x["props"].get("Heading")) for x in csecs if x["kind"] == "sub_resource" and "Heading" in x["props"]]
+    if not heads or any(not h for h in heads): errors.append("credits.tres: every section needs a Heading")
+    for t, u in lines:
+        if not t: errors.append("credits.tres: a line has no Text")
+        if u and not re.match(r"https?://", u): errors.append(f"credits.tres: link '{u}' is not http(s)")
+    if ("Art by Gridwright", "https://gridwrightstudio.itch.io") not in lines:
+        errors.append('credits.tres: the required line "Art by Gridwright" linking https://gridwrightstudio.itch.io is missing')
+    infos.append(f"credits: {len(heads)} section(s), {len(lines)} line(s)")
 
 for i in infos: print("INFO ", i)
 for e in errors: print("ERROR", e)

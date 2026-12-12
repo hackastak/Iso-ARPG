@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="CreditsData" load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://src/Data/CreditsData.cs" id="1_credits"]
+[ext_resource type="Script" path="res://src/Data/CreditSectionData.cs" id="2_section"]
+[ext_resource type="Script" path="res://src/Data/CreditLineData.cs" id="3_line"]
+
+[sub_resource type="Resource" id="Line_1"]
+script = ExtResource("3_line")
+Text = "Art by Gridwright"
+Url = "https://gridwrightstudio.itch.io"
+Note = "Isometric tiles, interiors, harbor and characters. Paid licence; credit required for the Harbor pack."
+
+[sub_resource type="Resource" id="Line_2"]
+script = ExtResource("3_line")
+Text = "Gridwright Isometric Tiles"
+Url = "https://gridwrightstudio.itch.io/isometric-tileset-pixel-art-32x32-blocks-buildings"
+
+[sub_resource type="Resource" id="Line_3"]
+script = ExtResource("3_line")
+Text = "Gridwright Isometric Interiors"
+Url = "https://gridwrightstudio.itch.io/isometric-interiors-pixel-art-32x32-furniture-walls"
+
+[sub_resource type="Resource" id="Line_4"]
+script = ExtResource("3_line")
+Text = "Gridwright Isometric Harbor"
+Url = "https://gridwrightstudio.itch.io/isometric-harbor-pixel-art-port-ships-docks-lighthouse"
+
+[sub_resource type="Resource" id="Line_5"]
+script = ExtResource("3_line")
+Text = "Gridwright Isometric Characters"
+Url = "https://gridwrightstudio.itch.io/isometric-characters-pixel-art-8-directions-animated"
+
+[sub_resource type="Resource" id="Section_6"]
+script = ExtResource("2_section")
+Heading = "Art"
+Lines = Array[ExtResource("3_line")]([SubResource("Line_1"), SubResource("Line_2"), SubResource("Line_3"), SubResource("Line_4"), SubResource("Line_5")])
+
+[sub_resource type="Resource" id="Line_7"]
+script = ExtResource("3_line")
+Text = "Sound effects by Kenney (kenney.nl)"
+Url = "https://kenney.nl"
+Note = "CC0 1.0"
+
+[sub_resource type="Resource" id="Line_8"]
+script = ExtResource("3_line")
+Text = "Kenney RPG Audio"
+Url = "https://kenney.nl/assets/rpg-audio"
+
+[sub_resource type="Resource" id="Line_9"]
+script = ExtResource("3_line")
+Text = "Kenney Impact Sounds"
+Url = "https://kenney.nl/assets/impact-sounds"
+
+[sub_resource type="Resource" id="Line_10"]
+script = ExtResource("3_line")
+Text = "Kenney Interface Sounds"
+Url = "https://kenney.nl/assets/interface-sounds"
+
+[sub_resource type="Resource" id="Line_11"]
+script = ExtResource("3_line")
+Text = "Kenney Music Jingles"
+Url = "https://kenney.nl/assets/music-jingles"
+
+[sub_resource type="Resource" id="Section_12"]
+script = ExtResource("2_section")
+Heading = "Sound effects"
+Lines = Array[ExtResource("3_line")]([SubResource("Line_7"), SubResource("Line_8"), SubResource("Line_9"), SubResource("Line_10"), SubResource("Line_11")])
+
+[sub_resource type="Resource" id="Line_13"]
+script = ExtResource("3_line")
+Text = "Music by RandomMind (opengameart.org)"
+Url = "https://opengameart.org"
+Note = "CC0 1.0"
+
+[sub_resource type="Resource" id="Line_14"]
+script = ExtResource("3_line")
+Text = "Medieval: The Old Tower Inn"
+Url = "https://opengameart.org/content/medieval-the-old-tower-inn"
+
+[sub_resource type="Resource" id="Line_15"]
+script = ExtResource("3_line")
+Text = "Medieval: Rejoicing"
+Url = "https://opengameart.org/content/medieval-rejoicing"
+
+[sub_resource type="Resource" id="Line_16"]
+script = ExtResource("3_line")
+Text = "Medieval: Battle"
+Url = "https://opengameart.org/content/medieval-battle"
+
+[sub_resource type="Resource" id="Section_17"]
+script = ExtResource("2_section")
+Heading = "Music"
+Lines = Array[ExtResource("3_line")]([SubResource("Line_13"), SubResource("Line_14"), SubResource("Line_15"), SubResource("Line_16")])
+
+[resource]
+script = ExtResource("1_credits")
+Title = "Credits"
+Sections = Array[ExtResource("2_section")]([SubResource("Section_6"), SubResource("Section_12"), SubResource("Section_17")])
+Footer = "Every asset and its licence is listed in CREDITS.md in the repository."

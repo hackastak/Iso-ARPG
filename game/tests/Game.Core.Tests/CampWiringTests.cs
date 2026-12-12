@@ -64,7 +64,8 @@ public class CampWiringTests
         string setup = RepoFiles.Read("src/Nodes/InputSetup.cs");
         Assert.Contains("Rest = \"rest\"", setup);
         Assert.Contains("AddKey(Rest, Key.H)", setup);
-        Assert.Contains("H rest at camp", RepoFiles.Read("src/Nodes/UI/Hud.cs"));
+        Assert.Contains("rest at camp", RepoFiles.Read("src/Nodes/UI/Hud.cs")); // the hint shows the live key (K(\"rest\"))
+        Assert.Contains("K(\"rest\")", RepoFiles.Read("src/Nodes/UI/Hud.cs"));
     }
 
     // --- the shipped data and wiring ---------------------------------------------------------------------------

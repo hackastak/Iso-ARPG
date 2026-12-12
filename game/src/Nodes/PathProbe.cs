@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Game.Core;
+using Game.Nodes.Dialogues;
+using Game.Nodes.Shell;
 using Godot;
 
 namespace Game.Nodes;
@@ -52,6 +54,8 @@ public partial class PathProbe : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        // Like the windows: nothing behind the dialogue box or the pause menu (the world is paused then, so this is a second guard).
+        if (GamePause.IsPaused || GetTree().GetFirstNodeInGroup(DialogueController.Group) is DialogueController { IsOpen: true }) return;
         if (@event is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.N })
         {
             _enabled = !_enabled;

@@ -1,5 +1,7 @@
 using Game.Core.Survival;
+using Game.Core.Shell;
 using Game.Nodes.Combat;
+using Game.Nodes.Shell;
 using Godot;
 
 namespace Game.Nodes.UI;
@@ -9,6 +11,9 @@ namespace Game.Nodes.UI;
 /// follow the <see cref="HungerLevel"/>; it pulses while starving), a "you died" panel with restart on R,
 /// short messages ("Picked up Bread", "Game saved") via <see cref="Message"/>, quest toasts top-right via
 /// <see cref="Toast"/>, the tracked objective's line and compass (<see cref="ObjectiveHud"/>), a controls hint, the <see cref="InventoryPanel"/> (I), the <see cref="CraftingPanel"/> (C) and the <see cref="JournalPanel"/> (J) and the <see cref="DialoguePanel"/> (conversations).
+/// It also hosts the <see cref="PauseMenu"/> (Esc, and the settings window on O), added first so it takes Esc only after every window
+/// has had its turn. While the world is paused (the pause menu, a conversation) this layer is paused too: only the dialogue box, the
+/// message line and the pause menu keep running. The sound window that used to be here is now part of the settings screen.
 /// </summary>
 public partial class Hud : CanvasLayer
 {
@@ -29,7 +34,14 @@ public partial class Hud : CanvasLayer
     private static Hud? _instance;
 
     /// <summary>Shows a short message near the bottom of the screen (no-op if there is no HUD).</summary>
-    public static void Message(string text) => _instance?.ShowMessage(text);
+    public static void Message(string text)
+    {
+        LastMessage = text;
+        _instance?.ShowMessage(text);
+    }
+
+    /// <summary>The text of the last <see cref="Message"/> (the pause menu shows the result of its Save button with it).</summary>
+    public static string LastMessage { get; private set; } = "";
 
     /// <summary>Seconds a toast stays before fading.</summary>
     [Export(PropertyHint.Range, "0.5,15,0.1")] public float ToastTime { get; set; } = 3.5f;
@@ -50,12 +62,14 @@ public partial class Hud : CanvasLayer
     private bool _dead;
     private Label? _message;
     private Tween? _messageTween;
+    private Label? _hint;
 
     public override void _EnterTree() => _instance = this;
 
     public override void _ExitTree()
     {
         if (_instance == this) _instance = null;
+        if (GameSettings.Instance != null) GameSettings.Instance.Changed -= RefreshHint;
     }
 
     public override void _Ready()
@@ -75,6 +89,22 @@ public partial class Hud : CanvasLayer
             OnHungerChanged(hunger.Current, hunger.Max, hunger.Level);
         }
         else if (_hungerBack != null) _hungerBack.Visible = false; // a scene without a Hunger node
+        if (GameSettings.Instance != null) GameSettings.Instance.Changed += RefreshHint;
+    }
+
+    /// <summary>The controls line, from the live key bindings (so it follows rebinding in the settings).</summary>
+    private static string HintText()
+    {
+        string K(string action) => KeyLabels.AllOfAction(action);
+        string moves = string.Concat(KeyLabels.OfAction("move_up"), KeyLabels.OfAction("move_left"), KeyLabels.OfAction("move_down"), KeyLabels.OfAction("move_right"));
+        return $"{moves} / left-click move, attack, use   Shift+click attack in place   {K("attack")} attack   {K("interact")} interact   " +
+               $"{K("inventory")} inventory   {K("crafting")} crafting   {K("rest")} rest at camp   {K("journal")} journal   {K("track_quest")} track quest   " +
+               $"{K("options")} settings   {K("quick_save")} save   {K("quick_load")} load   Esc pause";
+    }
+
+    private void RefreshHint()
+    {
+        if (_hint != null) _hint.Text = HintText();
     }
 
     public void ShowMessage(string text)
@@ -83,7 +113,7 @@ public partial class Hud : CanvasLayer
         _message.Text = text;
         _message.Modulate = Colors.White;
         _messageTween?.Kill();
-        _messageTween = CreateTween();
+        _messageTween = _message.CreateTween(); // the label keeps running while paused, so a message from the pause menu fades too
         _messageTween.TweenInterval(MessageTime);
         _messageTween.TweenProperty(_message, CanvasItem.PropertyName.Modulate.ToString(), new Color(1, 1, 1, 0), 0.4f);
     }
@@ -167,6 +197,9 @@ public partial class Hud : CanvasLayer
 
     private void BuildUi()
     {
+        // First child: Godot hands unhandled input to later nodes first, so the windows below take Esc (to close) before this sees it.
+        AddChild(new PauseMenu());
+
         var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
@@ -249,6 +282,7 @@ public partial class Hud : CanvasLayer
             Modulate = new Color(1, 1, 1, 0),
             LabelSettings = new LabelSettings { FontSize = 16, OutlineSize = 4, OutlineColor = Colors.Black },
         };
+        _message.ProcessMode = ProcessModeEnum.Always;
         _message.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         _message.GrowHorizontal = Control.GrowDirection.Both;
         _message.GrowVertical = Control.GrowDirection.Begin;
@@ -259,11 +293,12 @@ public partial class Hud : CanvasLayer
         {
             var hint = new Label
             {
-                Text = "WASD / left-click move, attack, use   Shift+click attack in place   Space attack   E interact   I inventory   C crafting   H rest at camp   J journal   T track quest   O sound   F5 save   F9 load",
+                Text = HintText(),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Modulate = new Color(1, 1, 1, 0.6f),
                 LabelSettings = new LabelSettings { FontSize = 11, OutlineSize = 3, OutlineColor = Colors.Black },
             };
+            _hint = hint;
             hint.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
             hint.GrowVertical = Control.GrowDirection.Begin;
             hint.OffsetLeft = 16;
@@ -308,12 +343,6 @@ public partial class Hud : CanvasLayer
         crafting.GrowVertical = Control.GrowDirection.Both;
         crafting.OffsetLeft = 16;
         root.AddChild(crafting);
-
-        // Volume window (O), centred; hidden until opened. Settings live in user://settings.cfg, not in saves.
-        var optionsCenter = new CenterContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        optionsCenter.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        root.AddChild(optionsCenter);
-        optionsCenter.AddChild(new AudioOptionsPanel());
 
         // Conversation box along the bottom; hidden unless a conversation is open (DialogueController).
         root.AddChild(new DialoguePanel());

@@ -9,7 +9,7 @@ namespace Game.Nodes.Audio;
 /// </summary>
 public static class AudioSettingsStore
 {
-    public const string Path = "user://settings.cfg";
+    public const string Path = Game.Nodes.Shell.UserSettingsStore.Path;
 
     public static AudioSettings Load()
     {

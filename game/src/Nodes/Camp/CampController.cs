@@ -21,7 +21,7 @@ namespace Game.Nodes.Camp;
 public partial class CampController : Node
 {
     /// <summary>Shown in messages; the rest action is bound to this key (InputSetup.Rest).</summary>
-    public const string RestKeyName = "H";
+    public static string RestKeyName => Game.Nodes.Shell.KeyLabels.OfAction(InputSetup.Rest);
     /// <summary>Seconds before the "walked up to a camp" hint can show again.</summary>
     private const float HintEvery = 6f;
 

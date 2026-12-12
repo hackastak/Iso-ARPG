@@ -7,7 +7,7 @@ namespace Game.Nodes;
 /// <summary>
 /// Developer tool for visual checks (needs a real window, so not --headless). Does nothing unless launched with
 /// user args, e.g.
-///   Godot --path game -- --shot=/tmp/a.png --at=14.5,9.2 --zoom=2 --nav --frames=20
+///   Godot --path game res://scenes/levels/TestLevel.tscn -- --shot=/tmp/a.png --at=14.5,9.2 --zoom=2 --nav --frames=20
 /// --shot=PATH   save the viewport to PATH and quit
 /// --at=GX,GY    put the player at this (fractional) grid coordinate first
 /// --zoom=Z      camera zoom

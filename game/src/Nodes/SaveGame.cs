@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Game.Core.Save;
+using Game.Core.Shell;
 using Game.Core.World;
 using Game.Nodes.Dialogues;
 using Game.Nodes.Quests;
+using Game.Nodes.Shell;
 using Game.Nodes.UI;
 using Godot;
 
@@ -17,7 +19,10 @@ namespace Game.Nodes;
 /// player. Positions are stored in the current area's own pixel coordinates, so they don't depend on where the area
 /// sits in the world layout. Version 1 saves (before areas) are migrated: they load in the world's start area with
 /// no world state, as they always did; version 2 saves load with no quests started, versions before 4 with no flags set, versions before 5 with no objects opened, and versions before 6 with the first active quest tracked, versions before 7 with every item plain (Common), versions before 8 with the hunger meter full and versions before 9 with no camps.
-/// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O.
+/// The format and the restore rules live in Core (<see cref="SaveSerializer"/>); this node only does file I/O. When a save may be written
+/// is Core too (<see cref="SaveRules"/>). The main menu's Continue reads the file with <see cref="TryRead"/> and hands the result to the
+/// level with <see cref="QueuePending"/>. Runs while the game is paused so F9 still works behind a conversation (F5 and F9 are ignored
+/// while the pause menu is up; it has its own Save and Load buttons).
 /// </summary>
 public partial class SaveGame : Node
 {
@@ -27,7 +32,10 @@ public partial class SaveGame : Node
     public override void _EnterTree() => AddToGroup(Group);
 
     [Export] public Player? Player { get; set; }
-    [Export] public string SavePath { get; set; } = "user://savegame.json";
+    /// <summary>The save file (user:// = the per-user Godot data folder).</summary>
+    public const string DefaultPath = "user://savegame.json";
+
+    [Export] public string SavePath { get; set; } = DefaultPath;
     /// <summary>The area loader. If unset, the scene root when it is a <see cref="LevelBuilder"/>.</summary>
     [Export] public LevelBuilder? Level { get; set; }
     /// <summary>Quest state to save. If unset, the node in group "quest_tracker" (none = quests aren't saved).</summary>
@@ -38,8 +46,39 @@ public partial class SaveGame : Node
     /// <summary>Survives the scene reload between "load pressed" and "level ready".</summary>
     private static SaveGameData? _pending;
 
+    /// <summary>Makes the next level that is built load this save (the main menu's Continue; the level calls this node's _Ready, which applies it).</summary>
+    public static void QueuePending(SaveGameData data) => _pending = data;
+
+    /// <summary>Forgets a queued save (New game).</summary>
+    public static void ClearPending() => _pending = null;
+
+    /// <summary>True if the save file exists (it may still be unreadable, see <see cref="TryRead"/>).</summary>
+    public static bool FileExists(string path = DefaultPath) => Godot.FileAccess.FileExists(path);
+
+    /// <summary>Reads and parses a save file. False (with the reason) if it is missing, can't be opened or isn't a valid save.</summary>
+    public static bool TryRead(string path, out SaveGameData? data, out string error)
+    {
+        data = null;
+        if (!Godot.FileAccess.FileExists(path))
+        {
+            error = "no save file";
+            return false;
+        }
+        using Godot.FileAccess? file = Godot.FileAccess.Open(path, Godot.FileAccess.ModeFlags.Read);
+        if (file == null)
+        {
+            error = $"cannot open {path} ({Godot.FileAccess.GetOpenError()})";
+            return false;
+        }
+        return SaveSerializer.TryFromJson(file.GetAsText(), out data, out error) && data != null;
+    }
+
+    /// <summary>True if there is a save file that reads (the menus enable Continue and Load on this).</summary>
+    public static bool HasValidSave(string path = DefaultPath) => TryRead(path, out _, out _);
+
     public override void _Ready()
     {
+        ProcessMode = ProcessModeEnum.Always; // F9 works behind a conversation, as before the world paused for them
         InputSetup.EnsureDefaults();
         Player ??= GetTree().GetFirstNodeInGroup("player") as Player;
         Level ??= GetTree().CurrentScene as LevelBuilder ?? GetParent() as LevelBuilder;
@@ -56,6 +95,7 @@ public partial class SaveGame : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (GamePause.Has(PauseReason.Menu)) return; // the pause menu has its own Save and Load
         if (@event.IsActionPressed(InputSetup.QuickSave))
         {
             GetViewport().SetInputAsHandled();
@@ -72,19 +112,10 @@ public partial class SaveGame : Node
     public bool Save(string? successMessage = null)
     {
         if (Player?.Inventory == null || Player.Health == null) return false;
-        if (Player.IsDead)
+        SaveBlock block = SaveRules.Check(Player.IsDead, Level?.IsTravelling == true, Dialogue?.IsOpen == true); // a door, a swap or a trip is mid-fade
+        if (block != SaveBlock.None)
         {
-            Hud.Message("Can't save while dead");
-            return false;
-        }
-        if (Level?.IsTravelling == true)
-        {
-            Hud.Message("Can't save while travelling"); // a door, a swap or a trip is mid-fade
-            return false;
-        }
-        if (Dialogue?.IsOpen == true)
-        {
-            Hud.Message("Can't save during a conversation");
+            Hud.Message(SaveRules.Message(block));
             return false;
         }
         var data = new SaveGameData
@@ -126,25 +157,18 @@ public partial class SaveGame : Node
         }
         file.StoreString(SaveSerializer.ToJson(data));
         GD.Print($"SaveGame: saved to {ProjectSettings.GlobalizePath(SavePath)}");
-        Hud.Message(successMessage ?? "Game saved (F9 to load)");
+        Hud.Message(successMessage ?? $"Game saved ({KeyLabels.OfAction(InputSetup.QuickLoad)} to load)");
         return true;
     }
 
     public bool Load()
     {
-        if (!FileAccess.FileExists(SavePath))
+        if (!FileExists(SavePath))
         {
-            Hud.Message("No save yet (F5 to save)");
+            Hud.Message($"No save yet ({KeyLabels.OfAction(InputSetup.QuickSave)} to save)");
             return false;
         }
-        using FileAccess? file = FileAccess.Open(SavePath, FileAccess.ModeFlags.Read);
-        if (file == null)
-        {
-            GD.PushError($"SaveGame: cannot open {SavePath} ({FileAccess.GetOpenError()}).");
-            Hud.Message("Load failed (see the Output panel)");
-            return false;
-        }
-        if (!SaveSerializer.TryFromJson(file.GetAsText(), out SaveGameData? data, out string error) || data == null)
+        if (!TryRead(SavePath, out SaveGameData? data, out string error) || data == null)
         {
             GD.PushError($"SaveGame: cannot load {SavePath}: {error}");
             Hud.Message("Load failed (see the Output panel)");
@@ -152,7 +176,7 @@ public partial class SaveGame : Node
         }
         _pending = data;
         Engine.TimeScale = 1.0; // in case a hit-stop was running
-        GetTree().ReloadCurrentScene();
+        GetTree().ReloadCurrentScene(); // the pause menu and the conversation unpause in their _ExitTree
         return true;
     }
 

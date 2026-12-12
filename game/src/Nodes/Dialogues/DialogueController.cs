@@ -6,10 +6,12 @@ using Game.Core.Dialogue;
 using Game.Core.Events;
 using Game.Core.Npcs;
 using Game.Core.Quests;
+using Game.Core.Shell;
 using Game.Data;
 using Game.Nodes.Items;
 using Game.Nodes.Npcs;
 using Game.Nodes.Quests;
+using Game.Nodes.Shell;
 using Game.Nodes.UI;
 using Godot;
 
@@ -21,9 +23,10 @@ namespace Game.Nodes.Dialogues;
 /// (TalkTo quest objectives count it), walks a Core <see cref="DialogueSession"/> and shows it in the
 /// <see cref="DialoguePanel"/>. It is also the <see cref="IDialogueContext"/>: conditions and actions read and change the
 /// <see cref="QuestTracker"/>'s log, the player's bag and the <see cref="Flags"/> (saved with save v4).
-/// While a conversation is open the player can't move or attack (<see cref="Player.InputLocked"/>); the world keeps
-/// running (enemies can still attack), and the conversation closes if the player dies. <see cref="SaveGame"/> refuses to
-/// save while <see cref="IsOpen"/>. Lives in the level (group "dialogue").
+/// While a conversation is open the player can't move or attack (<see cref="Player.InputLocked"/>) and the world is paused
+/// (<see cref="GamePause"/>, reason Conversation): enemies, hunger, camp timers and animations stand still, and only the dialogue
+/// box (the "always" process mode) keeps running. The pause ends when the conversation does, also if this node leaves the tree.
+/// <see cref="SaveGame"/> refuses to save while <see cref="IsOpen"/>. Lives in the level (group "dialogue").
 /// </summary>
 public partial class DialogueController : Node, IDialogueContext
 {
@@ -78,6 +81,7 @@ public partial class DialogueController : Node, IDialogueContext
         Player.InputLocked = true;
         Player.StopMoving();
         npc.FaceToward(Player.GlobalPosition);
+        GamePause.Set(GetTree(), PauseReason.Conversation, true);
         Updated?.Invoke();
         return true;
     }
@@ -111,6 +115,7 @@ public partial class DialogueController : Node, IDialogueContext
             if (Player != null && IsInstanceValid(Player)) Player.InputLocked = false;
             if (Speaker != null && IsInstanceValid(Speaker)) Speaker.ResetFacing();
             Speaker = null;
+            GamePause.Set(GetTree(), PauseReason.Conversation, false);
         }
         Updated?.Invoke();
     }
@@ -118,6 +123,7 @@ public partial class DialogueController : Node, IDialogueContext
     public override void _ExitTree()
     {
         if (IsOpen && Player != null && IsInstanceValid(Player)) Player.InputLocked = false;
+        GamePause.Set(GetTree(), PauseReason.Conversation, false); // SceneTree.Paused outlives a scene reload
     }
 
     // --- IDialogueContext ------------------------------------------------------------------------------------------

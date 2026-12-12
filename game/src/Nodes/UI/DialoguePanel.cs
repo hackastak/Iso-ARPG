@@ -13,7 +13,7 @@ namespace Game.Nodes.UI;
 /// visible choices. Hidden unless the <see cref="DialogueController"/> has a conversation open. Controls while open:
 /// E / Enter / click advance a plain line or pick the highlighted choice; 1-9 pick a choice; Up/Down (or W/S) move the
 /// highlight; the mouse highlights and clicks; Esc closes. It handles input before the rest of the game (so E doesn't also
-/// pick things up and I/J don't open panels), and the controller locks the player's movement and attacks meanwhile.
+/// pick things up and I/J don't open panels), and the controller locks the player's movement and attacks meanwhile and pauses the world, so this box runs in the "always" process mode.
 /// </summary>
 public partial class DialoguePanel : PanelContainer
 {
@@ -33,6 +33,8 @@ public partial class DialoguePanel : PanelContainer
 
     public override void _Ready()
     {
+        // The world is paused while a conversation is open (DialogueController); the box must keep taking input and clicks.
+        ProcessMode = ProcessModeEnum.Always;
         InputSetup.EnsureDefaults();
         Visible = false;
         MouseFilter = MouseFilterEnum.Stop;
@@ -62,7 +64,7 @@ public partial class DialoguePanel : PanelContainer
         }
     }
 
-    /// <summary>The windows (I, J, C, O) and the camp key (H) do nothing behind the dialogue box: see <see cref="ConversationInput"/>.</summary>
+    /// <summary>The windows (I, J, C), the settings key (O) and the camp key (H) do nothing behind the dialogue box: see <see cref="ConversationInput"/>.</summary>
     private static bool IsBlockedAction(InputEvent @event)
     {
         foreach (string action in ConversationInput.BlockedActions)

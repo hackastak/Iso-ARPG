@@ -17,8 +17,8 @@ namespace Game.Nodes.Survival;
 /// <see cref="HungerState"/>: it feeds it time, applies the starvation damage it reports to the player's
 /// <see cref="Health"/> (unblockable, see <see cref="Health.TakeUnblockableDamage"/>), shows the warnings, plays the cues,
 /// publishes <see cref="HungerLevelChanged"/> and applies the optional well-fed stat bonus. The HUD bar listens to
-/// <see cref="Changed"/>. The meter doesn't drain while the player is dead or a conversation is open (the world has no
-/// pause yet). See docs/hunger.md.
+/// <see cref="Changed"/>. The meter doesn't drain while the player is dead or a conversation is open (the world is paused then; see
+/// <c>GamePause</c>). See docs/hunger.md.
 /// </summary>
 public partial class HungerController : Node
 {
@@ -62,7 +62,7 @@ public partial class HungerController : Node
     public override void _PhysicsProcess(double delta)
     {
         if (PlayerNode is not { IsDead: false }) return;
-        bool paused = ConversationOpen();
+        bool paused = ConversationOpen(); // the world is paused for conversations too, so this is a second guard
         HungerTick t = State.Tick((float)delta, paused);
         if (t.LevelChanged) OnLevelChanged(t.Previous, t.Level);
         if (t.Damage > 0f) Starve(t.Damage);

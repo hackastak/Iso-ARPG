@@ -125,7 +125,7 @@ public class ShippedCraftingTests
     {
         string hud = RepoFiles.Read("src/Nodes/UI/Hud.cs");
         Assert.Contains("new CraftingPanel", hud);
-        Assert.Contains("C crafting", hud);
+        Assert.Contains("K(\"crafting\")} crafting", hud); // the hint shows the live key
         Assert.Contains("RecipeLibraryData.Shared", RepoFiles.Read("src/Nodes/UI/CraftingPanel.cs"));
         Assert.Contains("res://resources/crafting/recipe_library.tres", RepoFiles.Read("src/Data/RecipeLibraryData.cs"));
     }
