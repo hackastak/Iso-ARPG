@@ -93,7 +93,9 @@ public partial class SettingsScreen : PanelContainer
         tabs.AddChild(BuildControls());
 
         _status = MenuUi.MakeLabel("", 12, MenuUi.Warn, wrap: true);
-        _status.CustomMinimumSize = new Vector2(520, 0);
+        // A fixed two-line height: a status message appearing or wrapping never changes the window's size.
+        _status.CustomMinimumSize = new Vector2(520, 36);
+        _status.ClipText = true;
         col.AddChild(_status);
         col.AddChild(MenuUi.MakeButton("Back", GoBack, 160f));
     }

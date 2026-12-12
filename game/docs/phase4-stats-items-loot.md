@@ -77,6 +77,14 @@ tick (few pickups, so this is cheap), highlights it and takes it on E. If the ba
 `ItemSlotView` draws one slot. Clicking the window never reaches the attack input, because GUI controls consume the
 click before `_UnhandledInput`.
 
+**Fixed size:** the window is always `InventoryPanel.WindowSize` (440 x 380 px), whatever item is hovered or selected.
+The item details under the slots (kind, effects, affixes, description) sit in a fixed-height `ScrollContainer`
+(`DetailsSize`, 264 x 124 px including the name line): longer text, such as the Campfire kit (test) description or a
+Rare item with four affixes, scrolls inside it with the mouse wheel and never resizes the window or moves the slot
+grid. The name line is cut off with "..." if it is too long, and the stats column is clipped. When the mouse leaves an
+item the details keep showing the last hovered or selected item (until the window is closed and opened again).
+Changing the size means changing those two constants; the window is centred, so it grows evenly if you do.
+
 ## Save and load (early part of phase 5)
 
 `SaveGame` node in `TestLevel.tscn`. F5 writes JSON (System.Text.Json, camelCase; `version: 9` now) to

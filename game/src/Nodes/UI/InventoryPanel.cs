@@ -16,11 +16,20 @@ namespace Game.Nodes.UI;
 /// Mouse: left-click picks an item up / puts it down (move, merge or swap; onto an equipment slot = equip),
 /// right-click uses it (equip / eat) or unequips, Shift + left-click drops the stack on the ground.
 /// The game keeps running while it is open (Diablo-style); clicks on the window never reach the attack input.
+/// The window is a fixed <see cref="WindowSize"/>: the item details (name, kind, effects, affixes, description) sit in a
+/// fixed-height <see cref="ScrollContainer"/>, so a long description scrolls inside it and never resizes the window or
+/// moves the slot grid (a growing window used to slide the hovered icon out from under the mouse, which ended the hover,
+/// shrank the window and looped). The details keep showing the last hovered or selected item when the mouse leaves it.
 /// </summary>
 public partial class InventoryPanel : PanelContainer
 {
     private static readonly EquipSlot[] EquipOrder =
         { EquipSlot.Head, EquipSlot.Body, EquipSlot.Hands, EquipSlot.Feet, EquipSlot.MainHand, EquipSlot.OffHand };
+
+    /// <summary>The window's fixed size in pixels (it never grows or shrinks with its content).</summary>
+    public static readonly Vector2 WindowSize = new(440, 380);
+    /// <summary>Fixed size of the item details area (name line plus the scrolling text).</summary>
+    public static readonly Vector2 DetailsSize = new(264, 124);
 
     public Player? Player { get; set; }
 
@@ -32,6 +41,11 @@ public partial class InventoryPanel : PanelContainer
     private Label? _details;
     private int _selected = -1;
     private ItemSlotView? _hovered;
+    private ScrollContainer? _detailsScroll;
+    // The item the details last showed, kept while nothing is hovered or selected so the text doesn't blink away.
+    private string? _lastId;
+    private int _lastCount;
+    private ItemRoll? _lastRoll;
 
     public override void _Ready()
     {
@@ -72,12 +86,16 @@ public partial class InventoryPanel : PanelContainer
             if (Visible != wasOpen) AudioDirector.Play(Visible ? CueIds.InventoryOpen : CueIds.InventoryClose);
             _selected = -1;
             _hovered = null;
+            _lastId = null;
             Refresh();
         }
     }
 
     private void Build(int slots)
     {
+        // Fixed size: the panel is exactly this big whatever is hovered or selected (children can't enlarge it:
+        // the details are in a fixed-height scroll area, and every other text is clipped or short).
+        CustomMinimumSize = WindowSize;
         AddThemeStyleboxOverride("panel", new StyleBoxFlat
         {
             BgColor = new Color(0.05f, 0.045f, 0.04f, 0.92f),
@@ -127,18 +145,34 @@ public partial class InventoryPanel : PanelContainer
         col.AddChild(info);
         _stats = MakeLabel("", 12, Colors.White);
         _stats.CustomMinimumSize = new Vector2(140, 0);
+        _stats.ClipText = true; // a long stat line is cut off, never widens the window
         info.AddChild(_stats);
         // Item details: the name on its own line in the rarity colour, then kind, effects, affixes, description.
         var detailsCol = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
         detailsCol.AddThemeConstantOverride("separation", 0);
         info.AddChild(detailsCol);
         _detailsName = MakeLabel("", 13, Colors.White);
+        _detailsName.ClipText = true;              // a long name is cut off with "...", never widens the window
+        _detailsName.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _detailsName.CustomMinimumSize = new Vector2(DetailsSize.X, 0);
+        _detailsName.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         detailsCol.AddChild(_detailsName);
+
+        // The text under the name: a fixed-height scroll area. Longer text (long descriptions, a Rare item with four
+        // affixes) scrolls inside it with the wheel; the scroll area's own minimum size is its fixed size.
+        _detailsScroll = new ScrollContainer
+        {
+            CustomMinimumSize = new Vector2(DetailsSize.X, DetailsSize.Y - 20),
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve, // room for the bar is always kept, so text never reflows
+            SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            MouseFilter = MouseFilterEnum.Pass,
+        };
+        detailsCol.AddChild(_detailsScroll);
         _details = MakeLabel("", 12, new Color(0.9f, 0.88f, 0.8f));
-        _details.CustomMinimumSize = new Vector2(240, 96);
         _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _details.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        detailsCol.AddChild(_details);
+        _detailsScroll.AddChild(_details);
 
         col.AddChild(MakeLabel("LMB: pick up / place / equip    RMB: use, equip, unequip    Shift+LMB: drop    I / Esc: close",
             10, new Color(1, 1, 1, 0.55f)));
@@ -247,12 +281,30 @@ public partial class InventoryPanel : PanelContainer
             count = sel.Count;
             roll = sel.Roll;
         }
+        if (id != null && _inv.Catalog.TryGet(id, out _))
+        {
+            _lastId = id;
+            _lastCount = count;
+            _lastRoll = roll;
+        }
+        else if (_lastId != null)
+        {
+            // Nothing hovered or selected: keep showing the last item instead of collapsing the text.
+            id = _lastId;
+            count = _lastCount;
+            roll = _lastRoll;
+        }
         if (id != null && _inv.Catalog.TryGet(id, out ItemDef def))
         {
             List<string> lines = ItemText.Lines(def, count, roll, LootRulesData.SharedRules);
             _detailsName.Text = lines[0];
             _detailsName.LabelSettings.FontColor = LootRulesData.NameColorOf(roll);
-            _details.Text = string.Join("\n", lines.GetRange(1, lines.Count - 1));
+            string text = string.Join("\n", lines.GetRange(1, lines.Count - 1));
+            if (text != _details.Text)
+            {
+                _details.Text = text;
+                _detailsScroll?.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0);
+            }
         }
         else
         {

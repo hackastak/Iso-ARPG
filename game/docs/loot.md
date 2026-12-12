@@ -97,7 +97,8 @@ later never changes items that already exist.
 - **Inventory/equipment slots:** rolled items get a 2 px border and a short name in their tier colour.
 - **Tooltip:** the item name is on its own line in the tier colour. Then comes "Magic Equipment (Main hand)"
   ("Common ..." for plain gear), the item's own effects, then each **affix line** ("+3 Damage", "+12 Max health"),
-  then the description. Text comes from `ItemText.Lines(def, count, roll, rules)`.
+  then the description. Text comes from `ItemText.Lines(def, count, roll, rules)`. Long text scrolls inside the
+  details area; the window itself never changes size (see phase4-stats-items-loot.md, "Fixed size").
 - The pick-up message adds the tier: "Picked up Iron sword (Rare)".
 
 `LootRulesData.Shared` loads `res://resources/loot/loot_rules.tres` once and supplies the colours and names.
